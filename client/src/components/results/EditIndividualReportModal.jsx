@@ -5,31 +5,6 @@ import { useMaster } from '../../context/context.master.jsx';
 import { Save, X, Loader2, FlaskConical, AlertCircle, CheckCircle } from 'lucide-react';
 import { formatUnitName, getDepartmentDisplayName, sanitizeScientificUnit, resolveDepartmentId, resolveUnitId } from '../../utils/labTestUtils.js';
 
-// Standard specimen types common in clinical diagnostics
-const DEFAULT_SAMPLE_TYPES = [
-  'Serum',
-  'Sodium Fluoride',
-  'Fluoride Plasma',
-  'EDTA Whole Blood',
-  'Whole Blood EDTA',
-  'Whole Blood',
-  'Citrated Plasma',
-  'Citrate Plasma',
-  'Plasma',
-  'Urine',
-  'Stool',
-  'Semen',
-  'CSF',
-  'Sputum',
-  'Swab',
-  'Peritoneal Fluid',
-  'Pleural Fluid',
-  'Synovial Fluid',
-  'Histopathology',
-  'Tissue / Biopsy',
-  'Other',
-];
-
 export default function EditIndividualReportModal({
   isOpen,
   onClose,
@@ -39,11 +14,15 @@ export default function EditIndividualReportModal({
 }) {
   const { methods: masterMethods = [], units: masterUnits = [], samples: masterSamples = [], departments: masterDepartments = [] } = useMaster();
 
+  const masterSampleNames = (masterSamples || [])
+    .map((s) => String(s.Name || s.name || '').trim())
+    .filter((name) => name && name !== '-');
+
   const availableSampleTypes = Array.from(
     new Set([
-      ...(report?.sampleType ? [report.sampleType] : []),
-      ...(masterSamples || []).map((s) => s.Name || s.name).filter(Boolean),
-      ...DEFAULT_SAMPLE_TYPES,
+      ...masterSampleNames,
+      ...(report?.sampleType && report.sampleType !== '-' ? [String(report.sampleType).trim()] : []),
+      '-',
     ])
   ).filter(Boolean);
 
@@ -70,7 +49,7 @@ export default function EditIndividualReportModal({
   // Form state without price and resultData as requested
   const [formData, setFormData] = useState({
     testName: '',
-    sampleType: 'Serum',
+    sampleType: '',
     method: '',
     refRange: '',
     unit: '',
@@ -87,7 +66,7 @@ export default function EditIndividualReportModal({
   // Initialize form state when report changes or modal opens
   useEffect(() => {
     if (isOpen && report) {
-      const initialSampleType = report.sampleType || report.sampletype || 'Serum';
+      const initialSampleType = report.sampleType || report.sampletype || masterSampleNames[0] || '';
       const initialMethodId = resolveMethodId(report.method);
       const initialUnitId = resolveUnitId(report.unitId || report.unitCode || report.unit || report.unitref, masterUnits);
 
@@ -100,9 +79,7 @@ export default function EditIndividualReportModal({
         comment: report.comment || '',
       });
 
-      setIsCustomSampleType(
-        !DEFAULT_SAMPLE_TYPES.includes(initialSampleType) && Boolean(initialSampleType)
-      );
+      setIsCustomSampleType(false);
 
       const hasMatchingMethod = masterMethods.some(
         (m) =>
@@ -317,7 +294,7 @@ export default function EditIndividualReportModal({
                     type="button"
                     onClick={() => {
                       setIsCustomSampleType(false);
-                      handleInputChange('sampleType', 'Serum');
+                      handleInputChange('sampleType', masterSampleNames[0] || '');
                     }}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
                     title="Back to list"

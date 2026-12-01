@@ -479,7 +479,7 @@ export default function PatientDetailPage() {
           }
           setNotification(res.data?.Message || 'Sample specimen received and accessioned!');
           setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
-          await fetchPatientData();
+          await fetchPatientData(true);
         } catch (err) {
           const msg = err.response?.data?.Message || err.message || 'Failed to receive sample';
           setErrorMessage(msg);
@@ -514,7 +514,7 @@ export default function PatientDetailPage() {
           }
           setNotification(res.data?.Message || 'Diagnostic report released successfully!');
           setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
-          await fetchPatientData();
+          await fetchPatientData(true);
         } catch (err) {
           const msg = err.response?.data?.Message || err.message || 'Failed to release report';
           setErrorMessage(msg);
@@ -550,7 +550,7 @@ export default function PatientDetailPage() {
           }
           setNotification(res.data?.Message || 'Diagnostic report recalled successfully to draft state!');
           setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
-          await fetchPatientData();
+          await fetchPatientData(true);
         } catch (err) {
           const msg = err.response?.data?.Message || err.message || 'Failed to recall report';
           setErrorMessage(msg);
@@ -878,7 +878,12 @@ export default function PatientDetailPage() {
           patient={patient}
           reports={reports}
           templates={templates}
-          onRefresh={fetchPatientData}
+          onRefresh={(forceFresh = true, optimisticPatch = null) => {
+            if (optimisticPatch) {
+              setPatient((prev) => (prev ? { ...prev, ...optimisticPatch } : prev));
+            }
+            return fetchPatientData(forceFresh);
+          }}
         />
       )}
 

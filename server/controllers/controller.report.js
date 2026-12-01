@@ -8,6 +8,7 @@ import { cacheService, CACHE_KEYS } from '../services/service.cache.js';
 import { orderExamObject } from '../services/service.templateSequence.js';
 import { templateStore } from '../services/service.templateStore.js';
 import { DEFAULT_UNITS } from '../services/service.defaults.js';
+import { bookingLinkService } from '../services/service.bookingLink.js';
 
 // Deduplication and short-lived cache (5s) to eliminate duplicate calls
 const reportCache = new Map();
@@ -363,6 +364,7 @@ export const resolveDepartmentId = (raw, masterDepartments = []) => {
 };
 
 export const invalidateReportCache = (patientId) => {
+  invalidatePatientListCache();
   if (!patientId) {
     reportCache.clear();
     return;
@@ -448,6 +450,19 @@ export const getPatientReport = async (req, res, next) => {
       } finally {
         inFlightReports.delete(cleanPatientId);
       }
+    }
+
+    if (
+      upstreamData?.isSessionExpired === true ||
+      String(upstreamData?.StatusCode || '') === '1140' ||
+      String(upstreamData?.StatusCode || '') === '1150'
+    ) {
+      return res.status(401).json({
+        STATUS: 'FAILED',
+        StatusCode: String(upstreamData?.StatusCode || '1140'),
+        Message: upstreamData?.Message || 'Session expired. Please login again.',
+        isSessionExpired: true,
+      });
     }
 
     // Check if upstream returned rate-limit error 8887 or failed operation
@@ -843,9 +858,12 @@ export const getPatientReport = async (req, res, next) => {
           ? Number(billing.due)
           : Math.max(0, effectiveTotal - paidAmount));
 
+    const linkedBooking = bookingLinkService.getByPatientId(cleanPatientId);
+
     const patientWithBilling = patient
       ? {
           ...patient,
+          bookingId: linkedBooking?.bookingId || patient.bookingId || null,
           age: patient.age
             ? String(patient.age).trim().replace(/\b(years?|months?|days?|yrs?)\b(?:\s+\1\b)+/gi, '$1')
             : patient.age,

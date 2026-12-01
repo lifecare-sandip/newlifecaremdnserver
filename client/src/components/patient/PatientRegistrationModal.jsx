@@ -17,6 +17,8 @@ import {
   AlertCircle,
   Barcode,
   Sparkles,
+  Download,
+  CheckCircle2,
 } from 'lucide-react';
 import { getLocalDateString } from '../../utils/dateUtils.js';
 
@@ -53,6 +55,12 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Public Booking Website Fetch State
+  const [bookingIdInput, setBookingIdInput] = useState('');
+  const [fetchingBooking, setFetchingBooking] = useState(false);
+  const [fetchedBooking, setFetchedBooking] = useState(null);
+  const [bookingStatusMsg, setBookingStatusMsg] = useState('');
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -92,8 +100,105 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
       setReferralSearchQuery('');
       setIsReferralDropdownOpen(false);
       setError('');
+      setBookingIdInput('');
+      setFetchingBooking(false);
+      setFetchedBooking(null);
+      setBookingStatusMsg('');
     }
   }, [isOpen]);
+
+  // Fetch patient & booked test details from Public Booking Portal by Booking ID
+  const handleFetchBooking = async () => {
+    const cleanId = bookingIdInput.trim();
+    if (!cleanId) {
+      setError('Please enter a Booking ID from the public portal before clicking Fetch.');
+      return;
+    }
+
+    setFetchingBooking(true);
+    setError('');
+    setBookingStatusMsg('');
+
+    try {
+      const res = await api.get(`/patients/booking/${encodeURIComponent(cleanId)}`);
+      if (res.data?.STATUS !== 'SUCCESS') {
+        throw new Error(res.data?.Message || 'Failed to fetch booking details');
+      }
+
+      const bp = res.data?.patient || {};
+      const resolvedBookingId = res.data?.bookingId || cleanId;
+      const bookedTests = Array.isArray(res.data?.tests) ? res.data.tests : [];
+
+      // Try matching doctor from Master Catalog if provided
+      let matchedDocId = String(bp.referDr || '').trim();
+      let matchedDocDisplay = String(bp.referedDr || 'Self').trim() || 'Self';
+      if (doctors.length > 0 && (matchedDocId || matchedDocDisplay !== 'Self')) {
+        const docMatch = doctors.find(
+          (d) =>
+            (matchedDocId && String(d['Doct Id'] || d.id || '').toLowerCase() === matchedDocId.toLowerCase()) ||
+            (matchedDocDisplay && String(d.Name || '').toLowerCase() === matchedDocDisplay.toLowerCase())
+        );
+        if (docMatch) {
+          matchedDocId = String(docMatch['Doct Id'] || docMatch.id || '');
+          matchedDocDisplay = formatDoctorWithDegree(docMatch);
+        }
+      }
+
+      // Try matching referral agent from Master Catalog if provided
+      let matchedRefId = String(bp.refagent || '').trim();
+      let matchedRefName = '';
+      if (references.length > 0 && matchedRefId) {
+        const refMatch = references.find(
+          (r) =>
+            String(r['Refer Id'] ?? r.id ?? r['Doct Id'] ?? '').toLowerCase() === matchedRefId.toLowerCase() ||
+            String(r.Name || r.name || '').toLowerCase() === matchedRefId.toLowerCase()
+        );
+        if (refMatch) {
+          matchedRefId = String(refMatch['Refer Id'] ?? refMatch.id ?? refMatch['Doct Id'] ?? '');
+          matchedRefName = refMatch.Name || refMatch.name || '';
+        }
+      }
+
+      setFormData((prev) => ({
+        ...prev,
+        title: bp.title || prev.title || 'Mr',
+        name: bp.name || prev.name,
+        mobile: bp.mobile || prev.mobile,
+        regDate: bp.regDate ? getLocalDateString(bp.regDate) : prev.regDate,
+        gender: bp.gender || prev.gender || 'Male',
+        age: bp.age !== undefined && bp.age !== null && String(bp.age) !== '' ? String(bp.age) : prev.age,
+        age_unit: bp.age_unit || prev.age_unit || 'Years',
+        sampleType: bp.sampleType || prev.sampleType || 'Outside',
+        referedDr: matchedDocDisplay,
+        referDr: matchedDocId,
+        refagent: matchedRefId,
+        branch: bp.branch || prev.branch || '0',
+      }));
+
+      setDoctorSearchQuery(matchedDocId ? matchedDocDisplay : (matchedDocDisplay === 'Self' ? 'Self / Walk-in' : ''));
+      if (matchedRefName) setReferralSearchQuery(matchedRefName);
+
+      setFetchedBooking({
+        bookingId: resolvedBookingId,
+        tests: bookedTests,
+        unmatched: res.data?.unmatched || [],
+      });
+      setBookingStatusMsg(
+        `Booking #${resolvedBookingId} fetched — details auto-filled (${bookedTests.length} test${bookedTests.length === 1 ? '' : 's'} ready on Test Selection).`
+      );
+    } catch (err) {
+      setFetchedBooking(null);
+      setError(err.response?.data?.Message || err.message || 'Unable to fetch booking details');
+    } finally {
+      setFetchingBooking(false);
+    }
+  };
+
+  const handleClearBooking = () => {
+    setFetchedBooking(null);
+    setBookingStatusMsg('');
+    setBookingIdInput('');
+  };
 
   // Handle Title Change with Automatic Gender Sync
   const handleTitleChange = (e) => {
@@ -340,6 +445,8 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
         refagent: cleanRefAgent,
         referAgent: cleanRefAgent,
         branch: cleanBranch,
+        bookingId: fetchedBooking?.bookingId || '',
+        bookingTests: fetchedBooking?.tests || [],
       };
 
       const res = await api.post('/patients/add', payload);
@@ -352,6 +459,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
           patientId: pid,
           slNo: res.data?.patient?.slNo || payload.slNo,
           barcode: res.data?.patient?.barcode || res.data?.patient?.slNo || payload.slNo,
+          bookingId: res.data?.patient?.bookingId || fetchedBooking?.bookingId || null,
         };
         setActivePatient(patientData);
         if (onPatientAdded) {
@@ -397,6 +505,65 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          {/* Online Booking Fetch Bar (Public Portal Booking ID) */}
+          <div className="p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-xl space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                  Online Booking
+                </span>
+                <span className="text-xs font-bold text-slate-800">
+                  Fetch Patient from Public Booking ID
+                </span>
+              </div>
+              {fetchedBooking && (
+                <button
+                  type="button"
+                  onClick={handleClearBooking}
+                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                >
+                  Clear Booking Link
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={bookingIdInput}
+                onChange={(e) => setBookingIdInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleFetchBooking();
+                  }
+                }}
+                placeholder="Enter Booking ID from public booking portal (e.g. BK-1024)"
+                className="flex-1 min-w-[220px] px-3 py-1.5 bg-white border border-indigo-300 rounded-lg text-xs font-mono font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+              />
+              <button
+                type="button"
+                onClick={handleFetchBooking}
+                disabled={fetchingBooking}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-lg shadow-xs transition-all cursor-pointer disabled:opacity-50"
+              >
+                {fetchingBooking ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                <span>{fetchingBooking ? 'Fetching...' : 'Fetch'}</span>
+              </button>
+            </div>
+
+            {bookingStatusMsg && (
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>{bookingStatusMsg}</span>
+              </div>
+            )}
+          </div>
+
           {/* Row 1: BarCode Serial | Mobile Number | Collection Date */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* 1. BarCode Serial with Auto / Manual Toggle */}

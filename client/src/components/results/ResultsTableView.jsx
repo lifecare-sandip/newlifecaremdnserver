@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   Save,
   Calculator,
@@ -17,6 +17,9 @@ import {
   Edit,
   Upload,
   Download,
+  FlaskConical,
+  Layers,
+  Package,
 } from 'lucide-react';
 import {
   getSpecimenTubeInfo,
@@ -26,6 +29,7 @@ import {
   getTestOperationPermissions,
   formatUnitName,
   getDepartmentDisplayName,
+  groupReportsForEntry,
 } from '../../utils/labTestUtils.js';
 import { useMaster } from '../../context/context.master.jsx';
 
@@ -51,10 +55,26 @@ export default function ResultsTableView({
   onDownloadResult,
   onOpenEditReport,
 }) {
-  const { tests: contextMasterTests = [], units: masterUnits = [], departments: masterDepartments = [] } = useMaster();
+  const {
+    tests: contextMasterTests = [],
+    units: masterUnits = [],
+    departments: masterDepartments = [],
+    profiles: masterProfiles = [],
+    packages: masterPackages = [],
+  } = useMaster();
   const activeMasterTests = masterTests || contextMasterTests || [];
   const [focusedIndex, setFocusedIndex] = useState(null);
   const inputRefs = useRef([]);
+
+  const groupedSections = useMemo(
+    () => groupReportsForEntry(reports, masterProfiles, masterPackages),
+    [reports, masterProfiles, masterPackages]
+  );
+
+  const orderedReports = useMemo(
+    () => groupedSections.flatMap((sec) => sec.reports),
+    [groupedSections]
+  );
 
 
 
@@ -66,13 +86,13 @@ export default function ResultsTableView({
       if (hasUnsaved && onSaveSingle && report) {
         onSaveSingle(report);
       }
-      if (idx < reports.length - 1 && inputRefs.current[idx + 1]) {
+      if (idx < orderedReports.length - 1 && inputRefs.current[idx + 1]) {
         inputRefs.current[idx + 1].focus();
         inputRefs.current[idx + 1].select?.();
       }
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (idx < reports.length - 1 && inputRefs.current[idx + 1]) {
+      if (idx < orderedReports.length - 1 && inputRefs.current[idx + 1]) {
         inputRefs.current[idx + 1].focus();
         inputRefs.current[idx + 1].select?.();
       }
@@ -105,10 +125,10 @@ export default function ResultsTableView({
     const isPanic = num > maxRef * 1.5 || num < minRef * 0.6;
 
     return (
-      <div className="w-14 h-2 bg-slate-200 rounded-full relative overflow-hidden shrink-0 border border-slate-300/80">
+      <div className="w-10 h-1.5 bg-slate-200 rounded-full relative overflow-hidden shrink-0 border border-slate-300/80">
         <div className="absolute inset-y-0 left-[22%] right-[22%] bg-emerald-400/90 rounded-full" />
         <div
-          className={`absolute top-0 bottom-0 w-2 rounded-full shadow-xs ${
+          className={`absolute top-0 bottom-0 w-1.5 rounded-full shadow-xs ${
             isPanic
               ? 'bg-rose-600 ring-2 ring-rose-400 animate-pulse'
               : isHigh
@@ -128,32 +148,74 @@ export default function ResultsTableView({
       data-lenis-prevent="true"
       className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden w-full"
     >
-      <div className="overflow-x-auto max-h-[calc(100vh-250px)]">
+      <div className="overflow-x-auto max-h-[calc(100vh-240px)]">
         <table className="w-full table-fixed text-left border-collapse text-xs">
           <colgroup>
-            <col style={{ width: '32px' }} />
-            <col style={{ width: '30%' }} />
-            <col style={{ width: '70px' }} />
-            <col style={{ width: '22%' }} />
-            <col style={{ width: '55px' }} />
-            <col style={{ width: '80px' }} />
-            <col style={{ width: '135px' }} />
-            <col style={{ width: '105px' }} />
+            <col style={{ width: '3%' }} />
+            <col style={{ width: '25%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '21%' }} />
+            <col style={{ width: '7%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: '15%' }} />
+            <col style={{ width: '12%' }} />
           </colgroup>
           <thead className="sticky top-0 bg-slate-100/95 backdrop-blur-xs z-20 border-b border-slate-200 select-none shadow-2xs">
             <tr className="text-[10px] font-extrabold text-slate-700 uppercase tracking-wider">
-              <th className="py-2 px-1 text-center">#</th>
-              <th className="py-2 px-2">Diagnostic Test Parameter</th>
-              <th className="py-2 px-1 text-center">Phase</th>
-              <th className="py-2 px-2">Observed Reading</th>
-              <th className="py-2 px-1">Unit</th>
-              <th className="py-2 px-1">Ref Range</th>
-              <th className="py-2 px-1.5 text-left text-[9.5px]">Clinical Evaluation & Gauge</th>
-              <th className="py-2 px-2 text-right">Action</th>
+              <th className="py-1.5 px-1 text-center">#</th>
+              <th className="py-1.5 px-1.5">Test Parameter</th>
+              <th className="py-1.5 px-1 text-center">Phase</th>
+              <th className="py-1.5 px-1.5">Observed Reading</th>
+              <th className="py-1.5 px-1">Unit</th>
+              <th className="py-1.5 px-1">Ref Range</th>
+              <th className="py-1.5 px-1 text-left text-[9.5px]">Evaluation</th>
+              <th className="py-1.5 px-1.5 text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {reports.map((report, idx) => {
+            {(() => {
+              let runningIdx = 0;
+              return groupedSections.map((section) => {
+                const isProfile = section.kind === 'PROFILE';
+                const isPackage = section.kind === 'PACKAGE';
+                const SectionIcon = isPackage ? Package : isProfile ? Layers : FlaskConical;
+
+                const headerBg = isPackage
+                  ? 'bg-emerald-50/90 border-y border-emerald-200/80 text-emerald-950'
+                  : isProfile
+                  ? 'bg-purple-50/90 border-y border-purple-200/80 text-purple-950'
+                  : 'bg-blue-50/80 border-y border-blue-200/70 text-blue-950';
+
+                const badgeClass = isPackage
+                  ? 'bg-emerald-600 text-white'
+                  : isProfile
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-blue-600 text-white';
+
+                const badgeText = isPackage ? 'PACKAGE' : isProfile ? 'PROFILE' : 'TESTS';
+
+                return (
+                  <React.Fragment key={section.key}>
+                    <tr className={headerBg}>
+                      <td colSpan={8} className="py-1.5 px-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold uppercase tracking-wider shrink-0 shadow-2xs ${badgeClass}`}>
+                              <SectionIcon className="w-2.5 h-2.5" />
+                              <span>{badgeText}</span>
+                            </span>
+                            <span className="font-extrabold text-xs tracking-tight truncate">
+                              {section.kind === 'TEST' ? 'Individual Tests' : section.label}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 border border-slate-200/80 text-slate-700 shrink-0">
+                            {section.reports.length} {section.reports.length === 1 ? 'Test' : 'Tests'}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                    {section.reports.map((report) => {
+                      const idx = runningIdx++;
               const permissions = getTestOperationPermissions(report, activeMasterTests);
               const current = resultsState[report.reportId] || {};
               const enteredVal = current.resultData;
@@ -427,11 +489,11 @@ export default function ResultsTableView({
                   </td>
 
                   {/* Clinical Evaluation & Mini Gauge */}
-                  <td className="py-1 px-1.5 overflow-hidden">
+                  <td className="py-1 px-1 overflow-hidden">
                     {evalRes.status !== 'EMPTY' ? (
-                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap sm:flex-nowrap">
+                      <div className="flex items-center gap-1 min-w-0 flex-wrap xl:flex-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1 text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md border shadow-2xs shrink-0 ${
+                          className={`inline-flex items-center gap-0.5 text-[9px] font-extrabold px-1 py-0.5 rounded border shadow-2xs shrink-0 ${
                             evalRes.status.includes('PANIC')
                               ? 'bg-rose-600 text-white border-rose-700 animate-pulse shadow-rose-300'
                               : evalRes.status === 'REACTIVE'
@@ -445,36 +507,36 @@ export default function ResultsTableView({
                               : 'bg-slate-100 text-slate-800 border-slate-200 font-medium'
                           }`}
                         >
-                          {evalRes.status === 'NORMAL' && <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />}
-                          {evalRes.status === 'HIGH' && <TrendingUp className="w-3 h-3 text-white shrink-0" />}
-                          {evalRes.status === 'LOW' && <TrendingDown className="w-3 h-3 text-white shrink-0" />}
+                          {evalRes.status === 'NORMAL' && <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600 shrink-0" />}
+                          {evalRes.status === 'HIGH' && <TrendingUp className="w-2.5 h-2.5 text-white shrink-0" />}
+                          {evalRes.status === 'LOW' && <TrendingDown className="w-2.5 h-2.5 text-white shrink-0" />}
                           {evalRes.status.includes('PANIC') && (
-                            <AlertTriangle className="w-3 h-3 text-white animate-bounce shrink-0" />
+                            <AlertTriangle className="w-2.5 h-2.5 text-white animate-bounce shrink-0" />
                           )}
                           <span>{evalRes.label}</span>
                         </span>
                         {renderMiniGauge(enteredVal, report.refRange)}
                       </div>
                     ) : (
-                      <span className="text-[10px] text-slate-400 font-medium italic">Awaiting Reading</span>
+                      <span className="text-[10px] text-slate-400 font-medium italic">Awaiting</span>
                     )}
                   </td>
 
                   {/* Actions */}
-                  <td className="py-1 px-1.5 text-right">
-                    <div className="flex items-center justify-end gap-1 shrink-0 whitespace-nowrap">
+                  <td className="py-1 px-1 text-right">
+                    <div className="flex items-center justify-end gap-0.5 shrink-0 whitespace-nowrap">
                       {isDeleted ? (
                         <button
                           type="button"
                           onClick={() => onRestoreReport && onRestoreReport(report)}
                           disabled={isDeleting}
                           title="Restore deleted test parameter"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-lg text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 shrink-0"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-md text-[11px] font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 shrink-0"
                         >
                           {isDeleting ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <Loader2 className="w-3 h-3 animate-spin" />
                           ) : (
-                            <RotateCcw className="w-3.5 h-3.5" />
+                            <RotateCcw className="w-3 h-3" />
                           )}
                           <span>Restore</span>
                         </button>
@@ -484,9 +546,9 @@ export default function ResultsTableView({
                             type="button"
                             onClick={() => onOpenEditReport && onOpenEditReport(report)}
                             title="Edit Test Details (Name, Rate, Specimen, Method, Range, Unit, Comment)"
-                            className="p-1 rounded-lg border font-bold text-xs bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-600 border-slate-200 hover:border-blue-300 transition-all cursor-pointer shadow-2xs shrink-0"
+                            className="p-1 rounded-md border font-bold text-xs bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-600 border-slate-200 hover:border-blue-300 transition-all cursor-pointer shadow-2xs shrink-0"
                           >
-                            <Edit className="w-3.5 h-3.5" />
+                            <Edit className="w-3 h-3" />
                           </button>
 
                           {/* Upload Order to Analyzer (UPLOADORDER) - Only show if possibleUpload is true */}
@@ -496,12 +558,12 @@ export default function ResultsTableView({
                               onClick={() => onUploadOrder && onUploadOrder(report)}
                               disabled={uploadingId === report.reportId || isSaving || isDeleting}
                               title="Upload order to analyzer equipment (UPLOADORDER)"
-                              className="p-1 rounded-lg border font-bold text-xs bg-white hover:bg-sky-50 text-sky-600 hover:text-sky-700 border-slate-200 hover:border-sky-300 transition-all cursor-pointer shadow-2xs disabled:opacity-50 shrink-0"
+                              className="p-1 rounded-md border font-bold text-xs bg-white hover:bg-sky-50 text-sky-600 hover:text-sky-700 border-slate-200 hover:border-sky-300 transition-all cursor-pointer shadow-2xs disabled:opacity-50 shrink-0"
                             >
                               {uploadingId === report.reportId ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600" />
+                                <Loader2 className="w-3 h-3 animate-spin text-sky-600" />
                               ) : (
-                                <Upload className="w-3.5 h-3.5" />
+                                <Upload className="w-3 h-3" />
                               )}
                             </button>
                           )}
@@ -513,12 +575,12 @@ export default function ResultsTableView({
                               onClick={() => onCalculate(report.reportId)}
                               disabled={calculatingId === report.reportId || isSaving}
                               title="Evaluate automated formula calculation"
-                              className="p-1 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-600 hover:text-indigo-600 rounded-lg transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                              className="p-1 bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-600 hover:text-indigo-600 rounded-md transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                             >
                               {calculatingId === report.reportId ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+                                <Loader2 className="w-3 h-3 animate-spin text-indigo-600" />
                               ) : (
-                                <Calculator className="w-3.5 h-3.5" />
+                                <Calculator className="w-3 h-3" />
                               )}
                             </button>
                           )}
@@ -528,12 +590,12 @@ export default function ResultsTableView({
                             onClick={() => onDeleteReport && onDeleteReport(report)}
                             disabled={isDeleting}
                             title="Delete test parameter"
-                            className="p-1 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+                            className="p-1 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-slate-400 hover:text-rose-600 rounded-md transition-colors cursor-pointer disabled:opacity-50 shrink-0"
                           >
                             {isDeleting ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <Loader2 className="w-3 h-3 animate-spin" />
                             ) : (
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3 h-3" />
                             )}
                           </button>
                         </>
@@ -541,8 +603,12 @@ export default function ResultsTableView({
                     </div>
                   </td>
                 </tr>
-              );
-            })}
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              });
+            })()}
           </tbody>
         </table>
       </div>

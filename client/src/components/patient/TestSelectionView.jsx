@@ -26,6 +26,8 @@ import {
   RefreshCw,
   ExternalLink,
   Percent,
+  Download,
+  Loader2,
 } from 'lucide-react';
 import Modal from '../common/Modal.jsx';
 import { useMaster } from '../../context/context.master.jsx';
@@ -719,6 +721,151 @@ export default function TestSelectionView({
     : '';
   const pid = cleanPid || effectivePatient?.patientId || effectivePatient?.slNo || (routeId && !routeId.includes('?') ? routeId : '') || '';
 
+  // Linked external Booking ID (strictly populated ONLY for patients registered via Booking Fetch)
+  const [linkedBookingId, setLinkedBookingId] = useState(effectivePatient?.bookingId || null);
+  const [fetchingBookedTests, setFetchingBookedTests] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (effectivePatient?.bookingId) {
+      setLinkedBookingId(effectivePatient.bookingId);
+      return () => {
+        active = false;
+      };
+    }
+    if (!cleanPid) {
+      setLinkedBookingId(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    api
+      .get('/patients/booking-link', { params: { patientId: cleanPid } })
+      .then((res) => {
+        if (!active) return;
+        if (res.data?.hasBooking && res.data?.bookingId) {
+          setLinkedBookingId(res.data.bookingId);
+        } else {
+          setLinkedBookingId(null);
+        }
+      })
+      .catch(() => {
+        if (active) setLinkedBookingId(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [cleanPid, effectivePatient?.bookingId]);
+
+  const handleFetchBookedTests = async () => {
+    if (!cleanPid || !linkedBookingId) return;
+    setFetchingBookedTests(true);
+    setSaveError('');
+    setSaveSuccess('');
+    setDuplicateWarning(null);
+
+    try {
+      const res = await api.get('/patients/booking-link', {
+        params: { patientId: cleanPid },
+      });
+
+      if (!res.data?.hasBooking) {
+        setSaveError('No online booking link was found for this patient.');
+        return;
+      }
+
+      const fetchedList = Array.isArray(res.data?.tests) ? res.data.tests : [];
+      const unmatched = Array.isArray(res.data?.unmatched) ? res.data.unmatched : [];
+
+      if (fetchedList.length === 0) {
+        setSaveError(
+          unmatched.length > 0
+            ? `Booked items from Booking #${linkedBookingId} could not be matched to the Master Catalog. Please select them manually.`
+            : `No booked tests were returned for Booking #${linkedBookingId}.`
+        );
+        return;
+      }
+
+      const newlyMatchedLots = [];
+      let skippedCount = 0;
+
+      fetchedList.forEach((bt, idx) => {
+        const bType = String(bt.type || 'TEST').toUpperCase();
+        const bId = String(bt.id || bt.testId || '').trim().toLowerCase();
+        const bName = String(bt.name || '').trim().toLowerCase();
+
+        const catalogItem =
+          allCatalogItems.find((it) => {
+            const itType = String(it.type || 'TEST').toUpperCase();
+            const itId = String(it.id || it.testId || '').trim().toLowerCase();
+            const itName = String(it.name || '').trim().toLowerCase();
+            if (itType === bType && bId && itId === bId) return true;
+            if (itType === bType && bName && itName === bName) return true;
+            return false;
+          }) ||
+          allCatalogItems.find((it) => {
+            const itId = String(it.id || it.testId || '').trim().toLowerCase();
+            const itName = String(it.name || '').trim().toLowerCase();
+            return (bId && itId === bId) || (bName && itName === bName);
+          }) || {
+            type: bType,
+            id: bt.id || bt.testId,
+            testId: bt.testId || bt.id,
+            name: bt.name,
+            rate: Number(bt.rate) || 0,
+            category: bt.category || 'Test',
+            subTests: [],
+            subTestCount: 0,
+          };
+
+        const status = getCatalogItemStatus(catalogItem);
+        const alreadyStaged = newlyMatchedLots.some(
+          (l) =>
+            String(l.type).toUpperCase() === String(catalogItem.type).toUpperCase() &&
+            String(l.testId).toLowerCase() === String(catalogItem.id || catalogItem.testId).toLowerCase()
+        );
+
+        if (status.isBooked || status.isCovered || alreadyStaged) {
+          skippedCount++;
+          return;
+        }
+
+        newlyMatchedLots.push({
+          id: `${catalogItem.type}|${catalogItem.id}_${Date.now()}_${idx}`,
+          testId: catalogItem.id || catalogItem.testId,
+          type: catalogItem.type,
+          name: catalogItem.name,
+          amount: catalogItem.rate,
+          category: catalogItem.category,
+          isNew: true,
+          isRepeat: false,
+          subTestCount: catalogItem.subTestCount || 0,
+          subTests: catalogItem.subTests || [],
+        });
+      });
+
+      if (newlyMatchedLots.length > 0) {
+        setSelectedTests((prev) => [...prev, ...newlyMatchedLots]);
+        const notes = [];
+        if (skippedCount > 0) notes.push(`${skippedCount} already in slip`);
+        if (unmatched.length > 0) notes.push(`${unmatched.length} unmatched`);
+        setSaveSuccess(
+          `Fetched ${newlyMatchedLots.length} test(s) from Booking #${linkedBookingId}${notes.length ? ` (${notes.join(', ')})` : ''}. Review or add more tests manually, then save.`
+        );
+      } else {
+        setSaveSuccess(
+          `All ${fetchedList.length} booked test(s) from Booking #${linkedBookingId} are already in the investigation slip.`
+        );
+      }
+    } catch (err) {
+      setSaveError(err.response?.data?.Message || err.message || 'Failed to fetch booked tests');
+    } finally {
+      setFetchingBookedTests(false);
+    }
+  };
+
   const handleSaveTests = async () => {
     const newTests = selectedTests.filter((t) => t.isNew && t.testId);
 
@@ -817,12 +964,33 @@ export default function TestSelectionView({
       {/* 2. Main Test Selection Card */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         {/* Header */}
-        <div className="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex items-center justify-between text-xs font-bold">
+        <div className="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
           <div className="flex items-center gap-2 text-slate-900">
             <Plus className="w-4 h-4 text-blue-600" />
             <span className="text-sm">Diagnostic Test Catalog & Investigation Slip</span>
+            {linkedBookingId && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-mono font-extrabold">
+                Booking #{linkedBookingId}
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {linkedBookingId && (
+              <button
+                type="button"
+                onClick={handleFetchBookedTests}
+                disabled={fetchingBookedTests}
+                className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs cursor-pointer transition-all disabled:opacity-50"
+                title={`Fetch booked tests from Public Booking #${linkedBookingId}`}
+              >
+                {fetchingBookedTests ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                <span>{fetchingBookedTests ? 'Fetching Tests...' : 'Fetch Tests'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onMakePayment}
@@ -1119,6 +1287,23 @@ export default function TestSelectionView({
               <Trash2 className="w-3.5 h-3.5 text-rose-500" />
               <span>CLEAR</span>
             </button>
+
+            {linkedBookingId && (
+              <button
+                type="button"
+                onClick={handleFetchBookedTests}
+                disabled={fetchingBookedTests}
+                className="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs py-2 px-3.5 rounded-xl shadow-xs transition-all cursor-pointer shrink-0 disabled:opacity-50"
+                title={`Fetch tests booked under Booking #${linkedBookingId}`}
+              >
+                {fetchingBookedTests ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                <span>{fetchingBookedTests ? 'Fetching...' : 'Fetch Tests'}</span>
+              </button>
+            )}
 
             <button
               type="button"

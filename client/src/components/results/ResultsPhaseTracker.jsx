@@ -128,12 +128,12 @@ export default function ResultsPhaseTracker({
   ];
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs py-1.5 px-3 flex flex-wrap items-center gap-1.5 text-xs">
+    <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs py-1.5 px-2.5 flex flex-wrap items-center gap-1 text-xs">
       {/* ALL Filter */}
       <button
         type="button"
         onClick={() => onSelectPhaseFilter('ALL')}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer border ${
           activePhaseFilter === 'ALL'
             ? 'bg-slate-900 text-white border-slate-900 shadow-2xs ring-2 ring-slate-400'
             : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
@@ -142,7 +142,7 @@ export default function ResultsPhaseTracker({
       >
         <span>ALL</span>
         <span
-          className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-extrabold ${
+          className={`px-1 py-0.2 rounded text-[10px] font-mono font-extrabold ${
             activePhaseFilter === 'ALL' ? 'bg-white/20 text-white' : 'bg-white text-slate-900 shadow-2xs'
           }`}
         >
@@ -163,15 +163,15 @@ export default function ResultsPhaseTracker({
             key={item.id}
             type="button"
             onClick={() => onSelectPhaseFilter(isActive ? 'ALL' : item.id)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-bold border transition-all cursor-pointer ${
               isActive ? item.activeClass : item.defaultClass
             } ${!hasTests && !isActive ? 'opacity-65 hover:opacity-100' : ''}`}
             title={`Filter by STATUS: ${item.name} (${item.count} test${item.count === 1 ? '' : 's'})`}
           >
-            <IconComp className="w-3.5 h-3.5 shrink-0" />
+            <IconComp className="w-3 h-3 shrink-0" />
             <span>{item.name}</span>
             <span
-              className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-extrabold ${
+              className={`px-1 py-0.2 rounded text-[9.5px] font-mono font-extrabold ${
                 isActive
                   ? 'bg-white/25 text-white'
                   : hasTests

@@ -8,6 +8,8 @@ import {
   getPatientLogs,
   getPatientEmr,
   getPatientJourneyStages,
+  fetchBookingById,
+  getPatientBookingLink,
 } from '../controllers/controller.patient.js';
 import { getPatientReport } from '../controllers/controller.report.js';
 import { requireAuth } from '../middleware/middleware.auth.js';
@@ -40,14 +42,22 @@ router.get(
   getPatientEmr
 );
 
+// Public Booking Portal Fetch & Patient Booking Link
+router.get(
+  '/booking/:bookingId',
+  requireRoles([ROLES.SUPER, ROLES.RECEPTIONIST, ROLES.OFFICE, ROLES.BRANCH]),
+  fetchBookingById
+);
+router.get('/booking-link', getPatientBookingLink);
+
 // Rule: Upstream Journey Stages (API_GET_JOURNEY_STAGES = "GETJOURNEYSTAGES" with patientId, e.g. patientId=P26)
 router.get('/journey-stages', getPatientJourneyStages);
 router.get('/:id/journey-stages', getPatientJourneyStages);
 
-// Individual Patient Report & Demographics (Must come AFTER specific static routes like /logs, /emr, /journey-stages)
+// Individual Patient Report & Demographics (Must come AFTER specific static routes like /logs, /emr, /journey-stages, /booking-link)
 router.get('/:id', async (req, res, next) => {
   const { id } = req.params;
-  if (!id || ['logs', 'emr', 'list', 'add', 'update', 'delete', 'add-tests', 'journey-stages'].includes(id.toLowerCase())) {
+  if (!id || ['logs', 'emr', 'list', 'add', 'update', 'delete', 'add-tests', 'journey-stages', 'booking', 'booking-link'].includes(id.toLowerCase())) {
     return next();
   }
   req.query.patientId = id;

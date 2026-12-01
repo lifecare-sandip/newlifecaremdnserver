@@ -1176,6 +1176,107 @@ export function groupInvestigationsIntoLots(
 }
 
 /**
+ * Groups diagnostic report parameters for Results Entry strictly in display order:
+ * 1. Standalone Tests first
+ * 2. Named Profiles next (grouped per profile with resolved Master Catalog name)
+ * 3. Named Packages last (grouped per package with resolved Master Catalog name)
+ */
+export function groupReportsForEntry(reports = [], catalogProfiles = [], catalogPackages = []) {
+  const pkgLookup = new Map();
+  (catalogPackages || []).forEach((k) => {
+    const id = String(k['Package Id'] || k.packageId || k.id || '').trim();
+    const name = String(k.Name || k.name || '').trim();
+    const entry = { id: id || name, name: name || id };
+    if (id) {
+      pkgLookup.set(id.toLowerCase(), entry);
+      const num = id.replace(/^[a-z]+/i, '');
+      if (num) pkgLookup.set(num.toLowerCase(), entry);
+    }
+    if (name) {
+      pkgLookup.set(name.toLowerCase(), entry);
+    }
+  });
+
+  const profLookup = new Map();
+  (catalogProfiles || []).forEach((p) => {
+    const id = String(p['Profile Id'] || p.profileId || p.id || '').trim();
+    const name = String(p.Name || p.name || '').trim();
+    const entry = { id: id || name, name: name || id };
+    if (id) {
+      profLookup.set(id.toLowerCase(), entry);
+      const num = id.replace(/^[a-z]+/i, '');
+      if (num) profLookup.set(num.toLowerCase(), entry);
+    }
+    if (name) {
+      profLookup.set(name.toLowerCase(), entry);
+    }
+  });
+
+  const cleanTag = (v) => {
+    const s = String(v ?? '').trim();
+    if (!s || s === '-' || s.toLowerCase() === 'undefined' || s.toLowerCase() === 'null') return '';
+    return s;
+  };
+
+  const standaloneTests = [];
+  const profileGroupsMap = new Map();
+  const packageGroupsMap = new Map();
+
+  (reports || []).forEach((report) => {
+    const rawPkg = cleanTag(report?.packageName);
+    const rawProf = cleanTag(report?.profileName);
+
+    if (rawPkg) {
+      const matched = pkgLookup.get(rawPkg.toLowerCase());
+      const key = `PKG:${(matched?.id || rawPkg).toLowerCase()}`;
+      const label = matched?.name || rawPkg;
+      if (!packageGroupsMap.has(key)) {
+        packageGroupsMap.set(key, { key, kind: 'PACKAGE', label, reports: [] });
+      }
+      packageGroupsMap.get(key).reports.push(report);
+      return;
+    }
+
+    if (rawProf) {
+      const pkgMatch = pkgLookup.get(rawProf.toLowerCase());
+      if (pkgMatch) {
+        const key = `PKG:${pkgMatch.id.toLowerCase()}`;
+        if (!packageGroupsMap.has(key)) {
+          packageGroupsMap.set(key, { key, kind: 'PACKAGE', label: pkgMatch.name, reports: [] });
+        }
+        packageGroupsMap.get(key).reports.push(report);
+        return;
+      }
+
+      const profMatch = profLookup.get(rawProf.toLowerCase());
+      const key = `PROF:${(profMatch?.id || rawProf).toLowerCase()}`;
+      const label = profMatch?.name || rawProf;
+      if (!profileGroupsMap.has(key)) {
+        profileGroupsMap.set(key, { key, kind: 'PROFILE', label, reports: [] });
+      }
+      profileGroupsMap.get(key).reports.push(report);
+      return;
+    }
+
+    standaloneTests.push(report);
+  });
+
+  const sections = [];
+  if (standaloneTests.length > 0) {
+    sections.push({
+      key: 'STANDALONE_TESTS',
+      kind: 'TEST',
+      label: 'Tests',
+      reports: standaloneTests,
+    });
+  }
+  profileGroupsMap.forEach((group) => sections.push(group));
+  packageGroupsMap.forEach((group) => sections.push(group));
+
+  return sections;
+}
+
+/**
  * Normalizes boolean values from strings, numbers, or booleans.
  */
 function toBooleanFlag(val, defaultVal = false) {

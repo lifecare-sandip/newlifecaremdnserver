@@ -98,14 +98,41 @@ export default function ResultsPage() {
     }
   };
 
-  const loadPatientReport = async (patient) => {
+  const updatePatientInWorklist = (patientKey, patch) => {
+    if (!patientKey || !patch) return;
+    const matchKey = String(patientKey).trim().toUpperCase();
+    const matches = (p) => {
+      const pid = String(p?.patientId || '').trim().toUpperCase();
+      const sl = String(p?.slNo || '').trim().toUpperCase();
+      return (pid && pid === matchKey) || (sl && sl === matchKey);
+    };
+
+    setSelectedPatient((prev) => (prev && matches(prev) ? { ...prev, ...patch } : prev));
+    setPatients((prev) =>
+      prev.map((p) => (matches(p) ? { ...p, ...patch } : p))
+    );
+  };
+
+  const loadPatientReport = async (patient, forceFresh = false, optimisticPatch = null) => {
     if (!patient) return null;
-    setSelectedPatient(patient);
-    setLoadingReports(true);
+    const pid = patient.patientId || patient.slNo;
+    const isSamePatient =
+      (selectedPatient?.patientId || selectedPatient?.slNo) === pid;
+
+    if (optimisticPatch) {
+      updatePatientInWorklist(pid, optimisticPatch);
+    } else if (!isSamePatient) {
+      setSelectedPatient(patient);
+    }
+
+    // Keep ResultsEntry mounted when refreshing the active patient so banners/scroll stay intact
+    if (!forceFresh || !isSamePatient) {
+      setLoadingReports(true);
+    }
+
     try {
-      const pid = patient.patientId || patient.slNo;
       const res = await api.get('/reports/patient-report', {
-        params: { patientId: pid },
+        params: { patientId: pid, ...(forceFresh ? { fresh: 'true' } : {}) },
       });
       const repList = res.data?.reports || [];
       const isRateLimited =
@@ -117,6 +144,36 @@ export default function ResultsPage() {
         setReports(repList);
       }
       setTemplates(res.data?.templates || []);
+
+      if (res.data?.patient) {
+        const updatedPatch = {
+          ...res.data.patient,
+          ...(optimisticPatch || {}),
+          status: res.data.patient.status || optimisticPatch?.status,
+        };
+        updatePatientInWorklist(pid, updatedPatch);
+      }
+
+      if (forceFresh) {
+        // Silently sync upper patient carousel statuses & filter counts from /patients/list
+        api.get('/patients/list', { params: { fromDate, toDate } })
+          .then((listRes) => {
+            if (Array.isArray(listRes.data?.patients)) {
+              const sorted = sortPatientsByRecent(listRes.data.patients);
+              setPatients(sorted);
+              const refreshedSelected = sorted.find(
+                (p) => (p.patientId || p.slNo) === pid
+              );
+              if (refreshedSelected) {
+                setSelectedPatient((prev) =>
+                  prev ? { ...prev, ...refreshedSelected } : refreshedSelected
+                );
+              }
+            }
+          })
+          .catch(() => {});
+      }
+
       return res.data;
     } catch (err) {
       console.warn('Error loading tests for patient:', err.message);
@@ -236,7 +293,7 @@ export default function ResultsPage() {
   }, [queuePhaseFilter, searchTerm]);
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-2.5 w-full min-w-0">
       <Helmet>
         <title>Laboratory Results Entry Workstation | New Life Care Diagnostic Centre</title>
         <meta
@@ -246,7 +303,7 @@ export default function ResultsPage() {
       </Helmet>
 
       {/* Header */}
-      <div className="bg-white p-3 px-4 rounded-xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+      <div className="bg-white p-2.5 px-3 rounded-xl border border-slate-200/90 shadow-2xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center font-bold shadow-2xs">
             <FlaskConical className="w-4 h-4" />
@@ -348,18 +405,18 @@ export default function ResultsPage() {
       </div>
 
       {/* 1. TOP NAME SELECTION: Horizontal Slide Bar & Quick Queue Navigator */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-3 space-y-2.5">
+      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-2.5 space-y-2">
         {/* Navigation & Filter Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Left: Quick Search */}
-          <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative w-full sm:w-56">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search by Barcode, Patient Name, Doctor..."
+              placeholder="Search Barcode, Name, Doctor..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 font-medium select-none [-webkit-tap-highlight-color:transparent]"
+              className="w-full pl-8 pr-6 py-1 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 font-medium select-none [-webkit-tap-highlight-color:transparent]"
             />
             {searchTerm && (
               <button
@@ -374,7 +431,7 @@ export default function ResultsPage() {
           </div>
 
           {/* Center: Official Pipeline Status Filter Pills (ALL, ENTRY, SAMPLE, RESULT PARTLY, RESULT FULLY, PRINTING, RELEASED) */}
-          <div className="flex items-center gap-1.5 overflow-x-auto text-xs font-bold scrollbar-none py-0.5">
+          <div className="flex items-center gap-1 overflow-x-auto text-xs font-bold scrollbar-none py-0.5">
             {PATIENT_STATUS_CONFIGS.map((cfg) => {
               const isActive = queuePhaseFilter === cfg.key;
               const count = statusCounts[cfg.key] ?? 0;
@@ -383,7 +440,7 @@ export default function ResultsPage() {
                   key={cfg.key}
                   type="button"
                   onClick={() => setQueuePhaseFilter(isActive && cfg.key !== 'ALL' ? 'ALL' : cfg.key)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shadow-2xs select-none [-webkit-tap-highlight-color:transparent] ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap shadow-2xs select-none [-webkit-tap-highlight-color:transparent] ${
                     isActive
                       ? cfg.key === 'ALL'
                         ? 'bg-slate-900 text-white shadow-xs'
@@ -471,7 +528,7 @@ export default function ResultsPage() {
         <div
           ref={carouselRef}
           data-lenis-prevent="true"
-          className="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 pt-0.5 scrollbar-thin scroll-smooth select-none"
+          className="flex items-stretch gap-2 overflow-x-auto pb-1 pt-0.5 scrollbar-thin scroll-smooth select-none"
         >
           {filteredPatients.length > 0 ? (
             filteredPatients.map((p, idx) => {
@@ -483,7 +540,7 @@ export default function ResultsPage() {
                   key={pId || idx}
                   data-patient-id={pId}
                   onClick={() => handleSelectPatient(p)}
-                  className={`min-w-[220px] max-w-[250px] shrink-0 rounded-xl p-2.5 cursor-pointer transition-all outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
+                  className={`min-w-[190px] max-w-[220px] shrink-0 rounded-xl p-2 cursor-pointer transition-all outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
                     isSelected
                       ? 'bg-gradient-to-br from-indigo-600 via-indigo-600 to-indigo-700 text-white shadow-md ring-2 ring-indigo-400/60 border border-indigo-500 scale-[1.01]'
                       : 'bg-slate-50/90 hover:bg-indigo-50/90 text-slate-800 border border-slate-200/90 hover:border-indigo-300 hover:shadow-xs'
@@ -573,7 +630,9 @@ export default function ResultsPage() {
               patient={selectedPatient}
               reports={reports}
               templates={templates}
-              onRefresh={() => loadPatientReport(selectedPatient)}
+              onRefresh={(forceFresh = true, optimisticPatch = null) =>
+                loadPatientReport(selectedPatient, forceFresh, optimisticPatch)
+              }
             />
           )
         ) : (

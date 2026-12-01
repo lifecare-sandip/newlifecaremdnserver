@@ -19,6 +19,7 @@ export const requireAuth = async (req, res, next) => {
         STATUS: 'FAILED',
         StatusCode: '401',
         Message: 'Authentication required. No token provided.',
+        isSessionExpired: true,
       });
     }
 

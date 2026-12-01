@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { AuthProvider, useAuth } from './context/context.auth.jsx';
 import { MasterProvider } from './context/context.master.jsx';
@@ -24,9 +24,21 @@ import TemplateReportEditPage from './pages/TemplateReportEditPage.jsx';
 
 // Protected Route Layout
 const ProtectedLayout = () => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, logout } = useAuth();
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const hasStoredToken =
+    (typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('lis_auth_token'))) ||
+    (typeof document !== 'undefined' && /(?:^|;\s*)lis_auth_token=/.test(document.cookie || ''));
+
+  // If browser site storage/cache was cleared while SPA remained open, log out immediately on navigation
+  useEffect(() => {
+    if (!loading && isAuthenticated && !hasStoredToken) {
+      logout();
+    }
+  }, [loading, isAuthenticated, hasStoredToken, location.pathname, logout]);
 
   if (loading) {
     return (
@@ -37,14 +49,14 @@ const ProtectedLayout = () => {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !hasStoredToken) {
     return <Navigate to="/login" replace />;
   }
 
   return (
     <div className="h-screen w-screen max-w-full flex bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-hidden">
       <Sidebar onOpenNewPatient={() => setIsRegisterOpen(true)} />
-      <main className="flex-1 p-3 md:p-5 overflow-y-auto overflow-x-hidden max-w-7xl mx-auto w-full min-w-0">
+      <main className="flex-1 p-2 sm:p-3 lg:p-4 overflow-y-auto overflow-x-hidden max-w-[1440px] mx-auto w-full min-w-0">
         <Outlet context={{ openNewPatient: () => setIsRegisterOpen(true) }} />
       </main>
 

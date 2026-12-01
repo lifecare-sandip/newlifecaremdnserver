@@ -185,12 +185,61 @@ export const openBillingPdf = (patientIdOrObj, options = {}) => {
   window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
 };
 
-// Request interceptor: attach middleman JWT token
+// Public auth endpoints where no session ID is expected yet
+const isPublicAuthRequest = (url = '') => {
+  const path = String(url || '').toLowerCase();
+  return (
+    path.includes('/auth/login') ||
+    path.includes('/auth/password/forget') ||
+    path.includes('/auth/password/reset')
+  );
+};
+
+// Check whether a session ID / auth token exists in browser storage or cookies
+const hasStoredSessionId = () => {
+  if (typeof localStorage !== 'undefined' && localStorage.getItem('lis_auth_token')) {
+    return true;
+  }
+  if (typeof document !== 'undefined' && /(?:^|;\s*)lis_auth_token=/.test(document.cookie || '')) {
+    return true;
+  }
+  return false;
+};
+
+// Clear stored credentials, notify AuthContext, and redirect to /login
+export const triggerForceLogout = (reasonMsg = 'Session missing. Please login again.') => {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem('lis_auth_token');
+    localStorage.removeItem('lis_user');
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('lis:auth-expired', { detail: { reason: reasonMsg } })
+    );
+    if (window.location.pathname !== '/login') {
+      window.location.href = `/login?reason=${encodeURIComponent(reasonMsg)}`;
+    }
+  }
+};
+
+// Request interceptor: attach middleman JWT token, or log out ONLY when no session ID exists
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('lis_auth_token');
+    const token = typeof localStorage !== 'undefined' ? localStorage.getItem('lis_auth_token') : null;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    } else if (!hasStoredSessionId()) {
+      if (
+        typeof window !== 'undefined' &&
+        window.location.pathname !== '/login' &&
+        !isPublicAuthRequest(config?.url)
+      ) {
+        // No session ID present (e.g. cache/cookies cleared) -> log out automatically
+        triggerForceLogout('No session ID found. Please login again.');
+        const authErr = new axios.Cancel('Session ID missing; redirecting to login.');
+        authErr.isAuthCleared = true;
+        return Promise.reject(authErr);
+      }
     }
     return config;
   },
@@ -224,55 +273,60 @@ api.get = function (url, config = {}) {
   return promise;
 };
 
-// Helper to detect if server response strictly indicates session timeout (StatusCode 1140 or 1150 Auto Logout)
+// Detect if server or upstream response indicates missing/expired session (1140, 1150, 401, No Such Session)
 const isSessionTimeout = (data) => {
   if (!data) return false;
   if (typeof data === 'object') {
     const code = String(data.StatusCode ?? data.statusCode ?? data.code ?? '');
-    return code === '1140' || code === '1150' || data.isSessionExpired === true;
+    const msg = String(data.Message ?? data.message ?? '').toLowerCase();
+    return (
+      code === '1140' ||
+      code === '1150' ||
+      code === '401' ||
+      data.isSessionExpired === true ||
+      msg.includes('no such session') ||
+      msg.includes('session invalid') ||
+      msg.includes('session expired') ||
+      msg.includes('auto logout')
+    );
   }
   if (typeof data === 'string') {
     try {
-      const parsed = JSON.parse(data);
-      const code = String(parsed.StatusCode ?? parsed.statusCode ?? parsed.code ?? '');
-      return code === '1140' || code === '1150' || parsed.isSessionExpired === true;
+      return isSessionTimeout(JSON.parse(data));
     } catch {
-      return false;
+      return /no such session|1140|1150/i.test(data);
     }
   }
   return false;
 };
 
-// Response interceptor: redirect to login ONLY when session is timed out (StatusCode: 1140)
+// Response interceptor: log out automatically if session ID is missing OR server/upstream returns 1140/1150/401
 api.interceptors.response.use(
   (response) => {
-    // If upstream or middleman explicitly returns StatusCode 1140 (Session Timed Out)
-    if (isSessionTimeout(response.data)) {
-      console.warn('[API] Session timed out (StatusCode 1140). Redirecting to login.');
-      localStorage.removeItem('lis_auth_token');
-      localStorage.removeItem('lis_user');
-      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-        const reasonMsg = response.data?.Message || 'Session timed out. Please login again.';
-        window.location.href = `/login?reason=${encodeURIComponent(reasonMsg)}`;
-      }
+    if (
+      !isPublicAuthRequest(response.config?.url) &&
+      (!hasStoredSessionId() || isSessionTimeout(response.data))
+    ) {
+      const reasonMsg = response.data?.Message || 'Session expired or not found. Please login again.';
+      console.warn('[API] Missing or invalid session (1140/no session). Redirecting to login.');
+      triggerForceLogout(reasonMsg);
     }
     return response;
   },
   (error) => {
-    // ONLY log out if StatusCode is explicitly 1140 (Session Timed Out)
+    const isPublic = isPublicAuthRequest(error.config?.url);
+    const isUnauthorized = error.response?.status === 401;
     const isTimeout = isSessionTimeout(error.response?.data);
 
-    if (isTimeout) {
-      console.warn('[API] Session timed out (StatusCode 1140). Redirecting to login.');
-      localStorage.removeItem('lis_auth_token');
-      localStorage.removeItem('lis_user');
-      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-        const reasonMsg = error.response?.data?.Message || 'Session timed out. Please login again.';
-        window.location.href = `/login?reason=${encodeURIComponent(reasonMsg)}`;
-      }
+    if (!isPublic && (!hasStoredSessionId() || isUnauthorized || isTimeout)) {
+      const reasonMsg =
+        error.response?.data?.Message ||
+        'Session expired or not found. Please login again.';
+      console.warn('[API] Missing/expired session (401/1140). Redirecting to login.');
+      triggerForceLogout(reasonMsg);
     } else {
-      // General error (500, 400, 404, network error, etc.) - NEVER log out!
-      console.warn('[API] Server or network error (non-1140, session preserved):', {
+      // Non-auth errors (500, 400, 404, 8887 rate limit, network error) - preserve session
+      console.warn('[API] Server or network error (session preserved):', {
         status: error.response?.status,
         url: error.config?.url,
         message: error.message,

@@ -947,6 +947,18 @@ export const getBillList = async (req, res, next) => {
           req.user?.upstreamSid
         );
 
+        if (
+          upstreamData?.isSessionExpired === true ||
+          String(upstreamData?.StatusCode || '') === '1140' ||
+          String(upstreamData?.StatusCode || '') === '1150'
+        ) {
+          const err = new Error(upstreamData?.Message || 'Session expired. Please login again.');
+          err.statusCode = 401;
+          err.customCode = String(upstreamData?.StatusCode || '1140');
+          err.isSessionExpired = true;
+          throw err;
+        }
+
         const payload = upstreamData?.payLoadJSON;
         let bills = [];
         if (Array.isArray(payload)) {
@@ -1018,6 +1030,9 @@ export const getBillList = async (req, res, next) => {
 
         return fullResult;
       } catch (upstreamErr) {
+        if (upstreamErr?.isSessionExpired || upstreamErr?.statusCode === 401) {
+          throw upstreamErr;
+        }
         console.warn('[GetBillList] Upstream GETBILLLIST call failed or not yet deployed:', upstreamErr.message);
         return {
           STATUS: 'SUCCESS',
@@ -1032,8 +1047,12 @@ export const getBillList = async (req, res, next) => {
     })();
 
     inFlightBillList.set(cacheKey, fetchPromise);
-    const result = await fetchPromise;
-    inFlightBillList.delete(cacheKey);
+    let result;
+    try {
+      result = await fetchPromise;
+    } finally {
+      inFlightBillList.delete(cacheKey);
+    }
 
     let bills = result.bills || [];
     if (branch && branch !== 'ALL') {

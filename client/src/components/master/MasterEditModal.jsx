@@ -21,31 +21,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-const SAMPLE_TYPE_OPTIONS = [
-  'Serum',
-  'Sodium Fluoride',
-  'Fluoride Plasma',
-  'EDTA Whole Blood',
-  'Whole Blood EDTA',
-  'Whole Blood',
-  'Citrated Plasma',
-  'Plasma (Citrate)',
-  'Urine',
-  'Stool',
-  'Semen',
-  'CSF',
-  'Body Fluid',
-  'Synovial Fluid',
-  'Ascitic Fluid',
-  'Pleural Fluid',
-  'Sputum',
-  'Swab / Pus',
-  'Histopathology',
-  'Tissue / Biopsy',
-  'Other',
-];
-
-export const VOWEL_OPTIONS = ['FLURD', 'CLOT', 'EDTA', 'CITRT', 'URINE', 'STOOL'];
+export const VOWEL_OPTIONS = ['FLURD', 'CLOT', 'EDTA', 'CITRT', 'URINE', 'STOOL', '-'];
 export const DEFAULT_VOWEL = 'CITRT';
 
 const ACCESS_ROLE_OPTIONS = [
@@ -316,35 +292,30 @@ export default function MasterEditModal({
   const [testSearch, setTestSearch] = useState('');
   const [profileSearch, setProfileSearch] = useState('');
 
-  // Comprehensive sample types dynamically aggregated from Master Sample List and Master Test List
+  // Sample types strictly from Master Sample Catalog (AWS server) plus '-' option
   const availableSampleTypes = useMemo(() => {
     const list = new Set();
-    // 1. Current value from form data or test item
-    if (formData?.TEST_SAMPLE && formData.TEST_SAMPLE !== '-') list.add(formData.TEST_SAMPLE);
-    if (item?.['Sample Type'] && item['Sample Type'] !== '-') list.add(item['Sample Type']);
-    if (item?.sampleType && item.sampleType !== '-') list.add(item.sampleType);
 
-    // 2. Master sample catalog from upstream API (samples)
+    // 1. Master sample catalog from upstream AWS server (samples)
     if (Array.isArray(samples)) {
       samples.forEach((s) => {
-        const name = (s.Name || s.name || '').trim();
+        const name = String(s.Name || s.name || '').trim();
         if (name && name !== '-') list.add(name);
       });
     }
 
-    // 3. Master test list sample types (tests)
-    if (Array.isArray(tests)) {
-      tests.forEach((t) => {
-        const st = (t['Sample Type'] || t.sampleType || '').trim();
-        if (st && st !== '-') list.add(st);
-      });
-    }
+    // 2. Preserve current item/form value if an existing test already has one
+    const currentVals = [formData?.TEST_SAMPLE, item?.['Sample Type'], item?.sampleType];
+    currentVals.forEach((val) => {
+      const clean = String(val || '').trim();
+      if (clean && clean !== '-') list.add(clean);
+    });
 
-    // 4. Clinical standard options
-    SAMPLE_TYPE_OPTIONS.forEach((opt) => list.add(opt));
+    // 3. Extra hyphen option
+    list.add('-');
 
     return Array.from(list).filter(Boolean);
-  }, [formData?.TEST_SAMPLE, item, samples, tests]);
+  }, [formData?.TEST_SAMPLE, item, samples]);
 
   // Initialize form state when item or category changes
   useEffect(() => {
@@ -433,7 +404,7 @@ export default function MasterEditModal({
         TEST_NAME: item?.Name || item?.name || '',
         TEST_SHORT_NAME: item?.['Short Name'] || item?.shortName || '',
         TEST_DEPTID: item?.['Dept Id'] || item?.deptId || departments[0]?.['Dept Id'] || 'D1',
-        TEST_SAMPLE: existingSample || 'Serum',
+        TEST_SAMPLE: existingSample || samples[0]?.Name || samples[0]?.name || '',
         TEST_VOWEL: item?.Vowel || item?.vowel || item?.TEST_VOWEL || DEFAULT_VOWEL,
         TEST_METHOD_ID: item?.['Method Id'] || item?.methodId || methods[0]?.['Method Id'] || 'M1',
         TEST_UNIT_ID: item?.['Unit Id'] || item?.unitId || units[0]?.['Unit Id'] || 'U1',
@@ -804,15 +775,19 @@ export default function MasterEditModal({
                   Sample Type
                 </label>
                 <select
-                  value={formData.TEST_SAMPLE || item?.['Sample Type'] || item?.sampleType || 'Serum'}
+                  value={formData.TEST_SAMPLE || item?.['Sample Type'] || item?.sampleType || availableSampleTypes[0] || ''}
                   onChange={(e) => handleChange('TEST_SAMPLE', e.target.value)}
                   className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-semibold text-slate-800"
                 >
-                  {availableSampleTypes.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
+                  {availableSampleTypes.length === 0 ? (
+                    <option value="">No sample types in Master Catalog</option>
+                  ) : (
+                    availableSampleTypes.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 

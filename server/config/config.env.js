@@ -34,6 +34,13 @@ export const config = {
     cookieName: process.env.LAB_COOKIE_NAME || 'lifecareauth',
   },
 
+  // External Public Booking Website API configuration
+  booking: {
+    apiUrl: (process.env.BOOKING_API_URL || '').trim().replace(/\/+$/, ''),
+    apiKey: (process.env.BOOKING_API_KEY || '').trim(),
+    timeoutMs: parseInt(process.env.BOOKING_API_TIMEOUT_MS, 10) || 10000,
+  },
+
   // 24 Hour TTL for Master Data Lists
   cacheTtlSeconds: parseInt(process.env.CACHE_TTL_SECONDS, 10) || 86400, // 24 hours
 };

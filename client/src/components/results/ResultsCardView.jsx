@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Save,
   Calculator,
@@ -20,6 +20,8 @@ import {
   Edit,
   Upload,
   Download,
+  Layers,
+  Package,
 } from 'lucide-react';
 import {
   getSpecimenTubeInfo,
@@ -29,6 +31,7 @@ import {
   getTestOperationPermissions,
   formatUnitName,
   getDepartmentDisplayName,
+  groupReportsForEntry,
 } from '../../utils/labTestUtils.js';
 import { useMaster } from '../../context/context.master.jsx';
 
@@ -54,16 +57,60 @@ export default function ResultsCardView({
   onDownloadResult,
   onOpenEditReport,
 }) {
-  const { tests: contextMasterTests = [], units: masterUnits = [], departments: masterDepartments = [] } = useMaster();
+  const {
+    tests: contextMasterTests = [],
+    units: masterUnits = [],
+    departments: masterDepartments = [],
+    profiles: masterProfiles = [],
+    packages: masterPackages = [],
+  } = useMaster();
   const activeMasterTests = masterTests || contextMasterTests || [];
 
+  const groupedSections = useMemo(
+    () => groupReportsForEntry(reports, masterProfiles, masterPackages),
+    [reports, masterProfiles, masterPackages]
+  );
 
   return (
-    <div
-      data-lenis-prevent="true"
-      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 w-full"
-    >
-      {reports.map((report, idx) => {
+    <div data-lenis-prevent="true" className="space-y-3 w-full">
+      {groupedSections.map((section) => {
+        const isProfile = section.kind === 'PROFILE';
+        const isPackage = section.kind === 'PACKAGE';
+        const SectionIcon = isPackage ? Package : isProfile ? Layers : FlaskConical;
+
+        const headerBg = isPackage
+          ? 'bg-emerald-50/90 border-emerald-200 text-emerald-950'
+          : isProfile
+          ? 'bg-purple-50/90 border-purple-200 text-purple-950'
+          : 'bg-blue-50/80 border-blue-200 text-blue-950';
+
+        const badgeClass = isPackage
+          ? 'bg-emerald-600 text-white'
+          : isProfile
+          ? 'bg-purple-600 text-white'
+          : 'bg-blue-600 text-white';
+
+        const badgeText = isPackage ? 'PACKAGE' : isProfile ? 'PROFILE' : 'TESTS';
+
+        return (
+          <div key={section.key} className="space-y-2">
+            <div className={`px-3 py-1.5 rounded-xl border flex items-center justify-between gap-2 ${headerBg}`}>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold uppercase tracking-wider shrink-0 shadow-2xs ${badgeClass}`}>
+                  <SectionIcon className="w-2.5 h-2.5" />
+                  <span>{badgeText}</span>
+                </span>
+                <span className="font-extrabold text-xs tracking-tight truncate">
+                  {section.kind === 'TEST' ? 'Individual Tests' : section.label}
+                </span>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 border border-slate-200/80 text-slate-700 shrink-0">
+                {section.reports.length} {section.reports.length === 1 ? 'Test' : 'Tests'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 w-full">
+              {section.reports.map((report, idx) => {
         const permissions = getTestOperationPermissions(report, activeMasterTests);
         const current = resultsState[report.reportId] || {};
         const enteredVal = current.resultData;
@@ -130,9 +177,9 @@ export default function ResultsCardView({
                 <div className="flex items-center justify-between gap-1.5 mb-2">
                   <span
                     className="inline-flex items-center text-[11px] font-bold text-white bg-[#823a1a] px-2.5 py-0.5 rounded-md shadow-2xs truncate max-w-[190px]"
-                    title={report.profileName || report.packageName || tube.department}
+                    title={section.kind !== 'TEST' ? section.label : tube.department}
                   >
-                    {report.profileName || report.packageName || tube.department || 'LAB'}
+                    {section.kind !== 'TEST' ? section.label : (tube.department || 'LAB')}
                   </span>
 
                   <button
@@ -479,6 +526,10 @@ export default function ResultsCardView({
               <span className="text-[10px] font-black uppercase tracking-widest [writing-mode:vertical-rl] rotate-180">
                 {phase.shortLabel || 'RECEIVED'}
               </span>
+            </div>
+          </div>
+        );
+      })}
             </div>
           </div>
         );

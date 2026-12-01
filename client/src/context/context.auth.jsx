@@ -16,7 +16,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Validate session on load
+    // Validate session on load; only log out if no session ID exists
     if (token) {
       api.get('/auth/me')
         .then((res) => {
@@ -26,16 +26,28 @@ export const AuthProvider = ({ children }) => {
           }
         })
         .catch((err) => {
+          const status = err.response?.status;
           const code = String(
             err.response?.data?.StatusCode ??
             err.response?.data?.statusCode ??
             err.response?.data?.code ??
             ''
           );
-          if (code === '1140') {
+          const hasSession =
+            Boolean(localStorage.getItem('lis_auth_token')) ||
+            /(?:^|;\s*)lis_auth_token=/.test(document.cookie || '');
+          if (
+            !hasSession ||
+            err.isAuthCleared ||
+            status === 401 ||
+            code === '401' ||
+            code === '1140' ||
+            code === '1150' ||
+            err.response?.data?.isSessionExpired === true
+          ) {
             logout();
           } else {
-            console.warn('[Auth] /auth/me verification failed with non-1140 error (session preserved):', err.message);
+            console.warn('[Auth] /auth/me verification failed with non-auth error (session preserved):', err.message);
           }
         })
         .finally(() => {
@@ -44,6 +56,30 @@ export const AuthProvider = ({ children }) => {
     } else {
       setLoading(false);
     }
+  }, [token]);
+
+  // Clear in-memory auth when session ID is removed or auth-expired is triggered on an action
+  useEffect(() => {
+    const clearInMemoryAuth = () => {
+      setUser(null);
+      setToken(null);
+    };
+
+    const handleStorageChange = (e) => {
+      if (e.key === null || e.key === 'lis_auth_token' || e.key === 'lis_user') {
+        if (!localStorage.getItem('lis_auth_token')) {
+          clearInMemoryAuth();
+        }
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('lis:auth-expired', clearInMemoryAuth);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('lis:auth-expired', clearInMemoryAuth);
+    };
   }, [token]);
 
   // Prevent multiple concurrent login/logout invocations

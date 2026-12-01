@@ -3,6 +3,8 @@ import { upstreamService, API_GET_JOURNEY_STAGES } from '../services/service.ups
 import { cacheService, CACHE_KEYS } from '../services/service.cache.js';
 import { invalidateReportCache, getCachedReport } from './controller.report.js';
 import { deletedPatientService } from '../services/service.deletedPatient.js';
+import { bookingLinkService } from '../services/service.bookingLink.js';
+import { fetchExternalBooking } from '../services/service.booking.js';
 
 /**
  * Format date to YYYY-MM-DD
@@ -94,6 +96,12 @@ export const invalidatePatientListCache = () => {
   patientListCache.clear();
 };
 
+const isUpstreamSessionExpired = (data) => {
+  if (!data || typeof data !== 'object') return false;
+  const code = String(data.StatusCode ?? data.statusCode ?? '');
+  return data.isSessionExpired === true || code === '1140' || code === '1150';
+};
+
 export const fetchUpstreamPatientList = async (fromDate, toDate, sid) => {
   const cacheKey = `${fromDate}_${toDate}_${sid || 'default'}`;
 
@@ -113,10 +121,12 @@ export const fetchUpstreamPatientList = async (fromDate, toDate, sid) => {
     { fromDate, toDate },
     sid
   ).then((res) => {
-    patientListCache.set(cacheKey, {
-      timestamp: Date.now(),
-      data: res,
-    });
+    if (res && !isUpstreamSessionExpired(res) && res.STATUS !== 'FAILED') {
+      patientListCache.set(cacheKey, {
+        timestamp: Date.now(),
+        data: res,
+      });
+    }
     inFlightPatientList.delete(cacheKey);
     return res;
   }).catch((err) => {
@@ -147,6 +157,15 @@ export const getPatients = async (req, res, next) => {
       toDate,
       req.user?.upstreamSid
     );
+
+    if (isUpstreamSessionExpired(upstreamData)) {
+      return res.status(401).json({
+        STATUS: 'FAILED',
+        StatusCode: String(upstreamData?.StatusCode || '1140'),
+        Message: upstreamData?.Message || 'Session expired. Please login again.',
+        isSessionExpired: true,
+      });
+    }
 
     let patients = upstreamData?.payLoadJSON?.patients || [];
 
@@ -217,6 +236,7 @@ export const getPatients = async (req, res, next) => {
         : (p.balance !== undefined ? Number(p.balance) : Math.max(0, total - paid));
 
       const normalizedStatus = normalizePatientStatus(p.status);
+      const linkedBooking = bookingLinkService.getByPatientId(p.patientId);
 
       return {
         ...p,
@@ -227,6 +247,7 @@ export const getPatients = async (req, res, next) => {
         balance: due,
         dueAmount: due,
         billPayStatus: statusNum,
+        bookingId: linkedBooking?.bookingId || p.bookingId || null,
       };
     });
 
@@ -354,6 +375,8 @@ export const addPatient = async (req, res, next) => {
       referDr = '',
       refagent = '',
       branch = '0',
+      bookingId = '',
+      bookingTests = [],
     } = req.body;
 
     if (!name || !String(name).trim()) {
@@ -512,6 +535,16 @@ export const addPatient = async (req, res, next) => {
 
     const finalSlNo = resolvedPatientRecord?.slNo || resolvedPatientRecord?.barcode || params.slNo || '';
     const finalBarcode = resolvedPatientRecord?.barcode || resolvedPatientRecord?.slNo || params.slNo || '';
+    const finalPid = cleanPid || finalSlNo;
+    const cleanBookingId = String(bookingId || '').trim();
+
+    if (cleanBookingId && finalPid) {
+      bookingLinkService.linkPatient(finalPid, {
+        bookingId: cleanBookingId,
+        tests: Array.isArray(bookingTests) ? bookingTests : [],
+        patient: resolvedPatientRecord || params,
+      });
+    }
 
     return res.json({
       STATUS: upstreamData?.STATUS || 'SUCCESS',
@@ -523,9 +556,10 @@ export const addPatient = async (req, res, next) => {
       patient: {
         ...(resolvedPatientRecord || {}),
         ...params,
-        patientId: cleanPid || finalSlNo,
+        patientId: finalPid,
         slNo: finalSlNo,
         barcode: finalBarcode,
+        bookingId: cleanBookingId || null,
         printBarCodeUrls: resolvedPatientRecord?.printBarCodeUrls || [],
       },
     });
@@ -551,6 +585,8 @@ export const updatePatient = async (req, res, next) => {
       referDr = '',
       refagent = '',
       branch = '0',
+      bookingId = '',
+      bookingTests = [],
     } = req.body;
 
     if (!patientId || !name || !String(name).trim()) {
@@ -1277,6 +1313,15 @@ export const getPatientLogs = async (req, res, next) => {
       }
     }
 
+    if (isUpstreamSessionExpired(upstreamData)) {
+      return res.status(401).json({
+        STATUS: 'FAILED',
+        StatusCode: String(upstreamData?.StatusCode || '1140'),
+        Message: upstreamData?.Message || 'Session expired. Please login again.',
+        isSessionExpired: true,
+      });
+    }
+
     const payload = upstreamData?.payLoadJSON || {};
     const logs = payload.logs || [];
     const patient = payload.patient || null;
@@ -1346,6 +1391,15 @@ export const getPatientEmr = async (req, res, next) => {
       } finally {
         inFlightEmr.delete(cleanPatientId);
       }
+    }
+
+    if (isUpstreamSessionExpired(upstreamData)) {
+      return res.status(401).json({
+        STATUS: 'FAILED',
+        StatusCode: String(upstreamData?.StatusCode || '1140'),
+        Message: upstreamData?.Message || 'Session expired. Please login again.',
+        isSessionExpired: true,
+      });
     }
 
     const payload = upstreamData?.payLoadJSON || {};
@@ -1684,6 +1738,220 @@ export const getPatientJourneyStages = async (req, res, next) => {
 
     journeyStagesCache.set(cleanPatientId, { timestamp: Date.now(), data: responseData });
     return res.json(responseData);
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Resolve booked test/profile/package/template items from external booking portal against Master Catalog
+ */
+const resolveBookingTestsAgainstCatalog = async (rawItems = [], sid = null) => {
+  const [testsRes, profRes, pkgRes, tmplRes] = await Promise.all([
+    cacheService.getList(CACHE_KEYS.TEST_LIST, false, sid).catch(() => ({ data: [] })),
+    cacheService.getList(CACHE_KEYS.PROFILE_LIST, false, sid).catch(() => ({ data: [] })),
+    cacheService.getList(CACHE_KEYS.PKG_LIST, false, sid).catch(() => ({ data: [] })),
+    cacheService.getList(CACHE_KEYS.TEMPLATE_LIST, false, sid).catch(() => ({ data: [] })),
+  ]);
+
+  const catalogTests = testsRes?.data || [];
+  const catalogProfiles = profRes?.data || [];
+  const catalogPackages = pkgRes?.data || [];
+  const catalogTemplates = tmplRes?.data || [];
+
+  const resolved = [];
+  const unmatched = [];
+
+  const matchInList = (list, idKeys, nameKeys, targetId, targetName, prefix = '') => {
+    const cleanId = String(targetId || '').trim().toLowerCase();
+    const cleanNum = cleanId.replace(/^[a-z]+/i, '');
+    const cleanName = String(targetName || '').trim().toLowerCase();
+
+    return list.find((entry) => {
+      for (const k of idKeys) {
+        const val = String(entry?.[k] ?? '').trim().toLowerCase();
+        if (!val) continue;
+        if (cleanId && val === cleanId) return true;
+        const valNum = val.replace(/^[a-z]+/i, '');
+        if (cleanNum && valNum && valNum === cleanNum && (!prefix || val.startsWith(prefix))) return true;
+      }
+      for (const nk of nameKeys) {
+        const val = String(entry?.[nk] ?? '').trim().toLowerCase();
+        if (cleanName && val && val === cleanName) return true;
+      }
+      return false;
+    });
+  };
+
+  for (const item of rawItems || []) {
+    if (!item) continue;
+    const rawType = String(item.type || 'TEST').toUpperCase();
+    const rawId = String(item.id || item.testId || '').trim();
+    const rawName = String(item.name || '').trim();
+
+    if (rawType === 'PKG') {
+      const m = matchInList(catalogPackages, ['Package Id', 'packageId', 'id'], ['Name', 'name'], rawId, rawName);
+      if (m) {
+        const id = String(m['Package Id'] || m.id || rawId).trim();
+        resolved.push({ type: 'PKG', id, testId: id, name: m.Name || m.name || rawName, rate: Number(m.Rate) || Number(item.rate) || 0, category: 'Package' });
+        continue;
+      }
+    } else if (rawType === 'PROF') {
+      const m = matchInList(catalogProfiles, ['Profile Id', 'profileId', 'id'], ['Name', 'name'], rawId, rawName);
+      if (m) {
+        const id = String(m['Profile Id'] || m.id || rawId).trim();
+        resolved.push({ type: 'PROF', id, testId: id, name: m.Name || m.name || rawName, rate: Number(m.Rate) || Number(item.rate) || 0, category: 'Profile' });
+        continue;
+      }
+    } else if (rawType === 'TEMPLATE') {
+      const m = matchInList(catalogTemplates, ['templatesId', 'id', 'reportId'], ['TEMPLATE_NAME', 'name'], rawId, rawName);
+      if (m) {
+        const id = String(m.templatesId || m.id || m.reportId || rawId).trim();
+        resolved.push({ type: 'TEMPLATE', id, testId: id, name: m.TEMPLATE_NAME || m.name || rawName, rate: Number(m.price || m.Rate) || Number(item.rate) || 0, category: 'Template' });
+        continue;
+      }
+    } else {
+      const m = matchInList(catalogTests, ['Test Id', 'testId', 'id'], ['Name', 'name', 'Short Name'], rawId, rawName);
+      if (m) {
+        const id = String(m['Test Id'] || m.id || rawId).trim();
+        resolved.push({ type: 'TEST', id, testId: id, name: m.Name || m.name || rawName, rate: Number(m.Rate) || Number(item.rate) || 0, category: 'Test' });
+        continue;
+      }
+    }
+
+    // Cross-type fallback by name or ID if caller didn't specify exact type
+    const pkgM = matchInList(catalogPackages, ['Package Id', 'id'], ['Name', 'name'], rawId, rawName, 'k');
+    if (pkgM) {
+      const id = String(pkgM['Package Id'] || pkgM.id).trim();
+      resolved.push({ type: 'PKG', id, testId: id, name: pkgM.Name || pkgM.name, rate: Number(pkgM.Rate) || 0, category: 'Package' });
+      continue;
+    }
+    const profM = matchInList(catalogProfiles, ['Profile Id', 'id'], ['Name', 'name'], rawId, rawName, 'p');
+    if (profM) {
+      const id = String(profM['Profile Id'] || profM.id).trim();
+      resolved.push({ type: 'PROF', id, testId: id, name: profM.Name || profM.name, rate: Number(profM.Rate) || 0, category: 'Profile' });
+      continue;
+    }
+    const tmplM = matchInList(catalogTemplates, ['templatesId', 'id'], ['TEMPLATE_NAME', 'name'], rawId, rawName);
+    if (tmplM) {
+      const id = String(tmplM.templatesId || tmplM.id).trim();
+      resolved.push({ type: 'TEMPLATE', id, testId: id, name: tmplM.TEMPLATE_NAME || tmplM.name, rate: Number(tmplM.price || tmplM.Rate) || 0, category: 'Template' });
+      continue;
+    }
+    const testM = matchInList(catalogTests, ['Test Id', 'id'], ['Name', 'name', 'Short Name'], rawId, rawName, 't');
+    if (testM) {
+      const id = String(testM['Test Id'] || testM.id).trim();
+      resolved.push({ type: 'TEST', id, testId: id, name: testM.Name || testM.name, rate: Number(testM.Rate) || 0, category: 'Test' });
+      continue;
+    }
+
+    unmatched.push(item);
+  }
+
+  return { resolved, unmatched };
+};
+
+/**
+ * Fetch patient & booked tests from the external Public Booking Website by Booking ID
+ * GET /api/patients/booking/:bookingId
+ */
+export const fetchBookingById = async (req, res, next) => {
+  try {
+    const bookingId = String(req.params.bookingId || req.query.bookingId || '').trim();
+    if (!bookingId) {
+      return res.status(400).json({
+        STATUS: 'FAILED',
+        StatusCode: '400',
+        Message: 'Booking ID is required',
+      });
+    }
+
+    const booking = await fetchExternalBooking(bookingId);
+    const { resolved, unmatched } = await resolveBookingTestsAgainstCatalog(
+      booking.tests,
+      req.user?.upstreamSid
+    );
+
+    return res.json({
+      STATUS: 'SUCCESS',
+      StatusCode: '0000',
+      Message: 'Booking fetched successfully',
+      bookingId: booking.bookingId,
+      patient: booking.patient,
+      tests: resolved,
+      rawTests: booking.tests,
+      unmatched,
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({
+        STATUS: 'FAILED',
+        StatusCode: String(err.statusCode),
+        Message: err.message,
+      });
+    }
+    next(err);
+  }
+};
+
+/**
+ * Fetch linked booking tests for an existing patient (only present for patients created via Booking Fetch)
+ * GET /api/patients/booking-link?patientId=P123
+ */
+export const getPatientBookingLink = async (req, res, next) => {
+  try {
+    const patientId = String(req.query.patientId || '').trim();
+    if (!patientId) {
+      return res.status(400).json({
+        STATUS: 'FAILED',
+        StatusCode: '400',
+        Message: 'patientId query parameter is required',
+      });
+    }
+
+    const link = bookingLinkService.getByPatientId(patientId);
+    if (!link || !link.bookingId) {
+      return res.json({
+        STATUS: 'SUCCESS',
+        StatusCode: '0000',
+        hasBooking: false,
+        bookingId: null,
+        tests: [],
+        unmatched: [],
+      });
+    }
+
+    let rawTests = link.tests || [];
+    let source = 'stored';
+
+    // Try refreshing from external public booking portal if configured
+    if (config.booking?.apiUrl) {
+      try {
+        const freshBooking = await fetchExternalBooking(link.bookingId);
+        if (Array.isArray(freshBooking.tests) && freshBooking.tests.length > 0) {
+          rawTests = freshBooking.tests;
+          source = 'external';
+          bookingLinkService.updateLinkedTests(patientId, rawTests);
+        }
+      } catch (fetchErr) {
+        console.warn(`[BookingLink] Live refresh failed for ${link.bookingId}, using stored tests:`, fetchErr.message);
+      }
+    }
+
+    const { resolved, unmatched } = await resolveBookingTestsAgainstCatalog(
+      rawTests,
+      req.user?.upstreamSid
+    );
+
+    return res.json({
+      STATUS: 'SUCCESS',
+      StatusCode: '0000',
+      hasBooking: true,
+      bookingId: link.bookingId,
+      source,
+      tests: resolved,
+      unmatched,
+    });
   } catch (err) {
     next(err);
   }
