@@ -709,18 +709,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Test ID {isEditing ? '(Locked)' : '*'}
+                  Test ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.TEST_ID || ''}
-                  onChange={(e) => handleChange('TEST_ID', e.target.value)}
                   placeholder="e.g. T125 or 125"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -1095,18 +1093,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Profile ID {isEditing ? '(Locked)' : '*'}
+                  Profile ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.PROFILE_ID || ''}
-                  onChange={(e) => handleChange('PROFILE_ID', e.target.value)}
                   placeholder="e.g. P18 or 18"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -1339,18 +1335,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Package ID {isEditing ? '(Locked)' : '*'}
+                  Package ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.PKG_ID || ''}
-                  onChange={(e) => handleChange('PKG_ID', e.target.value)}
                   placeholder="e.g. K1 or 5"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -1522,18 +1516,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Doctor ID {isEditing ? '(Locked)' : '*'}
+                  Doctor ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.id || ''}
-                  onChange={(e) => handleChange('id', e.target.value)}
                   placeholder="e.g. D1 or 12"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -1631,18 +1623,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Refer ID {isEditing ? '(Locked)' : '*'}
+                  Refer ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.id || ''}
-                  onChange={(e) => handleChange('id', e.target.value)}
                   placeholder="e.g. 1, 2, or R10"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -1740,18 +1730,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Dept ID {isEditing ? '(Locked)' : '*'}
+                  Dept ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.id || ''}
-                  onChange={(e) => handleChange('id', e.target.value)}
                   placeholder="e.g. D1 or 16"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -1815,18 +1803,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Unit ID {isEditing ? '(Locked)' : '*'}
+                  Unit ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.id || ''}
-                  onChange={(e) => handleChange('id', e.target.value)}
                   placeholder="e.g. U1 or 49"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -1867,18 +1853,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Method ID {isEditing ? '(Locked)' : '*'}
+                  Method ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.id || ''}
-                  onChange={(e) => handleChange('id', e.target.value)}
                   placeholder="e.g. 15"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -1919,18 +1903,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Branch ID {isEditing ? '(Locked)' : '*'}
+                  Branch ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.id || ''}
-                  onChange={(e) => handleChange('id', e.target.value)}
                   placeholder="e.g. 1, 2"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -1999,18 +1981,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  User ID {isEditing ? '(Locked)' : '*'}
+                  User ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.id !== undefined && formData.id !== null ? formData.id : ''}
-                  onChange={(e) => handleChange('id', e.target.value)}
                   placeholder="e.g. 0, 2"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -2158,17 +2138,15 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Sample ID {isEditing ? '(Locked)' : ''}
+                  Sample ID (Locked)
                 </label>
                 <input
                   type="text"
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.id || ''}
-                  onChange={(e) => handleChange('id', e.target.value)}
                   placeholder="e.g. 1 (auto-assigned if blank)"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono ${
-                    isEditing ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed"
                 />
               </div>
 
@@ -2216,18 +2194,16 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Report ID {isEditing ? '(Locked)' : '*'}
+                  Report ID (Locked)
                 </label>
                 <input
                   type="text"
                   required
-                  disabled={isEditing}
+                  disabled
+                  readOnly
                   value={formData.reportId || ''}
-                  onChange={(e) => handleChange('reportId', e.target.value)}
                   placeholder="e.g. P14R1, P14R2, ... P14R15"
-                  className={`w-full px-3 py-1.5 text-xs border rounded-lg font-mono font-bold ${
-                    isEditing ? 'bg-slate-100 text-purple-700 border-slate-200' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg font-mono font-bold bg-slate-100 text-purple-700 border-slate-200 cursor-not-allowed"
                 />
               </div>
 

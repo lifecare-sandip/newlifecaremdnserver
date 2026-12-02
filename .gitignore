@@ -24,6 +24,7 @@ lerna-debug.log*
 
 # Local test runtime data
 server/data/deleted_patients.json
+server/data/booking_links.json
 
 # Editor
 .vscode/

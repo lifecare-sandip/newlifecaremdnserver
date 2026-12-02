@@ -1183,17 +1183,22 @@ export function groupInvestigationsIntoLots(
  */
 export function groupReportsForEntry(reports = [], catalogProfiles = [], catalogPackages = []) {
   const pkgLookup = new Map();
+  const pkgExactLookup = new Map();
   (catalogPackages || []).forEach((k) => {
     const id = String(k['Package Id'] || k.packageId || k.id || '').trim();
     const name = String(k.Name || k.name || '').trim();
     const entry = { id: id || name, name: name || id };
     if (id) {
       pkgLookup.set(id.toLowerCase(), entry);
+      if (/^[a-z]+/i.test(id)) {
+        pkgExactLookup.set(id.toLowerCase(), entry);
+      }
       const num = id.replace(/^[a-z]+/i, '');
       if (num) pkgLookup.set(num.toLowerCase(), entry);
     }
     if (name) {
       pkgLookup.set(name.toLowerCase(), entry);
+      pkgExactLookup.set(name.toLowerCase(), entry);
     }
   });
 
@@ -1238,7 +1243,20 @@ export function groupReportsForEntry(reports = [], catalogProfiles = [], catalog
     }
 
     if (rawProf) {
-      const pkgMatch = pkgLookup.get(rawProf.toLowerCase());
+      const profKey = rawProf.toLowerCase();
+      // 1. Always match Profile catalog first for report.profileName
+      const profMatch = profLookup.get(profKey);
+      if (profMatch) {
+        const key = `PROF:${profMatch.id.toLowerCase()}`;
+        if (!profileGroupsMap.has(key)) {
+          profileGroupsMap.set(key, { key, kind: 'PROFILE', label: profMatch.name, reports: [] });
+        }
+        profileGroupsMap.get(key).reports.push(report);
+        return;
+      }
+
+      // 2. Only treat profileName as a Package if it explicitly carries a prefixed Package ID (e.g. K6) or exact Package Name
+      const pkgMatch = pkgExactLookup.get(profKey);
       if (pkgMatch) {
         const key = `PKG:${pkgMatch.id.toLowerCase()}`;
         if (!packageGroupsMap.has(key)) {
@@ -1248,11 +1266,9 @@ export function groupReportsForEntry(reports = [], catalogProfiles = [], catalog
         return;
       }
 
-      const profMatch = profLookup.get(rawProf.toLowerCase());
-      const key = `PROF:${(profMatch?.id || rawProf).toLowerCase()}`;
-      const label = profMatch?.name || rawProf;
+      const key = `PROF:${profKey}`;
       if (!profileGroupsMap.has(key)) {
-        profileGroupsMap.set(key, { key, kind: 'PROFILE', label, reports: [] });
+        profileGroupsMap.set(key, { key, kind: 'PROFILE', label: rawProf, reports: [] });
       }
       profileGroupsMap.get(key).reports.push(report);
       return;

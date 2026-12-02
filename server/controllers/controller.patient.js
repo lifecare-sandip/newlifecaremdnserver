@@ -359,6 +359,23 @@ export const resolvePatientIdBySlNo = async (slNoOrBarcode, sid, targetDate = nu
   return null;
 };
 
+const extractStructuredPatient = (resData) => {
+  if (!resData || typeof resData !== 'object') return null;
+  const candidates = [
+    resData?.Data?.Patient,
+    resData?.payLoadJSON?.Patient,
+    resData?.Patient,
+    resData?.payLoadJSON?.patient,
+    resData?.Data?.patient,
+    resData?.patient,
+  ];
+  return (
+    candidates.find(
+      (c) => c !== null && typeof c === 'object' && !Array.isArray(c)
+    ) || null
+  );
+};
+
 export const addPatient = async (req, res, next) => {
   try {
     const {
@@ -426,15 +443,18 @@ export const addPatient = async (req, res, next) => {
 
     const upstreamData = await upstreamService.post('ADDPATIENT', params, null, req.user?.upstreamSid);
 
+    // Strictly use the structured "Patient" JSON object (Data.Patient / payLoadJSON.Patient)
+    // and ignore the deprecated string-formatted "patient" field.
+    const structuredPatient = extractStructuredPatient(upstreamData);
+
     let patientId =
+      structuredPatient?.patientId ||
+      structuredPatient?.id ||
+      upstreamData?.Data?.patientId ||
       upstreamData?.payLoadJSON?.patientId ||
-      upstreamData?.payLoadJSON?.patient?.patientId ||
-      upstreamData?.payLoadJSON?.patient?.id ||
       upstreamData?.payLoadJSON?.id ||
       upstreamData?.patientId ||
-      upstreamData?.id ||
-      upstreamData?.patient?.patientId ||
-      upstreamData?.patient?.id;
+      upstreamData?.id;
 
     if (!patientId && upstreamData?.redirectURL) {
       const match = upstreamData.redirectURL.match(/patientId=([^&]+)/i);
@@ -453,9 +473,9 @@ export const addPatient = async (req, res, next) => {
 
     invalidatePatientListCache();
 
-    let resolvedPatientRecord = null;
+    let resolvedPatientRecord = structuredPatient ? { ...structuredPatient } : null;
 
-    // Fetch newly created patient record directly from AWS to retrieve the AWS auto-generated slNo and barcode
+    // Fetch newly created patient record directly from AWS if barcode URLs or slNo are missing
     if (cleanPid) {
       try {
         const reportRes = await upstreamService.get(
@@ -463,10 +483,12 @@ export const addPatient = async (req, res, next) => {
           { patientId: cleanPid },
           req.user?.upstreamSid
         );
-        if (reportRes?.payLoadJSON?.patient) {
+        const reportPatient = extractStructuredPatient(reportRes);
+        if (reportPatient || reportRes?.payLoadJSON?.printBarCodeUrls) {
           resolvedPatientRecord = {
-            ...reportRes.payLoadJSON.patient,
-            printBarCodeUrls: reportRes.payLoadJSON.printBarCodeUrls || [],
+            ...(resolvedPatientRecord || {}),
+            ...(reportPatient || {}),
+            printBarCodeUrls: reportRes?.payLoadJSON?.printBarCodeUrls || resolvedPatientRecord?.printBarCodeUrls || [],
           };
         }
       } catch (lookupErr) {
@@ -661,10 +683,13 @@ export const updatePatient = async (req, res, next) => {
     invalidateReportCache(cleanPatientId);
     invalidateReportCache(patientId);
 
+    const updatedStructuredPatient = extractStructuredPatient(upstreamData);
+
     return res.json({
       STATUS: upstreamData?.STATUS || 'SUCCESS',
       StatusCode: upstreamData?.StatusCode || '0000',
       Message: upstreamData?.Message || 'Patient updated successfully',
+      patient: updatedStructuredPatient,
       data: upstreamData,
     });
   } catch (err) {
