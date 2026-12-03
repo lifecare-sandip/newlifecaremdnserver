@@ -70,7 +70,7 @@ const MASTER_SIDEBAR_GROUPS = [
     label: 'Partnership',
     tabs: [
       { id: 'doctors', label: 'Doctors', icon: Stethoscope },
-      { id: 'references', label: 'Referring Agents', icon: Users },
+      { id: 'references', label: 'Referral Partners', icon: Users },
     ],
   },
   {

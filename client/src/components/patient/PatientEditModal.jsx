@@ -350,7 +350,7 @@ export default function PatientEditModal({ isOpen, onClose, patient, onPatientUp
 
     // 4. Validate Refer Doctor (Cannot be empty)
     if (!formData.referedDr || !formData.referedDr.trim()) {
-      setError('Please select Doctor from commission or enter Refer Doctor (Required)');
+      setError('Please select Consulting Doctor or enter Refer Doctor (Required)');
       return;
     }
 
@@ -667,12 +667,12 @@ export default function PatientEditModal({ isOpen, onClose, patient, onPatientUp
             </div>
           </div>
 
-          {/* Row 4: Doctor For Commission (Searchable Combobox) | Referral | Collection Center */}
+          {/* Row 4: Consulting Doctor (Searchable Combobox) | Referral Partner | Collection Center */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 10. Doctor For Commission (Searchable Autocomplete) */}
+            {/* 10. Consulting Doctor (Searchable Autocomplete) */}
             <div className={`relative ${isDoctorDropdownOpen ? 'z-40' : 'z-20'}`} ref={doctorDropdownRef}>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
-                Doctor For Commission
+                Consulting Doctor
               </label>
               <div className="relative">
                 <input
@@ -689,7 +689,7 @@ export default function PatientEditModal({ isOpen, onClose, patient, onPatientUp
                 {isDoctorDropdownOpen && (
                   <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-300 rounded-lg shadow-2xl z-50 max-h-56 overflow-y-auto divide-y divide-slate-100">
                     <div className="px-3 py-1.5 bg-slate-50 text-[10px] font-bold text-slate-500 uppercase tracking-wider sticky top-0 border-b border-slate-200">
-                      Select Doctor For Commission
+                      Select Consulting Doctor
                     </div>
                     <div
                       onMouseDown={(e) => {
@@ -698,7 +698,7 @@ export default function PatientEditModal({ isOpen, onClose, patient, onPatientUp
                       }}
                       className="px-3 py-2 hover:bg-rose-50 text-rose-600 cursor-pointer text-xs font-semibold flex justify-between items-center"
                     >
-                      <span>None / No Commission (Blank)</span>
+                      <span>None / Blank</span>
                       <span className="text-[10px] font-mono italic">Blank</span>
                     </div>
                     <div
@@ -742,15 +742,15 @@ export default function PatientEditModal({ isOpen, onClose, patient, onPatientUp
               </div>
             </div>
 
-            {/* 11. Referral (Master Catalog Referring Agents) */}
+            {/* 11. Referral Partner (Master Catalog) */}
             <div className={`relative ${isReferralDropdownOpen ? 'z-40' : 'z-20'}`} ref={referralDropdownRef}>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
-                Referring Agent (Master Catalog)
+                Referral Partner
               </label>
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Search referring agent by name, contact or ID (optional)..."
+                  placeholder="Search referral partner by name, contact or ID (optional)..."
                   value={referralSearchQuery}
                   onFocus={() => setIsReferralDropdownOpen(true)}
                   onClick={() => setIsReferralDropdownOpen(true)}
@@ -762,7 +762,7 @@ export default function PatientEditModal({ isOpen, onClose, patient, onPatientUp
                 {isReferralDropdownOpen && (
                   <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-300 rounded-lg shadow-2xl z-50 max-h-56 overflow-y-auto divide-y divide-slate-100">
                     <div className="px-3 py-1.5 bg-slate-50 text-[10px] font-bold text-slate-500 uppercase tracking-wider sticky top-0 border-b border-slate-200 flex items-center justify-between">
-                      <span>Select Master Referring Agent</span>
+                      <span>Select Referral Partner</span>
                       <span className="font-mono text-[9px] text-slate-400">{filteredReferrals.length} in Catalog</span>
                     </div>
 
@@ -773,7 +773,7 @@ export default function PatientEditModal({ isOpen, onClose, patient, onPatientUp
                       }}
                       className="px-3 py-2 hover:bg-rose-50 text-rose-600 cursor-pointer text-xs font-semibold flex justify-between items-center"
                     >
-                      <span>None / Direct (No Agent - Blank)</span>
+                      <span>None / Direct (No Partner - Blank)</span>
                       <span className="text-[10px] font-mono italic">Blank</span>
                     </div>
 
@@ -802,7 +802,7 @@ export default function PatientEditModal({ isOpen, onClose, patient, onPatientUp
                             </div>
                             <div className="text-right shrink-0">
                               <span className="text-[10px] font-mono font-bold bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 text-indigo-700">
-                                Agent #{refId}
+                                Partner #{refId}
                               </span>
                               {ref.Contact && (
                                 <div className="text-[10px] text-slate-400 font-mono mt-0.5">
@@ -815,7 +815,7 @@ export default function PatientEditModal({ isOpen, onClose, patient, onPatientUp
                       })
                     ) : (
                       <div className="p-3 text-center text-slate-400 italic text-xs">
-                        No referring agents found matching "{referralSearchQuery}".
+                        No referral partners found matching "{referralSearchQuery}".
                       </div>
                     )}
                   </div>

@@ -78,11 +78,11 @@ const MASTER_GROUPS = [
   {
     id: 'partnership',
     label: 'Partnership',
-    description: 'Doctors, Referring Agents',
+    description: 'Doctors, Referral Partners',
     icon: Stethoscope,
     tabs: [
       { id: 'doctors', label: 'Doctors', icon: Stethoscope, singular: 'Doctor' },
-      { id: 'references', label: 'Referring Agents', icon: Users, singular: 'Referring Agent' },
+      { id: 'references', label: 'Referral Partners', icon: Users, singular: 'Referral Partner' },
     ],
   },
   {
@@ -1448,10 +1448,10 @@ export default function MasterDataManager() {
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
                   <th className="py-2.5 px-3 truncate">Refer ID</th>
-                  <th className="py-2.5 px-3 truncate">Referring Agent / Source</th>
+                  <th className="py-2.5 px-3 truncate">Referral Partner / Source</th>
                   <th className="py-2.5 px-3 truncate">Address / Location</th>
                   <th className="py-2.5 px-3 truncate">Contact</th>
-                  <th className="py-2.5 px-3 truncate">Commission Rate</th>
+                  <th className="py-2.5 px-3 truncate">Partner Rate</th>
                   <th className="py-2.5 px-3 truncate">Type</th>
                   <th className="py-2.5 px-3 truncate">Status</th>
                   <th className="py-2.5 px-3 text-right truncate">Action</th>
@@ -1461,7 +1461,7 @@ export default function MasterDataManager() {
                 {references.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-6 text-center text-slate-400">
-                      No referring agents found in master catalog.
+                      No referral partners found in master catalog.
                     </td>
                   </tr>
                 ) : (

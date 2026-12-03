@@ -1179,15 +1179,69 @@ export function groupInvestigationsIntoLots(
  * Groups diagnostic report parameters for Results Entry strictly in display order:
  * 1. Standalone Tests first
  * 2. Named Profiles next (grouped per profile with resolved Master Catalog name)
- * 3. Named Packages last (grouped per package with resolved Master Catalog name)
+ * 3. Named Packages last (grouped per package with resolved Master Catalog name),
+ *    and INSIDE each Package grouped identically as:
+ *      1st: Direct Tests inside the Package
+ *      2nd: Sub-Profiles inside the Package
  */
 export function groupReportsForEntry(reports = [], catalogProfiles = [], catalogPackages = []) {
+  const cleanTag = (v) => {
+    const s = String(v ?? '').trim();
+    if (!s || s === '-' || s.toLowerCase() === 'undefined' || s.toLowerCase() === 'null') return '';
+    return s;
+  };
+
+  const addIdTokens = (set, rawId) => {
+    const s = cleanTag(rawId).toLowerCase();
+    if (!s) return;
+    set.add(s);
+    const num = s.replace(/^[a-z]+/i, '');
+    if (num) set.add(num);
+  };
+
+  const parseIdList = (rawList) =>
+    String(rawList || '')
+      .split(',')
+      .map((s) => cleanTag(s))
+      .filter(Boolean);
+
+  const profLookup = new Map();
+  (catalogProfiles || []).forEach((p) => {
+    const id = String(p['Profile Id'] || p.profileId || p.id || '').trim();
+    const name = String(p.Name || p.name || '').trim();
+    const testIds = new Set();
+    parseIdList(p['Test Id List'] ?? p.testIdList).forEach((tid) => addIdTokens(testIds, tid));
+    const entry = { id: id || name, name: name || id, testIds };
+    if (id) {
+      profLookup.set(id.toLowerCase(), entry);
+      const num = id.replace(/^[a-z]+/i, '');
+      if (num) profLookup.set(num.toLowerCase(), entry);
+    }
+    if (name) {
+      profLookup.set(name.toLowerCase(), entry);
+    }
+  });
+
   const pkgLookup = new Map();
   const pkgExactLookup = new Map();
   (catalogPackages || []).forEach((k) => {
     const id = String(k['Package Id'] || k.packageId || k.id || '').trim();
     const name = String(k.Name || k.name || '').trim();
-    const entry = { id: id || name, name: name || id };
+    const directTestIds = new Set();
+    parseIdList(k['Test Id List'] ?? k.testIdList).forEach((tid) => addIdTokens(directTestIds, tid));
+    const subProfileIds = parseIdList(k['Profile Id List'] ?? k.profileIdList);
+    const subProfiles = [];
+    const seenSubProf = new Set();
+    subProfileIds.forEach((pRef) => {
+      const resolved = profLookup.get(pRef.toLowerCase()) || profLookup.get(pRef.replace(/^[a-z]+/i, '').toLowerCase());
+      const subId = (resolved?.id || pRef).toLowerCase();
+      if (!seenSubProf.has(subId)) {
+        seenSubProf.add(subId);
+        subProfiles.push(resolved || { id: pRef, name: `Profile ${pRef}`, testIds: new Set() });
+      }
+    });
+
+    const entry = { id: id || name, name: name || id, directTestIds, subProfiles };
     if (id) {
       pkgLookup.set(id.toLowerCase(), entry);
       if (/^[a-z]+/i.test(id)) {
@@ -1202,30 +1256,25 @@ export function groupReportsForEntry(reports = [], catalogProfiles = [], catalog
     }
   });
 
-  const profLookup = new Map();
-  (catalogProfiles || []).forEach((p) => {
-    const id = String(p['Profile Id'] || p.profileId || p.id || '').trim();
-    const name = String(p.Name || p.name || '').trim();
-    const entry = { id: id || name, name: name || id };
-    if (id) {
-      profLookup.set(id.toLowerCase(), entry);
-      const num = id.replace(/^[a-z]+/i, '');
-      if (num) profLookup.set(num.toLowerCase(), entry);
-    }
-    if (name) {
-      profLookup.set(name.toLowerCase(), entry);
-    }
-  });
-
-  const cleanTag = (v) => {
-    const s = String(v ?? '').trim();
-    if (!s || s === '-' || s.toLowerCase() === 'undefined' || s.toLowerCase() === 'null') return '';
-    return s;
-  };
-
   const standaloneTests = [];
   const profileGroupsMap = new Map();
   const packageGroupsMap = new Map();
+
+  const pushToPackageGroup = (pkgEntry, fallbackRawPkg, report) => {
+    const pkgId = pkgEntry?.id || fallbackRawPkg;
+    const key = `PKG:${pkgId.toLowerCase()}`;
+    const label = pkgEntry?.name || fallbackRawPkg;
+    if (!packageGroupsMap.has(key)) {
+      packageGroupsMap.set(key, {
+        key,
+        kind: 'PACKAGE',
+        label,
+        pkgMeta: pkgEntry || null,
+        reports: [],
+      });
+    }
+    packageGroupsMap.get(key).reports.push(report);
+  };
 
   (reports || []).forEach((report) => {
     const rawPkg = cleanTag(report?.packageName);
@@ -1233,12 +1282,7 @@ export function groupReportsForEntry(reports = [], catalogProfiles = [], catalog
 
     if (rawPkg) {
       const matched = pkgLookup.get(rawPkg.toLowerCase());
-      const key = `PKG:${(matched?.id || rawPkg).toLowerCase()}`;
-      const label = matched?.name || rawPkg;
-      if (!packageGroupsMap.has(key)) {
-        packageGroupsMap.set(key, { key, kind: 'PACKAGE', label, reports: [] });
-      }
-      packageGroupsMap.get(key).reports.push(report);
+      pushToPackageGroup(matched, rawPkg, report);
       return;
     }
 
@@ -1258,11 +1302,7 @@ export function groupReportsForEntry(reports = [], catalogProfiles = [], catalog
       // 2. Only treat profileName as a Package if it explicitly carries a prefixed Package ID (e.g. K6) or exact Package Name
       const pkgMatch = pkgExactLookup.get(profKey);
       if (pkgMatch) {
-        const key = `PKG:${pkgMatch.id.toLowerCase()}`;
-        if (!packageGroupsMap.has(key)) {
-          packageGroupsMap.set(key, { key, kind: 'PACKAGE', label: pkgMatch.name, reports: [] });
-        }
-        packageGroupsMap.get(key).reports.push(report);
+        pushToPackageGroup(pkgMatch, rawProf, report);
         return;
       }
 
@@ -1287,7 +1327,109 @@ export function groupReportsForEntry(reports = [], catalogProfiles = [], catalog
     });
   }
   profileGroupsMap.forEach((group) => sections.push(group));
-  packageGroupsMap.forEach((group) => sections.push(group));
+
+  packageGroupsMap.forEach((pkgGroup) => {
+    const pkgMeta = pkgGroup.pkgMeta;
+    const pkgIdLower = String(pkgMeta?.id || '').toLowerCase();
+    const pkgNumLower = pkgIdLower.replace(/^[a-z]+/i, '');
+    const pkgNameLower = String(pkgMeta?.name || pkgGroup.label || '').toLowerCase();
+
+    const directTests = [];
+    const subProfileBuckets = new Map();
+
+    // Pre-seed buckets in exact catalog Profile Id List order
+    (pkgMeta?.subProfiles || []).forEach((sp) => {
+      const spKey = `PROF:${sp.id.toLowerCase()}`;
+      subProfileBuckets.set(spKey, {
+        key: `${pkgGroup.key}::${spKey}`,
+        kind: 'PROFILE',
+        label: sp.name,
+        reports: [],
+      });
+    });
+
+    const extraSubProfiles = new Map();
+
+    pkgGroup.reports.forEach((report) => {
+      const rawProf = cleanTag(report?.profileName);
+      const rawProfLower = rawProf.toLowerCase();
+      const isProfSameAsPkg =
+        rawProfLower &&
+        (rawProfLower === pkgIdLower ||
+          (pkgNumLower && rawProfLower === pkgNumLower) ||
+          (pkgNameLower && rawProfLower === pkgNameLower));
+
+      // 1. Explicit sub-profile on report (distinct from package's own ID/name)
+      if (rawProf && !isProfSameAsPkg) {
+        const profMatch = profLookup.get(rawProfLower);
+        const targetId = (profMatch?.id || rawProf).toLowerCase();
+        const spKey = `PROF:${targetId}`;
+        if (subProfileBuckets.has(spKey)) {
+          subProfileBuckets.get(spKey).reports.push(report);
+        } else {
+          if (!extraSubProfiles.has(spKey)) {
+            extraSubProfiles.set(spKey, {
+              key: `${pkgGroup.key}::${spKey}`,
+              kind: 'PROFILE',
+              label: profMatch?.name || rawProf,
+              reports: [],
+            });
+          }
+          extraSubProfiles.get(spKey).reports.push(report);
+        }
+        return;
+      }
+
+      // 2. Classify via Package's catalog Test Id List vs Profile Id List
+      const tid = cleanTag(report?.testId).toLowerCase();
+      const tidNum = tid.replace(/^[a-z]+/i, '');
+      const inDirectTests =
+        pkgMeta?.directTestIds &&
+        ((tid && pkgMeta.directTestIds.has(tid)) || (tidNum && pkgMeta.directTestIds.has(tidNum)));
+
+      if (inDirectTests) {
+        directTests.push(report);
+        return;
+      }
+
+      const matchedSubProf = (pkgMeta?.subProfiles || []).find(
+        (sp) => sp.testIds && ((tid && sp.testIds.has(tid)) || (tidNum && sp.testIds.has(tidNum)))
+      );
+      if (matchedSubProf) {
+        const spKey = `PROF:${matchedSubProf.id.toLowerCase()}`;
+        subProfileBuckets.get(spKey).reports.push(report);
+        return;
+      }
+
+      directTests.push(report);
+    });
+
+    const subSections = [];
+    if (directTests.length > 0) {
+      subSections.push({
+        key: `${pkgGroup.key}::TESTS`,
+        kind: 'TEST',
+        label: 'Individual Tests',
+        reports: directTests,
+      });
+    }
+    subProfileBuckets.forEach((spGroup) => {
+      if (spGroup.reports.length > 0) subSections.push(spGroup);
+    });
+    extraSubProfiles.forEach((spGroup) => {
+      if (spGroup.reports.length > 0) subSections.push(spGroup);
+    });
+
+    const orderedPkgReports = subSections.flatMap((s) => s.reports);
+
+    sections.push({
+      key: pkgGroup.key,
+      kind: 'PACKAGE',
+      label: pkgGroup.label,
+      reports: orderedPkgReports,
+      subSections,
+    });
+  });
 
   return sections;
 }

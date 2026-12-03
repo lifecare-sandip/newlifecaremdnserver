@@ -174,6 +174,66 @@ export const API_MAPPING = {
   },
 };
 
+export const EXCLUDED_ACCESS_LEVELS = new Set(['doctor', 'receptionist']);
+
+/**
+ * Extract unique Access Levels strictly from upstream Master Catalog (GETUSERLIST) payload,
+ * excluding 'Doctor' and 'Receptionist'. No hardcoded role list is used.
+ */
+export const extractAccessLevelsFromUserPayload = (users = [], rawPayload = null) => {
+  const seen = new Map();
+  const addRole = (rawVal) => {
+    const clean = String(rawVal ?? '').trim();
+    if (!clean) return;
+    const lower = clean.toLowerCase();
+    if (EXCLUDED_ACCESS_LEVELS.has(lower)) return;
+    if (!seen.has(lower)) {
+      seen.set(lower, clean);
+    }
+  };
+
+  if (rawPayload && typeof rawPayload === 'object') {
+    const candidateArrays = [
+      rawPayload.accessLevels,
+      rawPayload.accessTypes,
+      rawPayload.accessList,
+      rawPayload.roles,
+      rawPayload.roleList,
+    ];
+    candidateArrays.forEach((arr) => {
+      if (Array.isArray(arr)) {
+        arr.forEach((entry) => {
+          if (typeof entry === 'string') {
+            addRole(entry);
+          } else if (entry && typeof entry === 'object') {
+            addRole(entry.accessType || entry.access || entry.Name || entry.name || entry.role || entry.label);
+          }
+        });
+      }
+    });
+  }
+
+  if (Array.isArray(users)) {
+    users.forEach((u) => {
+      if (!u || typeof u !== 'object') return;
+      let access = u.accessPermissionJson;
+      if (access) {
+        try {
+          const parsed = typeof access === 'string' ? JSON.parse(access) : access;
+          addRole(parsed?.accessType || parsed?.access || (typeof parsed === 'string' ? parsed : ''));
+        } catch (e) {
+          if (typeof access === 'string' && !access.trim().startsWith('{')) {
+            addRole(access);
+          }
+        }
+      }
+      addRole(u.accessType || u.access || u.role);
+    });
+  }
+
+  return Array.from(seen.values());
+};
+
 /**
  * Robustly compute the next sequential ID for any master list if upstream nextId is absent
  */
@@ -242,6 +302,7 @@ class MasterCacheService {
         itemCount: cached.length,
         nextId: resolvedNextId,
         signList: meta.signList || DEFAULT_SIGNATURES,
+        accessLevels: meta.accessLevels || (cacheKey === CACHE_KEYS.USER_LIST ? extractAccessLevelsFromUserPayload(cached) : undefined),
       };
     }
 
@@ -273,6 +334,7 @@ class MasterCacheService {
     let items = [];
     let nextId = null;
     let signList = null;
+    let accessLevels = null;
 
     try {
       console.log(`[Cache] Fetching fresh data from upstream for ${cacheKey} (${mapping.api})...`);
@@ -281,6 +343,9 @@ class MasterCacheService {
         const extracted = mapping.extract(rawData);
         if (Array.isArray(extracted) && extracted.length > 0) {
           items = extracted;
+        }
+        if (cacheKey === CACHE_KEYS.USER_LIST) {
+          accessLevels = extractAccessLevelsFromUserPayload(items, rawData?.payLoadJSON);
         }
         if (rawData?.payLoadJSON?.nextId !== undefined && rawData?.payLoadJSON?.nextId !== null) {
           nextId = String(rawData.payLoadJSON.nextId);
@@ -364,6 +429,11 @@ class MasterCacheService {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + config.cacheTtlSeconds * 1000);
 
+    const resolvedAccessLevels =
+      cacheKey === CACHE_KEYS.USER_LIST
+        ? (accessLevels || extractAccessLevelsFromUserPayload(items))
+        : undefined;
+
     // Save into in-memory node-cache
     this.cache.set(cacheKey, items, config.cacheTtlSeconds);
     this.metadata.set(cacheKey, {
@@ -373,6 +443,7 @@ class MasterCacheService {
       itemCount: items.length,
       nextId: nextId || null,
       signList: signList || DEFAULT_SIGNATURES,
+      ...(resolvedAccessLevels ? { accessLevels: resolvedAccessLevels } : {}),
     });
 
     return {
@@ -383,6 +454,7 @@ class MasterCacheService {
       itemCount: items.length,
       nextId: nextId || null,
       signList: signList || DEFAULT_SIGNATURES,
+      ...(resolvedAccessLevels ? { accessLevels: resolvedAccessLevels } : {}),
     };
   }
 

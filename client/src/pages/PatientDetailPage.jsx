@@ -577,9 +577,9 @@ export default function PatientDetailPage() {
       target: patient?.referedDr || 'Referring Doctor',
     },
     agentReportMsg: {
-      title: 'Report to Referring Agent',
-      desc: 'Dispatches diagnostic report copy and test status to referring agent / center.',
-      target: patient?.center || 'Referring Agent',
+      title: 'Report to Referral Partner',
+      desc: 'Dispatches diagnostic report copy and test status to referral partner / center.',
+      target: patient?.center || 'Referral Partner',
     },
   };
 

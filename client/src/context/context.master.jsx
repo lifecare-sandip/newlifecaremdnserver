@@ -66,6 +66,7 @@ export const MasterProvider = ({ children }) => {
   const [cacheStats, setCacheStats] = useState({});
   const [loadingMaster, setLoadingMaster] = useState(false);
   const [signList, setSignList] = useState([]);
+  const [accessLevels, setAccessLevels] = useState([]);
   const [nextIds, setNextIds] = useState({});
 
   const fetchAllMaster = useCallback(async (forceRefresh = false) => {
@@ -81,6 +82,9 @@ export const MasterProvider = ({ children }) => {
       }
       if (Array.isArray(res.data?.signList)) {
         setSignList(res.data.signList);
+      }
+      if (Array.isArray(res.data?.accessLevels)) {
+        setAccessLevels(res.data.accessLevels);
       }
       if (res.data?.nextIds && typeof res.data.nextIds === 'object') {
         setNextIds(res.data.nextIds);
@@ -112,6 +116,9 @@ export const MasterProvider = ({ children }) => {
       }
       if (Array.isArray(res.data?.signList) && res.data.signList.length > 0) {
         setSignList(res.data.signList);
+      }
+      if (cacheKey === 'USER_LIST' && Array.isArray(res.data?.accessLevels)) {
+        setAccessLevels(res.data.accessLevels);
       }
       return { success: true, data: listData };
     } catch (err) {
@@ -177,6 +184,7 @@ export const MasterProvider = ({ children }) => {
         users: masterData.USER_LIST || [],
         interpretations: masterData.INTERPRETATION_LIST || [],
         signList,
+        accessLevels,
         nextIds,
         cacheStats,
         loadingMaster,

@@ -82,6 +82,7 @@ export const getAllMasterData = async (req, res, next) => {
     const results = {};
     const nextIds = {};
     let globalSignList = [];
+    let globalAccessLevels = [];
 
     await Promise.all(
       keys.map(async (key) => {
@@ -98,6 +99,9 @@ export const getAllMasterData = async (req, res, next) => {
           if (Array.isArray(result.signList) && result.signList.length > 0) {
             globalSignList = result.signList;
           }
+          if (key === CACHE_KEYS.USER_LIST && Array.isArray(result.accessLevels)) {
+            globalAccessLevels = result.accessLevels;
+          }
         } catch (e) {
           results[key] = [];
         }
@@ -113,6 +117,7 @@ export const getAllMasterData = async (req, res, next) => {
       StatusCode: '0000',
       data: results,
       signList: globalSignList,
+      accessLevels: globalAccessLevels,
       nextIds,
       stats: cacheService.getCacheStats(),
     });
@@ -470,8 +475,21 @@ export const updateBranch = async (req, res, next) => {
 
 export const updateUser = async (req, res, next) => {
   try {
-    const effectiveAccess = req.body.access ?? (typeof req.body.accessPermissionJson === 'object' ? req.body.accessPermissionJson?.accessType : req.body.accessPermissionJson) ?? 'Settings';
-    const isBranchRole = String(effectiveAccess).trim().toLowerCase() === 'branch';
+    const rawAccess =
+      req.body.access ??
+      (typeof req.body.accessPermissionJson === 'object'
+        ? req.body.accessPermissionJson?.accessType
+        : req.body.accessPermissionJson) ??
+      '';
+    const effectiveAccess = String(rawAccess || '').trim();
+    if (!effectiveAccess || ['doctor', 'receptionist'].includes(effectiveAccess.toLowerCase())) {
+      return res.status(400).json({
+        STATUS: 'FAILED',
+        StatusCode: '400',
+        Message: 'Please select a valid Access Level from the Master Catalog.',
+      });
+    }
+    const isBranchRole = effectiveAccess.toLowerCase() === 'branch';
 
     const params = {
       id: req.body.id ?? req.body.userId ?? req.body.UserId ?? '',

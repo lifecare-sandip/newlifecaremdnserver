@@ -856,7 +856,7 @@ export default function PatientProfileView({
               <span className="truncate">3. Report to Doctor</span>
             </button>
 
-            {/* Button 4: Report to Referring Agent */}
+            {/* Button 4: Report to Referral Partner */}
             <button
               type="button"
               onClick={() =>
@@ -865,10 +865,10 @@ export default function PatientProfileView({
                   : onOpenWhatsAppModal && onOpenWhatsAppModal('agentReportMsg')
               }
               className="flex items-center justify-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200/80 font-bold text-xs py-2 px-2 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs"
-              title="Dispatches report copy & collection update to referring agent (sendType=agentReportMsg)"
+              title="Dispatches report copy & collection update to referral partner (sendType=agentReportMsg)"
             >
               <Building2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-              <span className="truncate">4. Report to Agent</span>
+              <span className="truncate">4. Report to Partner</span>
             </button>
           </div>
         </div>

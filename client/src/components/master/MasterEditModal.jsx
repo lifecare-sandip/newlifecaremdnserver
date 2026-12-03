@@ -24,16 +24,8 @@ import {
 export const VOWEL_OPTIONS = ['FLURD', 'CLOT', 'EDTA', 'CITRT', 'URINE', 'STOOL', '-'];
 export const DEFAULT_VOWEL = 'CITRT';
 
-const ACCESS_ROLE_OPTIONS = [
-  'Super',
-  'Settings',
-  'Receptionist',
-  'Doctor',
-  'Technician',
-  'Microbiology User',
-  'Branch',
-  'Office',
-];
+const EXCLUDED_ACCESS_ROLES = new Set(['doctor', 'receptionist']);
+const isExcludedAccessRole = (val) => EXCLUDED_ACCESS_ROLES.has(String(val || '').trim().toLowerCase());
 
 function SignatureSelector({ signList = [], value = '', onChange }) {
   const selectedIds = String(value || '')
@@ -279,6 +271,7 @@ export default function MasterEditModal({
     references = [],
     users = [],
     signList = [],
+    accessLevels = [],
     nextIds = {},
     updateMasterItem,
   } = useMaster();
@@ -291,6 +284,43 @@ export default function MasterEditModal({
   const [successMsg, setSuccessMsg] = useState('');
   const [testSearch, setTestSearch] = useState('');
   const [profileSearch, setProfileSearch] = useState('');
+
+  // Access levels strictly from Master Catalog (USER_LIST / accessLevels), excluding Doctor & Receptionist
+  const availableAccessRoles = useMemo(() => {
+    const seen = new Map();
+    const addRole = (rawVal) => {
+      const clean = String(rawVal ?? '').trim();
+      if (!clean || isExcludedAccessRole(clean)) return;
+      const lower = clean.toLowerCase();
+      if (!seen.has(lower)) {
+        seen.set(lower, clean);
+      }
+    };
+
+    if (Array.isArray(accessLevels)) {
+      accessLevels.forEach(addRole);
+    }
+
+    if (Array.isArray(users)) {
+      users.forEach((u) => {
+        if (!u || typeof u !== 'object') return;
+        let parsedAccess = u.accessPermissionJson;
+        if (parsedAccess) {
+          try {
+            const parsed = typeof parsedAccess === 'string' ? JSON.parse(parsedAccess) : parsedAccess;
+            addRole(parsed?.accessType || parsed?.access || (typeof parsed === 'string' ? parsed : ''));
+          } catch (e) {
+            if (typeof parsedAccess === 'string' && !parsedAccess.trim().startsWith('{')) {
+              addRole(parsedAccess);
+            }
+          }
+        }
+        addRole(u.accessType || u.access || u.role);
+      });
+    }
+
+    return Array.from(seen.values());
+  }, [accessLevels, users]);
 
   // Sample types strictly from Master Sample Catalog (AWS server) plus '-' option
   const availableSampleTypes = useMemo(() => {
@@ -513,14 +543,23 @@ export default function MasterEditModal({
         sampleId: item?.sampleId || '101.3',
       });
     } else if (category === 'users') {
-      let currentAccess = 'Settings';
+      let currentAccess = '';
       if (item?.accessPermissionJson) {
         try {
           const parsed = typeof item.accessPermissionJson === 'string' ? JSON.parse(item.accessPermissionJson) : item.accessPermissionJson;
-          currentAccess = parsed?.accessType || item.accessPermissionJson;
+          currentAccess = parsed?.accessType || (typeof parsed === 'string' ? parsed : '');
         } catch (e) {
-          currentAccess = item.accessPermissionJson;
+          currentAccess = typeof item.accessPermissionJson === 'string' ? item.accessPermissionJson : '';
         }
+      }
+      if (!currentAccess) {
+        currentAccess = item?.accessType || item?.access || item?.role || '';
+      }
+      if (isExcludedAccessRole(currentAccess)) {
+        currentAccess = '';
+      }
+      if (!isEditing && !currentAccess && availableAccessRoles.length > 0) {
+        currentAccess = availableAccessRoles[0];
       }
       setFormData({
         id: getExistingOrNextId(['User Id', 'UserId', 'userId', 'id'], 'USER_LIST', users),
@@ -609,7 +648,7 @@ export default function MasterEditModal({
       case 'doctors':
         return isEditing ? `Edit Referral Doctor (${formData.id || ''})` : 'Add New Referral Doctor';
       case 'references':
-        return isEditing ? `Edit Referring Agent (${formData.name || formData.id || ''})` : 'Add New Referring Agent';
+        return isEditing ? `Edit Referral Partner (${formData.name || formData.id || ''})` : 'Add New Referral Partner';
       case 'departments':
         return isEditing ? `Edit Lab Department (${formData.id || ''})` : 'Add New Department';
       case 'methods':
@@ -658,6 +697,13 @@ export default function MasterEditModal({
       const apiType = routeTypeMap[category];
       if (!apiType) {
         throw new Error(`Unsupported master category: ${category}`);
+      }
+
+      if (category === 'users') {
+        const chosenAccess = String(formData.access || '').trim();
+        if (!chosenAccess || isExcludedAccessRole(chosenAccess)) {
+          throw new Error('Please select a valid Access Level from the Master Catalog.');
+        }
       }
 
       const res = await updateMasterItem(apiType, formData);
@@ -1575,7 +1621,7 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Commission / Rate
+                  Rate / Share
                 </label>
                 <input
                   type="text"
@@ -1588,7 +1634,7 @@ export default function MasterEditModal({
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Commission Type
+                  Rate Type
                 </label>
                 <select
                   value={formData.type || 'P'}
@@ -1638,7 +1684,7 @@ export default function MasterEditModal({
 
               <div className="sm:col-span-2">
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Referring Agent / Source Name *
+                  Referral Partner / Source Name *
                 </label>
                 <input
                   type="text"
@@ -1682,7 +1728,7 @@ export default function MasterEditModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Commission / Rate
+                  Rate / Share
                 </label>
                 <input
                   type="text"
@@ -1695,7 +1741,7 @@ export default function MasterEditModal({
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Commission Type
+                  Rate Type
                 </label>
                 <select
                   value={formData.type || 'P'}
@@ -2062,7 +2108,8 @@ export default function MasterEditModal({
                   Access Level / Role *
                 </label>
                 <select
-                  value={formData.access || 'Settings'}
+                  required
+                  value={formData.access || ''}
                   onChange={(e) => {
                     const nextRole = e.target.value;
                     handleChange('access', nextRole);
@@ -2072,11 +2119,18 @@ export default function MasterEditModal({
                   }}
                   className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-bold text-indigo-700"
                 >
-                  {ACCESS_ROLE_OPTIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
+                  {availableAccessRoles.length === 0 ? (
+                    <option value="">No access levels in Master Catalog</option>
+                  ) : (
+                    <>
+                      {!formData.access && <option value="">Select Access Level...</option>}
+                      {availableAccessRoles.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </>
+                  )}
                 </select>
               </div>
 

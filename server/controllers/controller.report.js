@@ -1937,27 +1937,10 @@ export const sendWhatsApp = async (req, res, next) => {
 
     console.log(`[sendWhatsApp] Dispatching WhatsApp for ${cleanPatientId} with sendType=${effectiveSendType}`);
 
-    // 1. Initial attempt to dispatch WhatsApp via upstream SENDWHATSAPP
-    let upstreamData = await upstreamService.post('SENDWHATSAPP', sendParams, null, req.user?.upstreamSid);
+    // 1. Dispatch WhatsApp via upstream SENDWHATSAPP (never auto-release report on failure)
+    const upstreamData = await upstreamService.post('SENDWHATSAPP', sendParams, null, req.user?.upstreamSid);
 
-    // 2. If upstream returns 1211 (Unreleased report), automatically release report upstream and retry
-    if (upstreamData?.StatusCode === '1211' || upstreamData?.STATUS === 'FAILED') {
-      try {
-        console.log(`[sendWhatsApp] Upstream returned 1211 for ${cleanPatientId}. Automatically triggering RELEASEREPORT...`);
-        const releaseRes = await upstreamService.post('RELEASEREPORT', { patientId: cleanPatientId }, null, req.user?.upstreamSid);
-        invalidateReportCache(cleanPatientId);
-        invalidateReportCache(rawPid);
-
-        if (releaseRes?.STATUS === 'SUCCESS' || releaseRes?.StatusCode === '0000') {
-          // Retry SENDWHATSAPP after report has been released
-          upstreamData = await upstreamService.post('SENDWHATSAPP', sendParams, null, req.user?.upstreamSid);
-        }
-      } catch (releaseErr) {
-        console.warn(`[sendWhatsApp] Auto-release fallback failed for ${cleanPatientId}:`, releaseErr.message);
-      }
-    }
-
-    // 3. If STILL failing after release attempt, return HTTP 400 with actionable clinical guidance
+    // 2. If upstream fails, return HTTP 400 with actionable guidance without modifying report release state
     if (upstreamData?.STATUS === 'FAILED' || upstreamData?.StatusCode === '1211' || (upstreamData?.StatusCode && upstreamData?.StatusCode !== '0000')) {
       const errorMsg =
         upstreamData?.Message && upstreamData?.Message !== 'Error In Proccessing - 1211'
@@ -1975,7 +1958,7 @@ export const sendWhatsApp = async (req, res, next) => {
       onboardingMsg: 'Onboarding Welcome Message',
       patientReportMsg: 'Diagnostic Report to Patient',
       doctorReportMsg: 'Diagnostic Report to Doctor',
-      agentReportMsg: 'Diagnostic Report to Referring Agent',
+      agentReportMsg: 'Diagnostic Report to Referral Partner',
     };
 
     return res.json({

@@ -568,40 +568,68 @@ export default function MachineStatusHub({ className = '' }) {
               </svg>
 
               {/* Central Core: LIS Platform Engine Hub (Local Server #521131) */}
-              <div
-                onClick={() =>
-                  setSelectedMachine(
-                    machines.find((m) => m.id === 'lis_engine') || INITIAL_MACHINES[6]
-                  )
-                }
-                className="z-10 flex flex-col items-center justify-center cursor-pointer group"
-              >
-                <div className="relative">
-                  {/* Outer Pulsing Waves */}
-                  <div className="absolute -inset-3.5 rounded-full bg-blue-500/15 animate-ping opacity-60 pointer-events-none" />
-                  <div className="absolute -inset-1.5 rounded-full bg-blue-600/20 blur-xs pointer-events-none" />
+              {(() => {
+                const centerMachine = machines.find((m) => m.id === 'lis_engine') || INITIAL_MACHINES[6];
+                const isCenterOnline = centerMachine?.heartbeatStatus === 'up';
+                const isCenterSelected = selectedMachine.id === 'lis_engine';
 
-                  {/* Main Circle Hub */}
+                return (
                   <div
-                    className={`relative w-28 h-28 rounded-full bg-white border-3 shadow-xl flex flex-col items-center justify-center p-2 text-center select-none transition-transform hover:scale-105 duration-200 ${
-                      selectedMachine.id === 'lis_engine'
-                        ? 'border-blue-600 ring-4 ring-blue-100 shadow-blue-500/30'
-                        : 'border-blue-500'
-                    }`}
+                    onClick={() => setSelectedMachine(centerMachine)}
+                    className="z-10 flex flex-col items-center justify-center cursor-pointer group"
                   >
-                    <Server className="w-6 h-6 text-blue-600 mb-1 animate-pulse" />
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-800 leading-tight">
-                      LOCAL SERVER
-                    </span>
-                    <span className="text-[8px] font-extrabold uppercase tracking-widest text-blue-600 leading-tight">
-                      LIS ENGINE
-                    </span>
-                    <span className="mt-1 text-[8px] font-mono font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full">
-                      #521131 UP
-                    </span>
+                    <div className="relative">
+                      {/* Outer Pulsing Waves (only when Local Server heartbeat is UP) */}
+                      {isCenterOnline ? (
+                        <>
+                          <div className="absolute -inset-3.5 rounded-full bg-blue-500/15 animate-ping opacity-60 pointer-events-none" />
+                          <div className="absolute -inset-1.5 rounded-full bg-blue-600/20 blur-xs pointer-events-none" />
+                        </>
+                      ) : (
+                        <div className="absolute -inset-1.5 rounded-full bg-rose-500/15 blur-xs pointer-events-none" />
+                      )}
+
+                      {/* Main Circle Hub */}
+                      <div
+                        className={`relative w-28 h-28 rounded-full bg-white border-3 shadow-xl flex flex-col items-center justify-center p-2 text-center select-none transition-transform hover:scale-105 duration-200 ${
+                          isCenterOnline
+                            ? isCenterSelected
+                              ? 'border-blue-600 ring-4 ring-blue-100 shadow-blue-500/30'
+                              : 'border-blue-500'
+                            : isCenterSelected
+                            ? 'border-rose-600 ring-4 ring-rose-100 shadow-rose-500/30'
+                            : 'border-rose-400'
+                        }`}
+                      >
+                        <Server
+                          className={`w-6 h-6 mb-1 ${
+                            isCenterOnline ? 'text-blue-600 animate-pulse' : 'text-rose-600'
+                          }`}
+                        />
+                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-800 leading-tight">
+                          LOCAL SERVER
+                        </span>
+                        <span
+                          className={`text-[8px] font-extrabold uppercase tracking-widest leading-tight ${
+                            isCenterOnline ? 'text-blue-600' : 'text-rose-600'
+                          }`}
+                        >
+                          LIS ENGINE
+                        </span>
+                        <span
+                          className={`mt-1 text-[8px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
+                            isCenterOnline
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-rose-100 text-rose-800 border border-rose-200'
+                          }`}
+                        >
+                          #{centerMachine?.heartbeatId || '521131'} {isCenterOnline ? 'UP' : 'DOWN'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                );
+              })()}
 
               {/* Radial Satellite Nodes around Center */}
               {machines

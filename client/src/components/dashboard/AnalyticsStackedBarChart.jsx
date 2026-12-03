@@ -20,14 +20,29 @@ export default function AnalyticsStackedBarChart({ data = [] }) {
     { date: '2026-10-28', dayLabel: 'Wed (28)', totalCount: 88, withNumber: 66, withoutNumber: 22 },
   ];
 
-  // Determine peak for Y-Axis scale
-  const maxTotal = Math.max(...days.map((d) => (d.withNumber || 0) + (d.withoutNumber || 0)), 140);
-  // Round up to nice interval (e.g. 180 or 200)
-  const yAxisMax = Math.ceil(maxTotal / 20) * 20 + 20;
+  // Determine actual peak from the dataset so the Y-axis scales dynamically
+  const peakTotal = days.reduce(
+    (max, d) => Math.max(max, (Number(d.withNumber) || 0) + (Number(d.withoutNumber) || 0)),
+    0
+  );
 
-  // Y-axis tick intervals (typically 9-10 steps of 20)
-  const step = 20;
-  const tickCount = Math.floor(yAxisMax / step);
+  // Pick a clean step so the chart always has 6 evenly-spaced intervals and headroom above peakTotal:
+  // e.g. peak 20 -> step 5, max 30 (0, 5, 10, 15, 20, 25, 30); peak 50 -> step 10, max 60 (0..60)
+  const getDynamicStep = (peak) => {
+    const niceSteps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2500, 5000];
+    const matched = niceSteps.find((s) => peak <= s * 5);
+    if (matched) return matched;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(peak / 5)));
+    for (const factor of [1, 2, 2.5, 5, 10]) {
+      const candidate = factor * magnitude;
+      if (peak <= candidate * 5) return candidate;
+    }
+    return 10 * magnitude;
+  };
+
+  const step = getDynamicStep(peakTotal);
+  const tickCount = 6;
+  const yAxisMax = step * tickCount;
   const ticks = [];
   for (let i = 0; i <= tickCount; i++) {
     ticks.push(i * step);

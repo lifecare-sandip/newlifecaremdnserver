@@ -175,47 +175,9 @@ export default function ResultsTableView({
           <tbody className="divide-y divide-slate-100">
             {(() => {
               let runningIdx = 0;
-              return groupedSections.map((section) => {
-                const isProfile = section.kind === 'PROFILE';
-                const isPackage = section.kind === 'PACKAGE';
-                const SectionIcon = isPackage ? Package : isProfile ? Layers : FlaskConical;
 
-                const headerBg = isPackage
-                  ? 'bg-emerald-50/90 border-y border-emerald-200/80 text-emerald-950'
-                  : isProfile
-                  ? 'bg-purple-50/90 border-y border-purple-200/80 text-purple-950'
-                  : 'bg-blue-50/80 border-y border-blue-200/70 text-blue-950';
-
-                const badgeClass = isPackage
-                  ? 'bg-emerald-600 text-white'
-                  : isProfile
-                  ? 'bg-purple-600 text-white'
-                  : 'bg-blue-600 text-white';
-
-                const badgeText = isPackage ? 'PACKAGE' : isProfile ? 'PROFILE' : 'TESTS';
-
-                return (
-                  <React.Fragment key={section.key}>
-                    <tr className={headerBg}>
-                      <td colSpan={8} className="py-1.5 px-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold uppercase tracking-wider shrink-0 shadow-2xs ${badgeClass}`}>
-                              <SectionIcon className="w-2.5 h-2.5" />
-                              <span>{badgeText}</span>
-                            </span>
-                            <span className="font-extrabold text-xs tracking-tight truncate">
-                              {section.kind === 'TEST' ? 'Individual Tests' : section.label}
-                            </span>
-                          </div>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 border border-slate-200/80 text-slate-700 shrink-0">
-                            {section.reports.length} {section.reports.length === 1 ? 'Test' : 'Tests'}
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                    {section.reports.map((report) => {
-                      const idx = runningIdx++;
+              const renderReportRow = (report) => {
+                const idx = runningIdx++;
               const permissions = getTestOperationPermissions(report, activeMasterTests);
               const current = resultsState[report.reportId] || {};
               const enteredVal = current.resultData;
@@ -603,8 +565,67 @@ export default function ResultsTableView({
                     </div>
                   </td>
                 </tr>
-                      );
-                    })}
+                );
+              };
+
+              const renderSectionHeader = (kind, label, count, isNested = false) => {
+                const isProfile = kind === 'PROFILE';
+                const isPackage = kind === 'PACKAGE';
+                const SectionIcon = isPackage ? Package : isProfile ? Layers : FlaskConical;
+
+                const headerBg = isNested
+                  ? isProfile
+                    ? 'bg-purple-50/60 border-y border-purple-200/70 border-l-4 border-l-emerald-500 text-purple-950'
+                    : 'bg-blue-50/50 border-y border-blue-200/60 border-l-4 border-l-emerald-500 text-blue-950'
+                  : isPackage
+                  ? 'bg-emerald-50/90 border-y border-emerald-200/80 text-emerald-950'
+                  : isProfile
+                  ? 'bg-purple-50/90 border-y border-purple-200/80 text-purple-950'
+                  : 'bg-blue-50/80 border-y border-blue-200/70 text-blue-950';
+
+                const badgeClass = isPackage
+                  ? 'bg-emerald-600 text-white'
+                  : isProfile
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-blue-600 text-white';
+
+                const badgeText = isPackage ? 'PACKAGE' : isProfile ? 'PROFILE' : 'TESTS';
+
+                return (
+                  <tr className={headerBg}>
+                    <td colSpan={8} className={isNested ? 'py-1 px-2.5 pl-6' : 'py-1.5 px-2.5'}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold uppercase tracking-wider shrink-0 shadow-2xs ${badgeClass}`}>
+                            <SectionIcon className="w-2.5 h-2.5" />
+                            <span>{badgeText}</span>
+                          </span>
+                          <span className={`font-extrabold tracking-tight truncate ${isNested ? 'text-[11px]' : 'text-xs'}`}>
+                            {kind === 'TEST' ? 'Individual Tests' : label}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 border border-slate-200/80 text-slate-700 shrink-0">
+                          {count} {count === 1 ? 'Test' : 'Tests'}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              };
+
+              return groupedSections.map((section) => {
+                const hasSubSections = section.kind === 'PACKAGE' && Array.isArray(section.subSections) && section.subSections.length > 0;
+                return (
+                  <React.Fragment key={section.key}>
+                    {renderSectionHeader(section.kind, section.label, section.reports.length, false)}
+                    {hasSubSections
+                      ? section.subSections.map((sub) => (
+                          <React.Fragment key={sub.key}>
+                            {renderSectionHeader(sub.kind, sub.label, sub.reports.length, true)}
+                            {sub.reports.map((report) => renderReportRow(report))}
+                          </React.Fragment>
+                        ))
+                      : section.reports.map((report) => renderReportRow(report))}
                   </React.Fragment>
                 );
               });

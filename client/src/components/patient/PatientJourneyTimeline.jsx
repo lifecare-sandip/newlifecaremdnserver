@@ -25,6 +25,8 @@ import {
   Send,
   Smartphone,
   CheckCheck,
+  Stethoscope,
+  Users,
 } from 'lucide-react';
 import { formatDisplayDate } from '../../utils/dateUtils.js';
 
@@ -88,6 +90,33 @@ const CLINICAL_ANALYZERS_MAP = {
   },
 };
 
+const DEFAULT_FEEDBACK_CATEGORIES = [
+  { id: 'patient_feedback', label: 'Patient Feedback', roleLabel: 'Patient', rating: null, comment: '', time: '', status: 'Pending' },
+  { id: 'doctor_feedback', label: 'Doctor Feedback', roleLabel: 'Doctor', rating: null, comment: '', time: '', status: 'Pending' },
+  { id: 'refer_agent_feedback', label: 'Refer Agent Feedback', roleLabel: 'Refer Agent', rating: null, comment: '', time: '', status: 'Pending' },
+];
+
+const getRatingLabel = (rating) => {
+  const num = Number(rating) || 0;
+  if (num >= 5) return 'Excellent';
+  if (num >= 4) return 'Very Good';
+  if (num >= 3) return 'Good';
+  if (num >= 2) return 'Fair';
+  if (num >= 1) return 'Needs Improvement';
+  return '';
+};
+
+const formatNowTimestamp = () => {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${dd}-${mm}-${yyyy} ${hh}:${min}:${ss}`;
+};
+
 const STAGE_ICONS = [
   UserCheck, // 1: Patient Register
   TestTube2, // 2: Sample Received
@@ -113,9 +142,7 @@ export default function PatientJourneyTimeline({
   className = '',
 }) {
   const [expandedStage, setExpandedStage] = useState(null);
-  const [feedbackRating, setFeedbackRating] = useState(5);
-  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
-  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackDrafts, setFeedbackDrafts] = useState({});
   const [journeyApiData, setJourneyApiData] = useState(null);
   const [loadingStages, setLoadingStages] = useState(false);
   const [vacutainersExpanded, setVacutainersExpanded] = useState(false);
@@ -340,7 +367,7 @@ export default function PatientJourneyTimeline({
         step: 9,
         title: 'WhatsApp Delivery',
         subtitle: 'Automated Dispatch to Registered Mobile',
-        description: `Official diagnostic PDF and download link delivered to registered phone ${patientData?.mobile || 'Patient'}. Supports 4 channels: Onboarding Msg, Report to Patient, Report to Doctor, Report to Referring Agent.`,
+        description: `Official diagnostic PDF and download link delivered to registered phone ${patientData?.mobile || 'Patient'}. Supports 4 channels: Onboarding Msg, Report to Patient, Report to Doctor, Report to Referral Partner.`,
         status: currentStageIndex >= 8 ? 'Completed' : 'Pending',
         timestampDisplay: currentStageIndex >= 8 ? `${regDateFormatted} • 12:10 PM` : 'Pending',
         stationOperator: `Meta WhatsApp Cloud API (${patientData?.mobile || 'Patient'})`,
@@ -350,7 +377,7 @@ export default function PatientJourneyTimeline({
             { name: 'Onboarding Msg', status: currentStageIndex >= 8 ? 'Completed' : 'Pending' },
             { name: 'Report to Patient', status: currentStageIndex >= 8 ? 'Completed' : 'Pending' },
             { name: 'Report to Doctor', status: currentStageIndex >= 8 ? 'Completed' : 'Pending' },
-            { name: 'Report to Referring Agent', status: currentStageIndex >= 8 ? 'Completed' : 'Pending' },
+            { name: 'Report to Referral Partner', status: currentStageIndex >= 8 ? 'Completed' : 'Pending' },
           ],
         },
       },
@@ -364,11 +391,14 @@ export default function PatientJourneyTimeline({
         timestampDisplay: currentStageIndex >= 9 ? 'Rating Recorded' : 'Active Now • Awaiting Patient Rating',
         stationOperator: 'Automated Feedback Engine',
         metadata: {
-          feedbackCategories: [
-            { id: 'patient_feedback', label: 'Patient Feedback', rating: null, comment: '', status: 'Pending' },
-            { id: 'doctor_feedback', label: 'Doctor Feedback', rating: null, comment: '', status: 'Pending' },
-            { id: 'refer_agent_feedback', label: 'Refer Agent Feedback', rating: null, comment: '', status: 'Pending' },
-          ],
+          feedbackCategories: DEFAULT_FEEDBACK_CATEGORIES.map(({ id, label, rating, comment, time, status }) => ({
+            id,
+            label,
+            rating,
+            comment,
+            time,
+            status,
+          })),
         },
       },
     ];
@@ -380,6 +410,32 @@ export default function PatientJourneyTimeline({
         ) || rawApiStages[idx];
 
         if (!apiStage) return template;
+
+        const mergedMetadata = {
+          ...template.metadata,
+          ...(apiStage.metadata || {}),
+        };
+
+        if (template.step === 10) {
+          const apiCats = Array.isArray(apiStage.metadata?.feedbackCategories)
+            ? apiStage.metadata.feedbackCategories
+            : [];
+          const matchedIds = new Set();
+          const normalizedCats = DEFAULT_FEEDBACK_CATEGORIES.map((defCat) => {
+            const match = apiCats.find((c) => c?.id === defCat.id);
+            if (match) matchedIds.add(match.id);
+            return {
+              ...defCat,
+              ...(match || {}),
+            };
+          });
+          apiCats.forEach((c) => {
+            if (c?.id && !matchedIds.has(c.id)) {
+              normalizedCats.push(c);
+            }
+          });
+          mergedMetadata.feedbackCategories = normalizedCats;
+        }
 
         return {
           step: apiStage.step || template.step,
@@ -393,10 +449,7 @@ export default function PatientJourneyTimeline({
             (apiStage.timestampUTC ? formatDisplayDate(apiStage.timestampUTC) : template.timestampDisplay),
           timestampUTC: apiStage.timestampUTC || null,
           stationOperator: apiStage.stationOperator || apiStage.operator || template.stationOperator,
-          metadata: {
-            ...template.metadata,
-            ...(apiStage.metadata || {}),
-          },
+          metadata: mergedMetadata,
         };
       });
     }
@@ -414,9 +467,31 @@ export default function PatientJourneyTimeline({
   const totalStages = journeyMeta?.totalStages || stages.length || 10;
   const progressPercent = Math.round((completedCount / totalStages) * 100);
 
-  const handleFeedbackSubmit = (e) => {
+  const getFeedbackDraft = (catId) => {
+    const key = `${cleanPatientId || 'default'}:${catId}`;
+    return feedbackDrafts[key] || { rating: 5, comment: '', submitted: false, time: '' };
+  };
+
+  const updateFeedbackDraft = (catId, patch) => {
+    const key = `${cleanPatientId || 'default'}:${catId}`;
+    setFeedbackDrafts((prev) => ({
+      ...prev,
+      [key]: {
+        ...(prev[key] || { rating: 5, comment: '', submitted: false, time: '' }),
+        ...patch,
+      },
+    }));
+  };
+
+  const handleFeedbackSubmit = (e, catId) => {
     e.preventDefault();
-    setFeedbackSubmitted(true);
+    e.stopPropagation();
+    const current = getFeedbackDraft(catId);
+    updateFeedbackDraft(catId, {
+      rating: current.rating || 5,
+      submitted: true,
+      time: formatNowTimestamp(),
+    });
   };
 
   // Helper to find matching hardware images for analyzer strings from metadata
@@ -839,63 +914,209 @@ export default function PatientJourneyTimeline({
                         </div>
                       )}
 
-                      {/* Step 10: Customer Feedback Interactive Form */}
-                      {stage.step === 10 && (
-                        <div className="mt-3 p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-2">
-                          <span className="text-xs font-bold text-amber-900 block">
-                            Patient Service Rating (NPS Survey)
-                          </span>
-                          {!feedbackSubmitted ? (
-                            <form onSubmit={handleFeedbackSubmit} className="space-y-2">
-                              <div className="flex items-center gap-1">
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                  <button
-                                    key={star}
-                                    type="button"
-                                    onClick={() => setFeedbackRating(star)}
-                                    className="p-1 hover:scale-110 transition-transform cursor-pointer"
-                                  >
-                                    <Star
-                                      className={`w-5 h-5 ${
-                                        star <= feedbackRating
-                                          ? 'fill-amber-400 text-amber-400'
-                                          : 'text-slate-300'
-                                      }`}
-                                    />
-                                  </button>
-                                ))}
-                                <span className="text-xs font-bold text-slate-700 ml-2">
-                                  {feedbackRating === 5
-                                    ? '⭐⭐⭐⭐⭐ Excellent'
-                                    : feedbackRating >= 4
-                                    ? 'Very Good'
-                                    : 'Good'}
-                                </span>
-                              </div>
+                      {/* Step 10: 3-Part Customer Feedback (Patient, Doctor, Refer Agent) */}
+                      {stage.step === 10 && (() => {
+                        const categories = Array.isArray(metadata.feedbackCategories) && metadata.feedbackCategories.length > 0
+                          ? metadata.feedbackCategories
+                          : DEFAULT_FEEDBACK_CATEGORIES;
 
-                              <input
-                                type="text"
-                                placeholder="Patient feedback remarks (optional)..."
-                                value={feedbackText}
-                                onChange={(e) => setFeedbackText(e.target.value)}
-                                className="w-full bg-white text-xs border border-amber-300 rounded-lg p-2 focus:ring-1 focus:ring-amber-500"
-                              />
+                        const completedFeedbackCount = categories.filter((cat) => {
+                          const draft = getFeedbackDraft(cat.id);
+                          return (
+                            String(cat.status || '').toLowerCase() === 'completed' ||
+                            Number(cat.rating) > 0 ||
+                            draft.submitted
+                          );
+                        }).length;
 
-                              <button
-                                type="submit"
-                                className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
-                              >
-                                Submit Rating
-                              </button>
-                            </form>
-                          ) : (
-                            <div className="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                              <span>Feedback recorded ({feedbackRating} Stars) • Thank you!</span>
+                        const getCategoryMeta = (catId) => {
+                          if (catId === 'doctor_feedback') {
+                            return {
+                              CatIcon: Stethoscope,
+                              roleText: 'Doctor',
+                              iconBg: 'bg-blue-50 text-blue-600 border-blue-200',
+                              placeholder: 'Doctor feedback remarks (optional)...',
+                            };
+                          }
+                          if (catId === 'refer_agent_feedback') {
+                            return {
+                              CatIcon: Users,
+                              roleText: 'Refer Agent',
+                              iconBg: 'bg-purple-50 text-purple-600 border-purple-200',
+                              placeholder: 'Refer agent feedback remarks (optional)...',
+                            };
+                          }
+                          return {
+                            CatIcon: UserCheck,
+                            roleText: 'Patient',
+                            iconBg: 'bg-amber-50 text-amber-600 border-amber-200',
+                            placeholder: 'Patient feedback remarks (optional)...',
+                          };
+                        };
+
+                        return (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="mt-3 p-3.5 bg-amber-50/50 border border-amber-200/80 rounded-xl space-y-3 cursor-default"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                                Service Feedback &amp; NPS Rating (3 Stakeholders)
+                              </span>
+                              <span className="text-[10px] font-mono font-bold bg-white text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+                                {completedFeedbackCount}/{categories.length} Completed
+                              </span>
                             </div>
-                          )}
-                        </div>
-                      )}
+
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                              {categories.map((cat) => {
+                                const draft = getFeedbackDraft(cat.id);
+                                const { CatIcon, roleText, iconBg, placeholder } = getCategoryMeta(cat.id);
+                                const isCatCompleted =
+                                  String(cat.status || '').toLowerCase() === 'completed' ||
+                                  Number(cat.rating) > 0 ||
+                                  draft.submitted;
+                                const effectiveRating = draft.submitted
+                                  ? draft.rating
+                                  : Number(cat.rating) || 0;
+                                const effectiveComment = draft.submitted
+                                  ? draft.comment
+                                  : cat.comment || '';
+                                const effectiveTime = draft.submitted ? draft.time : cat.time || '';
+
+                                return (
+                                  <div
+                                    key={cat.id}
+                                    className={`p-3 rounded-xl border flex flex-col justify-between gap-2.5 transition-all ${
+                                      isCatCompleted
+                                        ? 'bg-white border-emerald-200/90 shadow-2xs'
+                                        : 'bg-white/90 border-slate-200'
+                                    }`}
+                                  >
+                                    <div className="space-y-2">
+                                      {/* Card Title & Status */}
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          <span
+                                            className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${iconBg}`}
+                                          >
+                                            <CatIcon className="w-3.5 h-3.5" />
+                                          </span>
+                                          <div className="min-w-0">
+                                            <div className="text-xs font-bold text-slate-900 truncate">
+                                              {cat.label || `${roleText} Feedback`}
+                                            </div>
+                                            <div className="text-[10px] font-semibold text-slate-400">
+                                              {cat.roleLabel || roleText}
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        {isCatCompleted ? (
+                                          <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                                            <CheckCircle2 className="w-2.5 h-2.5" />
+                                            Completed
+                                          </span>
+                                        ) : (
+                                          <span className="text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                                            <Clock className="w-2.5 h-2.5" />
+                                            Pending
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      {/* Completed State vs Pending Interactive Form */}
+                                      {isCatCompleted ? (
+                                        <div className="space-y-2 pt-1">
+                                          <div className="flex items-center gap-1">
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                              <Star
+                                                key={star}
+                                                className={`w-4 h-4 ${
+                                                  star <= effectiveRating
+                                                    ? 'fill-amber-400 text-amber-400'
+                                                    : 'text-slate-200'
+                                                }`}
+                                              />
+                                            ))}
+                                            <span className="text-[11px] font-bold text-slate-700 ml-1.5">
+                                              {effectiveRating}/5 • {getRatingLabel(effectiveRating)}
+                                            </span>
+                                          </div>
+
+                                          {effectiveComment ? (
+                                            <div className="text-xs text-slate-700 bg-slate-50 border border-slate-200/70 rounded-lg p-2 leading-relaxed">
+                                              &ldquo;{effectiveComment}&rdquo;
+                                            </div>
+                                          ) : (
+                                            <div className="text-[11px] italic text-slate-400">
+                                              No written remarks
+                                            </div>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <form
+                                          onSubmit={(e) => handleFeedbackSubmit(e, cat.id)}
+                                          className="space-y-2 pt-1"
+                                        >
+                                          <div className="flex items-center gap-0.5">
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                              <button
+                                                key={star}
+                                                type="button"
+                                                onClick={() =>
+                                                  updateFeedbackDraft(cat.id, { rating: star })
+                                                }
+                                                className="p-0.5 hover:scale-110 transition-transform cursor-pointer"
+                                              >
+                                                <Star
+                                                  className={`w-4 h-4 ${
+                                                    star <= draft.rating
+                                                      ? 'fill-amber-400 text-amber-400'
+                                                      : 'text-slate-300'
+                                                  }`}
+                                                />
+                                              </button>
+                                            ))}
+                                            <span className="text-[11px] font-bold text-slate-700 ml-1.5">
+                                              {getRatingLabel(draft.rating)}
+                                            </span>
+                                          </div>
+
+                                          <input
+                                            type="text"
+                                            placeholder={placeholder}
+                                            value={draft.comment}
+                                            onChange={(e) =>
+                                              updateFeedbackDraft(cat.id, { comment: e.target.value })
+                                            }
+                                            className="w-full bg-slate-50 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white"
+                                          />
+
+                                          <button
+                                            type="submit"
+                                            className="w-full px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
+                                          >
+                                            Submit {roleText} Rating
+                                          </button>
+                                        </form>
+                                      )}
+                                    </div>
+
+                                    {effectiveTime && (
+                                      <div className="text-[10px] font-mono text-slate-400 pt-1.5 border-t border-slate-100 flex items-center gap-1">
+                                        <Clock className="w-3 h-3 shrink-0" />
+                                        <span>Recorded: {effectiveTime}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                       {/* Station / Operator footer + Actions */}
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 font-medium pt-1">
