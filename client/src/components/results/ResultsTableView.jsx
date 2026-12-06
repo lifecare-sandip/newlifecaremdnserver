@@ -32,6 +32,7 @@ import {
   groupReportsForEntry,
 } from '../../utils/labTestUtils.js';
 import { useMaster } from '../../context/context.master.jsx';
+import { normalizeHex6 } from '../common/HexColorPicker.jsx';
 
 export default function ResultsTableView({
   reports = [],
@@ -277,6 +278,13 @@ export default function ResultsTableView({
                           >
                             <Info className="w-3 h-3" />
                           </button>
+                          {normalizeHex6(report.color) && (
+                            <span
+                              className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
+                              style={{ backgroundColor: `#${normalizeHex6(report.color)}` }}
+                              title={`Report Color: #${normalizeHex6(report.color)}`}
+                            />
+                          )}
                         </div>
                         <div className="text-[9.5px] text-slate-400 truncate flex items-center gap-1 leading-tight mt-0.5">
                           <span className="truncate">{getDepartmentDisplayName(report.deptName, tube.department, masterDepartments)}</span>

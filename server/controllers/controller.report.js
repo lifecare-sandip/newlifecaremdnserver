@@ -1083,6 +1083,19 @@ export const updateReport = async (req, res, next) => {
       comment = '',
     } = req.body;
 
+    // Normalize optional report color strictly to 6-digit hex without '#'
+    const normalizeHex6 = (val) => {
+      if (val === undefined || val === null) return '';
+      const cleaned = String(val).trim().replace(/^#+/, '');
+      if (!cleaned) return '';
+      if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
+        return cleaned.split('').map((c) => c + c).join('').toLowerCase();
+      }
+      return /^[0-9a-fA-F]{6}$/.test(cleaned) ? cleaned.toLowerCase() : '';
+    };
+    const hasExplicitColor = Object.prototype.hasOwnProperty.call(req.body, 'color');
+    let finalColor = hasExplicitColor ? normalizeHex6(req.body.color) : '';
+
     const resolvedSampleType = req.body.sampletype || req.body.sampleType || 'Serum';
     const resolvedUnit = req.body.unit || req.body.unitref || '';
     const resolvedUnitRef = req.body.unitref || req.body.unit || '';
@@ -1180,7 +1193,7 @@ export const updateReport = async (req, res, next) => {
     let finalRate = rate !== undefined && rate !== null ? String(rate).trim() : '';
     let finalResultData = resultData !== undefined && resultData !== null ? String(resultData) : '';
 
-    if (!finalRate || !finalResultData || !finalUnitId) {
+    if (!finalRate || !finalResultData || !finalUnitId || !hasExplicitColor) {
       try {
         const cached = reportCache.get(cleanPatientId);
         const repList = cached?.data?.reports || [];
@@ -1198,6 +1211,9 @@ export const updateReport = async (req, res, next) => {
           if (!finalUnitId) {
             finalUnitId = resolveUnitId(existingRep.unitId || existingRep.unitCode || existingRep.unitref || existingRep.unit || existingRep.unitName || '', masterUnits);
             resolvedUnitName = resolveReadableUnit(finalUnitId);
+          }
+          if (!hasExplicitColor && existingRep.color) {
+            finalColor = normalizeHex6(existingRep.color);
           }
         }
       } catch (e) {
@@ -1221,6 +1237,7 @@ export const updateReport = async (req, res, next) => {
       resultData: finalResultData,
       unit: finalUnitId,
       comment: comment || '',
+      color: finalColor,
     };
 
     // Execute single upstream UPDATEREPORT call
@@ -1243,6 +1260,7 @@ export const updateReport = async (req, res, next) => {
         rep.unitName = resolvedUnitName || finalUnitId;
         rep.sampletype = resolvedSampleType;
         rep.sampleType = resolvedSampleType;
+        rep.color = finalColor;
       }
     }
 

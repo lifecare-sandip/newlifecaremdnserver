@@ -39,6 +39,7 @@ import api, { openReportPdf } from '../../services/api';
 import ResultsPhaseTracker from './ResultsPhaseTracker.jsx';
 import ResultsTableView from './ResultsTableView.jsx';
 import ResultsCardView from './ResultsCardView.jsx';
+import { normalizeHex6 } from '../common/HexColorPicker.jsx';
 import ClinicalGuideModal from '../common/ClinicalGuideModal.jsx';
 import DoctorApprovalModal from './DoctorApprovalModal.jsx';
 import EditIndividualReportModal from './EditIndividualReportModal.jsx';
@@ -471,6 +472,7 @@ export default function ResultsEntry({
         unit: finalUnitId,
         unitId: finalUnitId,
         comment: commentToSave,
+        color: normalizeHex6(report.color),
         profileName: report.profileName || '',
         deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
         deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
@@ -556,6 +558,7 @@ export default function ResultsEntry({
           unit: finalUnitId,
           unitId: finalUnitId,
           comment: commentToSave,
+          color: normalizeHex6(report.color),
           profileName: report.profileName || '',
           deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
           deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
@@ -687,6 +690,7 @@ export default function ResultsEntry({
             unit: finalUnitId,
             unitId: finalUnitId,
             comment: current.comment !== undefined ? current.comment : (report.comment || ''),
+            color: normalizeHex6(report.color),
             profileName: report.profileName || '',
             deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
             deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),

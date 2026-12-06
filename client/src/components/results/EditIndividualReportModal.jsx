@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Modal from '../common/Modal.jsx';
+import HexColorPicker, { normalizeHex6 } from '../common/HexColorPicker.jsx';
 import api from '../../services/api.js';
 import { useMaster } from '../../context/context.master.jsx';
 import { Save, X, Loader2, FlaskConical, AlertCircle, CheckCircle } from 'lucide-react';
@@ -54,6 +55,7 @@ export default function EditIndividualReportModal({
     refRange: '',
     unit: '',
     comment: '',
+    color: '',
   });
 
   const [isCustomSampleType, setIsCustomSampleType] = useState(false);
@@ -77,6 +79,7 @@ export default function EditIndividualReportModal({
         refRange: report.refRange || '',
         unit: initialUnitId,
         comment: report.comment || '',
+        color: normalizeHex6(report.color),
       });
 
       setIsCustomSampleType(false);
@@ -156,6 +159,7 @@ export default function EditIndividualReportModal({
         unit: finalUnitId,
         unitId: finalUnitId,
         comment: formData.comment.trim(),
+        color: normalizeHex6(formData.color),
         profileName: report.profileName || '',
         deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
         deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
@@ -408,7 +412,18 @@ export default function EditIndividualReportModal({
             </div>
           </div>
 
-          {/* Row 4: COMMENT / REMARKS */}
+          {/* Row 4: REPORT COLOR (6-digit hex without #) */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              Select Color
+            </label>
+            <HexColorPicker
+              value={formData.color}
+              onChange={(hex6) => handleInputChange('color', hex6)}
+            />
+          </div>
+
+          {/* Row 5: COMMENT / REMARKS */}
           <div>
             <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
               COMMENT / REMARKS
