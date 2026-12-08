@@ -39,7 +39,14 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ONLINE',
     service: 'LIS Middleman Proxy Server',
-    clinic: 'New Life Care Diagnostic Center',
+    clinic: config.lab.name,
+    lab: {
+      name: config.lab.name,
+      shortName: config.lab.shortName,
+      location: config.lab.location,
+      logoUrl: config.lab.logoUrl,
+      website: config.lab.brandingWebsite,
+    },
     upstreamTarget: config.lab.url,
     timestamp: new Date().toISOString(),
     cacheTtlSeconds: config.cacheTtlSeconds,

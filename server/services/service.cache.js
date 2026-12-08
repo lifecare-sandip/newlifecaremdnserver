@@ -7,6 +7,8 @@ import {
   DEFAULT_TEMPLATES,
 } from './service.defaults.js';
 
+const sigUrl = (file) => `${config.lab.url}/${file}`;
+
 export const DEFAULT_SIGNATURES = [
   {
     id: '1',
@@ -16,8 +18,8 @@ export const DEFAULT_SIGNATURES = [
     post: 'Bio-Chemistry',
     Post: 'Bio-Chemistry',
     designation: 'Bio-Chemistry',
-    image: 'https://lis.newlifecaremidnapore.com/lifecare/Bio-Chemistry.png',
-    'Sign Image Source': 'https://lis.newlifecaremidnapore.com/lifecare/Bio-Chemistry.png',
+    image: sigUrl('Bio-Chemistry.png'),
+    'Sign Image Source': sigUrl('Bio-Chemistry.png'),
   },
   {
     id: '2',
@@ -27,8 +29,8 @@ export const DEFAULT_SIGNATURES = [
     post: 'Technician',
     Post: 'Technician',
     designation: 'Technician',
-    image: 'https://lis.newlifecaremidnapore.com/lifecare/Bishakha.png',
-    'Sign Image Source': 'https://lis.newlifecaremidnapore.com/lifecare/Bishakha.png',
+    image: sigUrl('Bishakha.png'),
+    'Sign Image Source': sigUrl('Bishakha.png'),
   },
   {
     id: '3',
@@ -38,8 +40,8 @@ export const DEFAULT_SIGNATURES = [
     post: 'Microbiologist',
     Post: 'Microbiologist',
     designation: 'Microbiologist',
-    image: 'https://lis.newlifecaremidnapore.com/lifecare/Microbiologist.png',
-    'Sign Image Source': 'https://lis.newlifecaremidnapore.com/lifecare/Microbiologist.png',
+    image: sigUrl('Microbiologist.png'),
+    'Sign Image Source': sigUrl('Microbiologist.png'),
   },
   {
     id: '4',
@@ -49,8 +51,8 @@ export const DEFAULT_SIGNATURES = [
     post: 'Pathologist',
     Post: 'Pathologist',
     designation: 'Pathologist',
-    image: 'https://lis.newlifecaremidnapore.com/lifecare/PATHOLOGIST.png',
-    'Sign Image Source': 'https://lis.newlifecaremidnapore.com/lifecare/PATHOLOGIST.png',
+    image: sigUrl('PATHOLOGIST.png'),
+    'Sign Image Source': sigUrl('PATHOLOGIST.png'),
   },
   {
     id: '5',
@@ -60,8 +62,8 @@ export const DEFAULT_SIGNATURES = [
     post: 'Verification',
     Post: 'Verification',
     designation: 'Verification',
-    image: 'https://lis.newlifecaremidnapore.com/lifecare/Signature.png',
-    'Sign Image Source': 'https://lis.newlifecaremidnapore.com/lifecare/Signature.png',
+    image: sigUrl('Signature.png'),
+    'Sign Image Source': sigUrl('Signature.png'),
   },
 ];
 

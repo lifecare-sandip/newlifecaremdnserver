@@ -1,0 +1,16 @@
+{
+  "labName": "New Life Care Diagnostic Centre",
+  "labShortName": "New Life Care",
+  "labLocation": "Midnapore",
+  "labAddress": "KERANITOLA, STATION ROAD, PASCHIM MIDNAPORE (WB) PIN - 721101",
+  "labPhone": "9733525031, 9647393949",
+  "labEmail": "noreply@labexperts.in",
+  "labWebsite": "https://newlifecare.labexperts.in",
+  "logoUrl": "/logo.jpg",
+  "upstreamDomain": "https://lis.newlifecaremidnapore.com",
+  "upstreamPath": "lifecare",
+  "upstreamCookieName": "lifecareauth",
+  "localPort": 5001,
+  "bookingApiUrl": "https://new-life-care-midnapore-r28a.onrender.com/api/bookings",
+  "betterStackUrl": "https://incidents.betterstack.com"
+}

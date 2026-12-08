@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import api from '../services/api.js';
+import { LAB_CONFIG } from '../config/labConfig.js';
 import StatCards from '../components/dashboard/StatCards.jsx';
 import AnalyticsBanner from '../components/dashboard/AnalyticsBanner.jsx';
 import AnalyticsSectionCard from '../components/dashboard/AnalyticsSectionCard.jsx';
@@ -343,7 +344,7 @@ export default function DashboardPage({ onOpenNewPatient }) {
   return (
     <section className="space-y-4 pb-12 overflow-x-hidden">
       <Helmet>
-        <title>Analytics Overview & Operations | New Life Care Diagnostic Centre - Midnapore</title>
+        <title>Analytics Overview & Operations | {LAB_CONFIG.labName}{LAB_CONFIG.labLocation ? ` - ${LAB_CONFIG.labLocation}` : ''}</title>
         <meta
           name="description"
           content="Comprehensive clinical laboratory analytics overview, daily statistics, 9-day patient volume, gender ratio, billing breakdown, test results, department volume, and live worklist."

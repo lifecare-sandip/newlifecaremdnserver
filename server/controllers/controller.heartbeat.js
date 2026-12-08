@@ -1,6 +1,7 @@
 import axios from 'axios';
+import { config } from '../config/config.env.js';
 
-const BETTERSTACK_HEARTBEATS_URL = 'https://incidents.betterstack.com/api/v2/heartbeats';
+const BETTERSTACK_HEARTBEATS_URL = `${config.betterStackUrl}/api/v2/heartbeats`;
 const BETTERSTACK_TOKEN = process.env.BETTERSTACK_API_TOKEN || 'yrbEUMHrbSqwpLYoX2Mjr5Wn';
 
 // In-memory cache for heartbeats (5-second TTL to avoid rate-limiting on rapid user clicks)

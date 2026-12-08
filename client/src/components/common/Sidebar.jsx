@@ -4,6 +4,7 @@ import { useAuth } from '../../context/context.auth.jsx';
 import { usePatientContext } from '../../context/context.patient.jsx';
 import { openReportPdf, openBillingPdf } from '../../services/api.js';
 import PasswordUpdateModal from '../auth/PasswordUpdateModal.jsx';
+import { LAB_CONFIG } from '../../config/labConfig.js';
 import {
   Home,
   UserPlus,
@@ -183,28 +184,28 @@ export default function Sidebar({ onOpenNewPatient }) {
     >
       {/* Scrollable Upper Navigation & Action Area */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0">
-        {/* New Life Care Diagnostic Centre Brand Header */}
+        {/* Brand Header */}
         <div className="px-3.5 py-3 flex items-center justify-between border-b border-slate-100 sticky top-0 bg-white z-10">
           <div className="flex items-center gap-2.5 overflow-hidden">
             {/* Authentic Brand Logo */}
             <img
-              src="/logo.jpg"
-              alt="New Life Care Diagnostic Centre"
+              src={LAB_CONFIG.logoUrl}
+              alt={LAB_CONFIG.labName}
               className="w-9 h-9 shrink-0 rounded-full object-contain bg-white border border-slate-100 shadow-2xs"
             />
             {!collapsed && (
               <div className="leading-tight truncate">
                 <span
                   className="font-extrabold text-xs tracking-tight text-slate-900 block truncate"
-                  title="New Life Care Diagnostic Centre"
+                  title={LAB_CONFIG.labName}
                 >
-                  New Life Care
+                  {LAB_CONFIG.labShortName}
                 </span>
                 <span
                   className="text-[10px] font-semibold text-blue-600 block truncate"
-                  title="Diagnostic Centre • Location: Midnapore"
+                  title={LAB_CONFIG.labTagline}
                 >
-                  Diagnostic Centre • Midnapore
+                  {LAB_CONFIG.labTagline}
                 </span>
               </div>
             )}

@@ -8,6 +8,7 @@ import {
   Cpu,
   Check,
 } from 'lucide-react';
+import { LAB_CONFIG } from '../../config/labConfig.js';
 
 const getTodayStr = () => {
   const d = new Date();
@@ -105,14 +106,14 @@ export default function AnalyticsBanner({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-3">
             <img
-              src="/logo.jpg"
-              alt="New Life Care Diagnostic Centre"
+              src={LAB_CONFIG.logoUrl}
+              alt={LAB_CONFIG.labName}
               className="w-9 h-9 rounded-full object-contain bg-white border border-slate-200/80 shadow-xs shrink-0"
             />
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-black text-slate-900 tracking-tight">
-                  New Life Care Diagnostic Centre
+                  {LAB_CONFIG.labName}
                 </h2>
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -120,7 +121,7 @@ export default function AnalyticsBanner({
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium">
-                Location: Midnapore • Diagnostic Laboratory Information System
+                {LAB_CONFIG.labLocation ? `Location: ${LAB_CONFIG.labLocation} • ` : ''}Diagnostic Laboratory Information System
               </p>
             </div>
           </div>

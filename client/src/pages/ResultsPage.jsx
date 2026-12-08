@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import api from '../services/api';
+import { LAB_CONFIG } from '../config/labConfig.js';
 import ResultsEntry from '../components/results/ResultsEntry.jsx';
 import {
   FlaskConical,
@@ -295,7 +296,7 @@ export default function ResultsPage() {
   return (
     <section className="space-y-2.5 w-full min-w-0">
       <Helmet>
-        <title>Laboratory Results Entry Workstation | New Life Care Diagnostic Centre</title>
+        <title>Laboratory Results Entry Workstation | {LAB_CONFIG.labName}</title>
         <meta
           name="description"
           content="Technician workstation for recording, calculating, and analyzing diagnostic hematology, biochemistry, and serology parameters."

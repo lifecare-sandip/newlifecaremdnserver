@@ -14,6 +14,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import ClinicalGuideModal from '../common/ClinicalGuideModal.jsx';
+import { LAB_CONFIG } from '../../config/labConfig.js';
 
 export default function DashboardHeader({
   onOpenNewPatient,
@@ -72,7 +73,7 @@ export default function DashboardHeader({
                 AWS Cloud Live
               </span>
               <span className="text-[11px] font-medium text-slate-300 bg-white/10 px-2 py-0.5 rounded-full">
-                Midnapore Main Center
+                {LAB_CONFIG.labLocation ? `${LAB_CONFIG.labLocation} Main Center` : 'Main Center'}
               </span>
               <span className="text-[11px] font-medium text-indigo-200 bg-indigo-500/20 px-2 py-0.5 rounded-full">
                 ISO 9001:2015 & NABL Ready

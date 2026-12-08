@@ -15,6 +15,7 @@ import {
   HeartPulse,
 } from 'lucide-react';
 import { CLINICAL_TEST_GUIDE, PHLEBOTOMY_TUBE_GUIDE, CRITICAL_PANIC_VALUES } from '../../data/clinicalKnowledge.js';
+import { LAB_CONFIG } from '../../config/labConfig.js';
 
 export default function ClinicalGuideModal({ isOpen, onClose, initialSearch = '' }) {
   const [activeTab, setActiveTab] = useState('tests'); // 'tests', 'tubes', 'panic'
@@ -370,7 +371,7 @@ export default function ClinicalGuideModal({ isOpen, onClose, initialSearch = ''
         <div className="p-3.5 bg-slate-100/90 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>NABL Reference Standard Edition 2026 • New Life Care Diagnostic</span>
+            <span>NABL Reference Standard Edition 2026 • {LAB_CONFIG.labShortName}</span>
           </div>
           <button
             onClick={onClose}

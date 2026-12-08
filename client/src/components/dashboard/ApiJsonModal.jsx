@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Copy, Check, FileCode, Server, Database, Sparkles, RefreshCw } from 'lucide-react';
+import { LAB_CONFIG } from '../../config/labConfig.js';
 
 export default function ApiJsonModal({ isOpen, onClose, currentData }) {
   const [copied, setCopied] = useState(false);
@@ -14,9 +15,9 @@ export default function ApiJsonModal({ isOpen, onClose, currentData }) {
       date: '2026-10-28',
       timestamp: '2026-10-28T15:58:00+05:30',
       clinic: {
-        name: 'New Life Care Diagnostic Center',
+        name: LAB_CONFIG.labName,
         system: 'LIS System',
-        branch: 'Central Lab Midnapore',
+        branch: LAB_CONFIG.labLocation ? `Central Lab ${LAB_CONFIG.labLocation}` : 'Central Lab',
       },
       kpiSummary: {
         totalPatients: 88,

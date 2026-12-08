@@ -1,3 +1,5 @@
+import { LAB_CONFIG } from '../config/labConfig.js';
+
 /**
  * Laboratory Test & Specimen Utilities
  * Provides standardized medical vacutainer tube identification,
@@ -2009,12 +2011,12 @@ export function getBranchDisplayName(patientOrBranch, branches = []) {
 
   if (raw === '1' || raw === '01' || rawNum === 1) {
     const b1 = Array.isArray(branches) ? branches.find((b) => String(b.branchId ?? b['Branch Id'] ?? b.id) === '1') : null;
-    return b1?.Name || b1?.name || 'New Life Care Diagnostic Branch 1';
+    return b1?.Name || b1?.name || `${LAB_CONFIG.labShortName} Branch 1`;
   }
 
   if (raw === '2' || raw === '02' || rawNum === 2) {
     const b2 = Array.isArray(branches) ? branches.find((b) => String(b.branchId ?? b['Branch Id'] ?? b.id) === '2') : null;
-    return b2?.Name || b2?.name || 'New Life Care Collection Center - Station Road';
+    return b2?.Name || b2?.name || `${LAB_CONFIG.labShortName} Collection Center - Station Road`;
   }
 
   return raw ? `Branch ${raw}` : 'Main Diagnostic Lab (Central)';

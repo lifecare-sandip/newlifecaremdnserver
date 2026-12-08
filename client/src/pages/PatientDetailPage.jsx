@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import api, { openReportPdf, openBillingPdf } from '../services/api';
+import { LAB_CONFIG } from '../config/labConfig.js';
 import { usePatientContext } from '../context/context.patient.jsx';
 import PatientProfileView from '../components/patient/PatientProfileView.jsx';
 import PatientJourneyTimeline from '../components/patient/PatientJourneyTimeline.jsx';
@@ -405,11 +406,12 @@ export default function PatientDetailPage() {
 
     return {
       clinic: {
-        name: 'NEW LIFE CARE DIAGNOSTIC CENTER',
-        address: 'KERANITOLA, STATION ROAD, PASCHIM MIDNAPOUR (WB) PIN - 721101',
-        mobile: '9733525031, 9647393949',
-        email: 'noreply@labexperts.in',
-        website: 'https://newlifecare.labexperts.in',
+        name: LAB_CONFIG.labName.toUpperCase(),
+        address: LAB_CONFIG.labAddress,
+        mobile: LAB_CONFIG.labPhone,
+        email: LAB_CONFIG.labEmail,
+        website: LAB_CONFIG.labWebsite,
+        logoUrl: LAB_CONFIG.logoUrl,
       },
       patient: p || {
         patientId: id,
@@ -683,7 +685,7 @@ export default function PatientDetailPage() {
   return (
     <section className="space-y-4 pb-8">
       <Helmet>
-        <title>{patient ? `${patient.name} (${patient?.slNo || patient?.barcode || 'Patient'})` : 'Patient Profile'} | New Life Care Diagnostic Centre</title>
+        <title>{patient ? `${patient.name} (${patient?.slNo || patient?.barcode || 'Patient'})` : 'Patient Profile'} | {LAB_CONFIG.labName}</title>
         <meta
           name="description"
           content={`Patient record and clinical investigations for ${patient?.name || ''}`}

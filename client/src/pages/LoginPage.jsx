@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/context.auth.jsx';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api.js';
+import { LAB_CONFIG } from '../config/labConfig.js';
 import {
   Lock,
   User,
@@ -191,10 +192,10 @@ export default function LoginPage() {
   return (
     <main className="min-h-screen w-full bg-slate-950 flex flex-col justify-between relative overflow-x-hidden selection:bg-blue-500 selection:text-white font-sans">
       <Helmet>
-        <title>Staff Portal Login | New Life Care Diagnostic Centre - Midnapore</title>
+        <title>Staff Portal Login | {LAB_CONFIG.labName}{LAB_CONFIG.labLocation ? ` - ${LAB_CONFIG.labLocation}` : ''}</title>
         <meta
           name="description"
-          content="Secure authorized staff and clinician authentication gateway for New Life Care Diagnostic Centre, Location: Midnapore."
+          content={`Secure authorized staff and clinician authentication gateway for ${LAB_CONFIG.labName}${LAB_CONFIG.labLocation ? `, Location: ${LAB_CONFIG.labLocation}` : ''}.`}
         />
       </Helmet>
 
@@ -202,7 +203,7 @@ export default function LoginPage() {
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none select-none transition-transform duration-1000 scale-[1.01]"
         style={{
-          backgroundImage: `url('/images/clinical-reception-bg.jpg')`,
+          backgroundImage: `url('${LAB_CONFIG.loginBgUrl || '/images/clinical-reception-bg.jpg'}')`,
         }}
       />
 
@@ -213,7 +214,7 @@ export default function LoginPage() {
       {/* Subtle Diagnostic Logo Watermark in background */}
       <div className="absolute -left-20 top-1/2 -translate-y-1/2 w-[650px] h-[650px] pointer-events-none opacity-[0.06] select-none">
         <img
-          src="/logo.jpg"
+          src={LAB_CONFIG.logoUrl}
           alt="Watermark"
           className="w-full h-full object-contain filter grayscale invert"
         />
@@ -257,17 +258,19 @@ export default function LoginPage() {
       <header className="w-full px-6 py-4 flex items-center justify-between z-10 relative border-b border-white/10 bg-slate-950/40 backdrop-blur-md">
         <div className="flex items-center gap-3">
           <img
-            src="/logo.jpg"
-            alt="New Life Care Diagnostic Centre"
+            src={LAB_CONFIG.logoUrl}
+            alt={LAB_CONFIG.labName}
             className="w-11 h-11 rounded-full object-contain bg-white shadow-lg shadow-blue-500/20 shrink-0"
           />
           <div>
-            <span className="text-sm font-extrabold text-white tracking-tight block">
-              NEW LIFE CARE DIAGNOSTIC CENTRE
+            <span className="text-sm font-extrabold text-white tracking-tight block uppercase">
+              {LAB_CONFIG.labName}
             </span>
-            <span className="text-[10px] font-medium text-slate-300 block tracking-wider uppercase">
-              Location: Midnapore (কেরানীতলা, মেদিনীপুর শহর)
-            </span>
+            {LAB_CONFIG.labLocation && (
+              <span className="text-[10px] font-medium text-slate-300 block tracking-wider uppercase">
+                Location: {LAB_CONFIG.labLocation}
+              </span>
+            )}
           </div>
         </div>
 
@@ -289,8 +292,8 @@ export default function LoginPage() {
             <div className="relative">
               <div className="absolute -inset-2 bg-gradient-to-r from-red-500/30 to-blue-500/30 rounded-full blur-md animate-pulse" />
               <img
-                src="/logo.jpg"
-                alt="New Life Care Diagnostic Centre"
+                src={LAB_CONFIG.logoUrl}
+                alt={LAB_CONFIG.labName}
                 className="w-24 h-24 rounded-full object-contain bg-white p-1 shadow-2xl relative border-2 border-white/80 shrink-0"
               />
             </div>
@@ -298,15 +301,17 @@ export default function LoginPage() {
               <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-[11px] font-bold uppercase tracking-wider">
                 <span>24 x 7 Diagnostic Services</span>
               </div>
-              <h1 className="text-3xl font-black text-white tracking-tight drop-shadow-md">
-                NEW LIFE CARE
+              <h1 className="text-3xl font-black text-white tracking-tight drop-shadow-md uppercase">
+                {LAB_CONFIG.labShortName}
               </h1>
               <h2 className="text-xl font-extrabold text-blue-400 tracking-wide uppercase">
-                DIAGNOSTIC CENTRE
+                {LAB_CONFIG.labSubtitle}
               </h2>
-              <p className="text-sm font-semibold text-slate-300">
-                নিউ লাইফ কেয়ার ডায়াগনস্টিক সেন্টার
-              </p>
+              {LAB_CONFIG.labNativeName && (
+                <p className="text-sm font-semibold text-slate-300">
+                  {LAB_CONFIG.labNativeName}
+                </p>
+              )}
             </div>
           </div>
 
@@ -319,7 +324,7 @@ export default function LoginPage() {
               </span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              State-of-the-art pathology, automated biochemistry analyzers, digital imaging, and computer-interfaced laboratory information systems serving Midnapore Town and clinical network.
+              State-of-the-art pathology, automated biochemistry analyzers, digital imaging, and computer-interfaced laboratory information systems{LAB_CONFIG.labLocation ? ` serving ${LAB_CONFIG.labLocation} and clinical network` : ''}.
             </p>
           </div>
 
@@ -368,14 +373,18 @@ export default function LoginPage() {
 
           {/* Direct Contact & Location info */}
           <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300 pt-2 border-t border-white/10">
-            <div className="flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-              <span className="font-medium">Location: Keranitola, Midnapore Town</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Headphones className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="font-medium">Desk: 9733525031 / 9647393949</span>
-            </div>
+            {LAB_CONFIG.labLocationFull && (
+              <div className="flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <span className="font-medium">Location: {LAB_CONFIG.labLocationFull}</span>
+              </div>
+            )}
+            {LAB_CONFIG.labPhone && (
+              <div className="flex items-center gap-1.5">
+                <Headphones className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="font-medium">Desk: {LAB_CONFIG.labPhone}</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -388,17 +397,17 @@ export default function LoginPage() {
               <div className="inline-flex items-center justify-center relative mb-3">
                 <div className="absolute -inset-2 rounded-full bg-blue-500/20 blur-md animate-pulse" />
                 <img
-                  src="/logo.jpg"
-                  alt="New Life Care Diagnostic Centre"
+                  src={LAB_CONFIG.logoUrl}
+                  alt={LAB_CONFIG.labName}
                   className="w-16 h-16 rounded-full object-contain bg-white p-0.5 shadow-xl shadow-blue-600/30 relative"
                 />
               </div>
 
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight uppercase">
-                NEW LIFE CARE DIAGNOSTIC CENTRE
+                {LAB_CONFIG.labName}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">
-                Location: Midnapore &bull; Staff Portal Login
+                {LAB_CONFIG.labLocation ? `Location: ${LAB_CONFIG.labLocation} • ` : ''}Staff Portal Login
               </p>
             </div>
 
@@ -827,7 +836,7 @@ export default function LoginPage() {
         <div className="flex items-center gap-2">
           <Building2 className="w-3.5 h-3.5 text-blue-400" />
           <span className="text-[11px] font-semibold text-slate-300">
-            New Life Care Diagnostic Centre • Location: Midnapore, Keranitola
+            {LAB_CONFIG.labName}{LAB_CONFIG.labLocationFull ? ` • Location: ${LAB_CONFIG.labLocationFull}` : ''}
           </span>
         </div>
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import api from '../services/api';
+import { LAB_CONFIG } from '../config/labConfig.js';
 import DoctorApprovalModal from '../components/results/DoctorApprovalModal.jsx';
 import {
   CheckCircle,
@@ -119,7 +120,7 @@ export default function ApprovalsPage() {
   return (
     <div className="space-y-4">
       <Helmet>
-        <title>Doctor Verifications & Pathologist Sign-Off | New Life Care Diagnostic Centre</title>
+        <title>Doctor Verifications & Pathologist Sign-Off | {LAB_CONFIG.labName}</title>
         <meta
           name="description"
           content="Authorized pathologist review, clinical correlation, and digital verification sign-off workstation."

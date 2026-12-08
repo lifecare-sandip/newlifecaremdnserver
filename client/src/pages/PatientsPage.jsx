@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api, { openBillingPdf, openReportPdf } from '../services/api';
+import { LAB_CONFIG } from '../config/labConfig.js';
 import { usePatientContext } from '../context/context.patient.jsx';
 import {
   Search,
@@ -439,10 +440,10 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
   return (
     <section className="space-y-3 pb-8">
       <Helmet>
-        <title>Patient Directory | New Life Care Diagnostic Centre</title>
+        <title>Patient Directory | {LAB_CONFIG.labName}</title>
         <meta
           name="description"
-          content="Diagnostic worklist and patient records management in New Life Care Diagnostic Centre."
+          content={`Diagnostic worklist and patient records management in ${LAB_CONFIG.labName}.`}
         />
       </Helmet>
 

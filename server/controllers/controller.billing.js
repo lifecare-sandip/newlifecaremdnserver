@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { config } from '../config/config.env.js';
 import { upstreamService, UPSTREAM_ERROR_MAP } from '../services/service.upstream.js';
 import { invalidateReportCache, getCachedReport, resolveDepartmentId, resolveUnitId } from './controller.report.js';
 import { invalidatePatientListCache, fetchUpstreamPatientList, resolvePatientIdBySlNo } from './controller.patient.js';
@@ -775,11 +776,12 @@ export const getInvoice = async (req, res, next) => {
 
     const invoiceData = {
       clinic: {
-        name: 'NEW LIFE CARE DIAGNOSTIC CENTER',
-        address: 'KERANITOLA, STATION ROAD, PASCHIM MIDNAPORE (WB) PIN - 721101',
-        mobile: '9733525031, 9647393949',
-        email: 'noreply@labexperts.in',
-        website: 'https://newlifecare.labexperts.in',
+        name: config.lab.name.toUpperCase(),
+        address: config.lab.address,
+        mobile: config.lab.phone,
+        email: config.lab.email,
+        website: config.lab.brandingWebsite,
+        logoUrl: config.lab.logoUrl,
         nablCertified: true,
         isoCertified: true,
       },

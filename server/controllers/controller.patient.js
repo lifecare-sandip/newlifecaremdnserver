@@ -1213,7 +1213,7 @@ export const addMultipleTests = async (req, res, next) => {
 
     // Construct authentic upstream AWS billing URL
     const sidToUse = req.user?.upstreamSid || '';
-    const labBaseUrl = upstreamService.baseUrl || config?.lab?.url || 'https://lis.newlifecaremidnapore.com/lifecare';
+    const labBaseUrl = upstreamService.baseUrl || config?.lab?.url;
     let upstreamBillUrl = '';
     if (upstreamData?.redirectURL) {
       if (upstreamData.redirectURL.startsWith('http://') || upstreamData.redirectURL.startsWith('https://')) {

@@ -1,0 +1,18 @@
+{
+  "labName": "New Life Care Diagnostic Centre",
+  "labShortName": "New Life Care",
+  "labSubtitle": "Diagnostic Centre",
+  "labNativeName": "নিউ লাইফ কেয়ার ডায়াগনস্টিক সেন্টার",
+  "labTagline": "Diagnostic Centre • Midnapore",
+  "labLocation": "Midnapore",
+  "labLocationFull": "Keranitola, Midnapore Town",
+  "labAddress": "KERANITOLA, STATION ROAD, PASCHIM MIDNAPORE (WB) PIN - 721101",
+  "labPhone": "9733525031, 9647393949",
+  "labEmail": "noreply@labexperts.in",
+  "labWebsite": "https://newlifecare.labexperts.in",
+  "logoUrl": "/logo.jpg",
+  "loginBgUrl": "/images/clinical-reception-bg.jpg",
+  "apiBaseUrl": "https://newlifecaremdnserver.onrender.com",
+  "localPort": 5001,
+  "betterStackUrl": "https://incidents.betterstack.com"
+}

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate } from 'react-router-dom';
 import api, { openBillingPdf, openReportPdf } from '../services/api';
+import { LAB_CONFIG } from '../config/labConfig.js';
 import {
   Receipt,
   Printer,
@@ -84,7 +85,7 @@ export default function BillingPage() {
       {
         branchId: '0',
         name: 'Main Lab (Central)',
-        location: 'Keranitola, Midnapore',
+        location: LAB_CONFIG.labLocationFull || LAB_CONFIG.labLocation || 'Main Center',
         shortName: 'Central Lab',
         badgeColor: 'bg-slate-100 text-slate-800 border-slate-300',
         activePill: 'bg-slate-800 text-white',
@@ -131,7 +132,7 @@ export default function BillingPage() {
         map.set(bKey, {
           branchId: bKey,
           name: bKey === '0' ? 'Main Lab (Central)' : `Branch ${bKey}`,
-          location: bKey === '0' ? 'Keranitola, Midnapore' : '',
+          location: bKey === '0' ? (LAB_CONFIG.labLocationFull || LAB_CONFIG.labLocation || 'Main Center') : '',
           shortName: bKey === '0' ? 'Central Lab' : `B${bKey}`,
           badgeColor: 'bg-purple-50 text-purple-800 border-purple-300',
           activePill: 'bg-purple-600 text-white',
@@ -427,7 +428,7 @@ export default function BillingPage() {
   return (
     <section className="space-y-5">
       <Helmet>
-        <title>Billing Management & Accounts Ledger | New Life Care Diagnostic Centre</title>
+        <title>Billing Management & Accounts Ledger | {LAB_CONFIG.labName}</title>
         <meta
           name="description"
           content="Manage diagnostic invoices, collect patient deposits, analyze discounts, round off, and UPI/Cash reconciliation."
