@@ -1,11 +1,6 @@
 import NodeCache from 'node-cache';
 import { config } from '../config/config.env.js';
 import { upstreamService } from './service.upstream.js';
-import {
-  ALL_CLINICAL_DEFAULTS,
-  DEFAULT_SAMPLES,
-  DEFAULT_TEMPLATES,
-} from './service.defaults.js';
 
 const sigUrl = (file) => `${config.lab.url}/${file}`;
 
@@ -66,8 +61,6 @@ export const DEFAULT_SIGNATURES = [
     'Sign Image Source': sigUrl('Signature.png'),
   },
 ];
-
-export { DEFAULT_SAMPLES, DEFAULT_TEMPLATES, ALL_CLINICAL_DEFAULTS };
 
 // Cache keys matching user specification
 export const CACHE_KEYS = {
@@ -348,13 +341,28 @@ class MasterCacheService {
     let nextId = null;
     let signList = null;
     let accessLevels = null;
+    let fetchSucceeded = false;
+
+    if (!activeSid) {
+      console.warn(`[Cache] Skipping upstream fetch for ${cacheKey}: no active upstream session ID.`);
+      return {
+        data: [],
+        fromCache: false,
+        cachedAt: null,
+        expiresAt: null,
+        itemCount: 0,
+        nextId: null,
+        signList: DEFAULT_SIGNATURES,
+      };
+    }
 
     try {
       console.log(`[Cache] Fetching fresh data from upstream for ${cacheKey} (${mapping.api})...`);
       const rawData = await upstreamService.get(mapping.api, {}, activeSid);
       if (rawData?.STATUS === 'SUCCESS' || rawData?.StatusCode === '0000') {
+        fetchSucceeded = true;
         const extracted = mapping.extract(rawData);
-        if (Array.isArray(extracted) && extracted.length > 0) {
+        if (Array.isArray(extracted)) {
           items = extracted;
         }
         if (cacheKey === CACHE_KEYS.USER_LIST) {
@@ -421,22 +429,31 @@ class MasterCacheService {
       });
     }
 
-    // 1. If upstream failed or returned 0, preserve existing memory cache if valid
-    if (!items || items.length === 0) {
-      const currentlyCached = this.cache.get(cacheKey);
-      if (Array.isArray(currentlyCached) && currentlyCached.length > 0) {
-        items = currentlyCached;
-        console.log(`[Cache] Preserved existing memory cache for ${cacheKey} (${items.length} items).`);
+    // Do not fall back to previous-lab hardcoded defaults; if upstream failed, avoid caching empty failure
+    if (!fetchSucceeded) {
+      const existing = this.cache.get(cacheKey);
+      if (Array.isArray(existing) && existing.length > 0) {
+        const meta = this.metadata.get(cacheKey) || {};
+        return {
+          data: existing,
+          fromCache: true,
+          cachedAt: meta.cachedAt || null,
+          expiresAt: meta.expiresAt || null,
+          itemCount: existing.length,
+          nextId: meta.nextId || computeNextIdForList(cacheKey, existing),
+          signList: meta.signList || DEFAULT_SIGNATURES,
+          ...(meta.accessLevels ? { accessLevels: meta.accessLevels } : {}),
+        };
       }
-    }
-
-    // 2. Clinical defaults fallback if upstream is empty
-    if (!items || items.length === 0) {
-      const fallbackList = ALL_CLINICAL_DEFAULTS[cacheKey];
-      if (Array.isArray(fallbackList) && fallbackList.length > 0) {
-        items = [...fallbackList];
-        console.log(`[Cache] Applied clinical default fallback for ${cacheKey} (${items.length} items).`);
-      }
+      return {
+        data: [],
+        fromCache: false,
+        cachedAt: null,
+        expiresAt: null,
+        itemCount: 0,
+        nextId: null,
+        signList: DEFAULT_SIGNATURES,
+      };
     }
 
     if (nextId === null || nextId === undefined) {
@@ -493,42 +510,33 @@ class MasterCacheService {
   }
 
   /**
-   * Pre-warm all master lists on server startup
+   * Flush all cached master lists and metadata
+   */
+  clearAll() {
+    this.cache.flushAll();
+    this.metadata.clear();
+    console.log('[Cache] Cleared all master catalog cache entries.');
+  }
+
+  /**
+   * Pre-warm all master lists strictly from live upstream when an active session ID is available
    */
   async warmAllCaches(sid = null) {
-    console.log('[Cache] Pre-warming master lists (24h TTL)...');
+    if (!sid) {
+      console.log('[Cache] Master cache starts empty until an authenticated lab session warms live catalog.');
+      return;
+    }
 
-    // 1. Initialize empty lists with clinical defaults immediately for instantaneous readiness
+    console.log('[Cache] Refreshing master lists strictly from upstream (24h TTL)...');
     const keys = Object.values(CACHE_KEYS);
     for (const key of keys) {
-      if (!this.cache.has(key)) {
-        const fallbackList = ALL_CLINICAL_DEFAULTS[key] || [];
-        if (Array.isArray(fallbackList) && fallbackList.length > 0) {
-          const resolvedNextId = computeNextIdForList(key, fallbackList);
-          this.cache.set(key, fallbackList, config.cacheTtlSeconds);
-          this.metadata.set(key, {
-            cachedAt: new Date().toISOString(),
-            expiresAt: new Date(Date.now() + config.cacheTtlSeconds * 1000).toISOString(),
-            api: API_MAPPING[key]?.api || '',
-            itemCount: fallbackList.length,
-            nextId: resolvedNextId,
-            signList: DEFAULT_SIGNATURES,
-          });
-        }
+      try {
+        await this.getList(key, true, sid);
+      } catch (err) {
+        console.warn(`[Cache] Pre-warm failed for ${key}:`, err.message);
       }
     }
-
-    // 2. If an active session is available, refresh lists from upstream
-    if (sid) {
-      for (const key of keys) {
-        try {
-          await this.getList(key, true, sid);
-        } catch (err) {
-          console.warn(`[Cache] Pre-warm failed for ${key}:`, err.message);
-        }
-      }
-    }
-    console.log('[Cache] Master lists ready.');
+    console.log('[Cache] Master lists ready from upstream.');
   }
 
   /**

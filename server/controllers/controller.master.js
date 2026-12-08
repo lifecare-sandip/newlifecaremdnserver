@@ -151,11 +151,12 @@ export const forceRefresh = async (req, res, next) => {
       });
     }
 
+    cacheService.clearAll();
     await cacheService.warmAllCaches(req.user?.upstreamSid);
     return res.json({
       STATUS: 'SUCCESS',
       StatusCode: '0000',
-      Message: 'All master caches refreshed successfully',
+      Message: 'All master caches cleared and refreshed from upstream',
       stats: cacheService.getCacheStats(),
     });
   } catch (err) {
