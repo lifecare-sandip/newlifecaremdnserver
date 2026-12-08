@@ -734,18 +734,22 @@ export default function MasterDataManager() {
           {activeTab === 'templates' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[10%]" />
-                <col className="w-[30%]" />
-                <col className="w-[10%]" />
-                <col className="w-[16%]" />
                 <col className="w-[9%]" />
+                <col className="w-[21%]" />
+                <col className="w-[10%]" />
                 <col className="w-[7%]" />
-                <col className="w-[18%]" />
+                <col className="w-[8%]" />
+                <col className="w-[14%]" />
+                <col className="w-[8%]" />
+                <col className="w-[7%]" />
+                <col className="w-[16%]" />
               </colgroup>
               <thead className="bg-slate-100/90 text-slate-700 font-bold border-b border-slate-200 text-[11px] uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-3 truncate">Report ID</th>
                   <th className="py-3 px-3 truncate">Template Report Name</th>
+                  <th className="py-3 px-3 truncate">Short Name</th>
+                  <th className="py-3 px-3 truncate">Vowel</th>
                   <th className="py-3 px-3 truncate">Rate (₹)</th>
                   <th className="py-3 px-3 truncate">Signatures Assigned</th>
                   <th className="py-3 px-3 truncate">Sync Date</th>
@@ -756,7 +760,7 @@ export default function MasterDataManager() {
               <tbody className="divide-y divide-slate-100 bg-white">
                 {templates.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={9} className="py-8 text-center text-slate-400">
                       No master template reports loaded.
                     </td>
                   </tr>
@@ -767,7 +771,9 @@ export default function MasterDataManager() {
                       const q = searchTerm.toLowerCase().trim();
                       const name = String(tmpl.TEMPLATE_NAME || tmpl.name || '').toLowerCase();
                       const id = String(tmpl.templatesId || tmpl.id || tmpl.reportId || '').toLowerCase();
-                      return name.includes(q) || id.includes(q);
+                      const shortName = String(tmpl.shortName || tmpl['Short Name'] || '').toLowerCase();
+                      const vowel = String(tmpl.Vowel || tmpl.vowel || '').toLowerCase();
+                      return name.includes(q) || id.includes(q) || shortName.includes(q) || vowel.includes(q);
                     })
                     .map((tmpl, idx) => (
                       <tr key={tmpl.templatesId || tmpl.reportId || idx} className="hover:bg-blue-100/70 transition-colors">
@@ -786,6 +792,20 @@ export default function MasterDataManager() {
                           <div className="text-[10px] text-slate-400 font-medium mt-0.5 truncate">
                             Full-page clinical template report
                           </div>
+                        </td>
+
+                        {/* 3. Short Name */}
+                        <td className="py-3 px-3">
+                          <span className="text-slate-600 font-semibold text-[11px] font-mono truncate block" title={tmpl.shortName || tmpl['Short Name'] || '-'}>
+                            {tmpl.shortName || tmpl['Short Name'] || '-'}
+                          </span>
+                        </td>
+
+                        {/* 4. Vowel */}
+                        <td className="py-3 px-3">
+                          <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border truncate inline-block ${getVowelBadgeClass(tmpl.Vowel || tmpl.vowel)}`} title={tmpl.Vowel || tmpl.vowel || 'CITRT'}>
+                            {tmpl.Vowel || tmpl.vowel || 'CITRT'}
+                          </span>
                         </td>
 
                         {/* 3. Rates: Standard Rate + Special Rate 1 & 2 */}

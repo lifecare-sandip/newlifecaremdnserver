@@ -141,7 +141,18 @@ export const API_MAPPING = {
   },
   [CACHE_KEYS.TEMPLATE_LIST]: {
     api: 'GETTEMPLATELIST',
-    extract: (data) => data?.payLoadJSON?.templateList || data?.payLoadJSON?.templates || [],
+    extract: (data) =>
+      (data?.payLoadJSON?.templateList || data?.payLoadJSON?.templates || []).map((t) => {
+        const sn = String(t?.shortName ?? t?.['Short Name'] ?? t?.shortname ?? '').trim().slice(0, 10);
+        const v = String(t?.Vowel ?? t?.vowel ?? 'CITRT').trim().toUpperCase() || 'CITRT';
+        return {
+          ...t,
+          shortName: sn,
+          'Short Name': sn,
+          Vowel: v,
+          vowel: v,
+        };
+      }),
   },
   [CACHE_KEYS.INTERPRETATION_LIST]: {
     api: 'GETINTERPRETATIONLIST',
@@ -400,6 +411,10 @@ class MasterCacheService {
           Rate2: t.price2 !== undefined ? t.price2 : (prev.price2 || prev.Rate2 || prev.rate2 || ''),
           rate2: t.price2 !== undefined ? t.price2 : (prev.price2 || prev.Rate2 || prev.rate2 || ''),
           sign: t.sign || prev.sign || '',
+          shortName: String(t.shortName ?? t['Short Name'] ?? t.shortname ?? prev.shortName ?? prev['Short Name'] ?? '').trim().slice(0, 10),
+          'Short Name': String(t.shortName ?? t['Short Name'] ?? t.shortname ?? prev.shortName ?? prev['Short Name'] ?? '').trim().slice(0, 10),
+          Vowel: String(t.Vowel ?? t.vowel ?? prev.Vowel ?? prev.vowel ?? 'CITRT').trim().toUpperCase() || 'CITRT',
+          vowel: String(t.Vowel ?? t.vowel ?? prev.Vowel ?? prev.vowel ?? 'CITRT').trim().toUpperCase() || 'CITRT',
         };
       });
     }

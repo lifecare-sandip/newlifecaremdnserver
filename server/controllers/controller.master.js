@@ -598,6 +598,9 @@ export const updateTemplate = async (req, res, next) => {
       tmplId = `T${num}`;
     }
 
+    const shortNameVal = String(req.body.shortName ?? req.body.shortname ?? req.body['Short Name'] ?? '').trim().slice(0, 10);
+    const vowelVal = String(req.body.vowel ?? req.body.Vowel ?? req.body.TEMPLATE_VOWEL ?? 'CITRT').trim().toUpperCase() || 'CITRT';
+
     const params = {
       reportId: repId,
       patientId: 'P14',
@@ -609,10 +612,14 @@ export const updateTemplate = async (req, res, next) => {
       price4: req.body.price4 ?? '',
       price5: req.body.price5 ?? '',
       TEMPLATE_NAME: req.body.TEMPLATE_NAME ?? req.body.name ?? req.body.templateName ?? '',
+      shortName: shortNameVal,
+      vowel: vowelVal,
       deptId: req.body.deptId ?? req.body.department ?? '',
       sign: req.body.sign !== undefined ? String(req.body.sign) : '',
       ...req.body,
       reportId: repId,
+      shortName: shortNameVal,
+      vowel: vowelVal,
     };
     let upstreamRes = null;
     try {
@@ -625,7 +632,8 @@ export const updateTemplate = async (req, res, next) => {
     // are stored as patient P14 or in internal configuration.
     // Update local cache and MongoDB CacheModel for TEMPLATE_LIST so the edit is persisted.
     try {
-      const list = await cacheService.getList(CACHE_KEYS.TEMPLATE_LIST);
+      const listRes = await cacheService.getList(CACHE_KEYS.TEMPLATE_LIST);
+      const list = Array.isArray(listRes) ? listRes : listRes?.data;
       if (Array.isArray(list)) {
         const idx = list.findIndex(
           (t) =>
@@ -642,6 +650,10 @@ export const updateTemplate = async (req, res, next) => {
             templatesId: tmplId || list[idx].templatesId,
             TEMPLATE_NAME: params.TEMPLATE_NAME || list[idx].TEMPLATE_NAME,
             name: params.TEMPLATE_NAME || list[idx].name,
+            shortName: shortNameVal,
+            'Short Name': shortNameVal,
+            Vowel: vowelVal,
+            vowel: vowelVal,
             deptId: params.deptId || list[idx].deptId,
             price: params.price || list[idx].price || '0',
             rate: params.price || list[idx].rate || '0',

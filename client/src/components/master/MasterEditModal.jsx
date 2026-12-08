@@ -585,6 +585,8 @@ export default function MasterEditModal({
         reportId: repId,
         templatesId: tmplId,
         TEMPLATE_NAME: item?.TEMPLATE_NAME || item?.['Template Name'] || item?.name || '',
+        shortName: String(item?.shortName ?? item?.['Short Name'] ?? item?.shortname ?? '').slice(0, 10),
+        vowel: item?.Vowel || item?.vowel || DEFAULT_VOWEL,
         deptId: item?.deptId || item?.department || departments[0]?.['Dept Id'] || '1',
         price: item?.price !== undefined ? item.price : (item?.Rate !== undefined ? item.Rate : (item?.rate || '0')),
         price1: item?.price1 !== undefined ? item.price1 : (item?.Rate1 !== undefined ? item.Rate1 : (item?.rate1 || '')),
@@ -2276,7 +2278,43 @@ export default function MasterEditModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase">
+                    Short Name
+                  </label>
+                  <span className="text-[10px] font-mono text-slate-400">
+                    {(formData.shortName || '').length}/10
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  maxLength={10}
+                  value={formData.shortName || ''}
+                  onChange={(e) => handleChange('shortName', e.target.value.slice(0, 10))}
+                  placeholder="e.g. URINE"
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-mono uppercase focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                  Vowel (Default: CITRT) *
+                </label>
+                <select
+                  value={formData.vowel || DEFAULT_VOWEL}
+                  onChange={(e) => handleChange('vowel', e.target.value)}
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-bold text-indigo-700"
+                >
+                  {VOWEL_OPTIONS.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
                   Department
