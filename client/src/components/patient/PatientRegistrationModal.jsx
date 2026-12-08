@@ -177,7 +177,9 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     const t = String(rawTitle || '').trim().toLowerCase();
     if (t === 'mr') return 'Mr';
     if (t === 'mrs' || t === 'miss' || t === 'ms') return 'Mrs';
-    if (t === 'baby' || t === 'master' || t === 'b/o' || t === 'b/o (baby of)') return 'Baby';
+    if (t === 'master') return 'Master';
+    if (t === 'b/o' || t === 'baby of' || t === 'baby of ()' || t === 'b/o (baby of)') return 'B/O';
+    if (t === 'baby') return 'Baby';
     if (t === 'dr') return 'Dr';
     if (t === 'other') return 'Other';
     if (String(gender || '').toLowerCase() === 'female') return 'Mrs';
@@ -290,7 +292,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     setFormData((prev) => {
       let newGender = prev.gender;
       const lower = newTitle.toLowerCase();
-      if (lower === 'mr') {
+      if (lower === 'mr' || lower === 'master') {
         newGender = 'Male';
       } else if (lower === 'mrs') {
         newGender = 'Female';
@@ -897,7 +899,9 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               >
                 <option value="Mr">Mr</option>
                 <option value="Mrs">Mrs</option>
+                <option value="Master">Master</option>
                 <option value="Baby">Baby</option>
+                <option value="B/O">Baby of ()</option>
                 <option value="Dr">Dr</option>
                 <option value="Other">Other</option>
               </select>
