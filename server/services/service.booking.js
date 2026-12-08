@@ -240,7 +240,7 @@ export const fetchExternalBooking = async (bookingId) => {
   try {
     const res = await axios.get(targetUrl, {
       headers,
-      timeout: config.booking?.timeoutMs || 10000,
+      timeout: Math.max(config.booking?.timeoutMs || 0, 35000),
       validateStatus: () => true,
     });
 
@@ -332,7 +332,7 @@ export const fetchExternalBookingsList = async ({ limit, search } = {}) => {
   try {
     const res = await axios.get(targetUrl, {
       headers,
-      timeout: config.booking?.timeoutMs || 10000,
+      timeout: Math.max(config.booking?.timeoutMs || 0, 35000),
       validateStatus: () => true,
     });
 

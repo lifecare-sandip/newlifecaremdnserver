@@ -61,9 +61,12 @@ export default function TestSelectionView({
   const [dropdownCategoryFilter, setDropdownCategoryFilter] = useState('ALL'); // ALL, PKG, PROF, TEST, TEMPLATE
   const [expandedSuggestions, setExpandedSuggestions] = useState({});
   const [expandedLots, setExpandedLots] = useState({});
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
 
   const dropdownContainerRef = useRef(null);
   const searchInputRef = useRef(null);
+  const suggestionRowRefs = useRef([]);
+  const suppressNextFocusOpenRef = useRef(false);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -620,8 +623,33 @@ export default function TestSelectionView({
       });
     }
 
-    return items.slice(0, 30);
+    return items.slice(0, 100);
   }, [searchTerm, allCatalogItems, dropdownCategoryFilter]);
+
+  // Auto-focus test search input when arriving on Test Selection page or switching patient
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchInputRef.current) {
+        suppressNextFocusOpenRef.current = true;
+        searchInputRef.current.focus();
+      }
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [currentPid]);
+
+  const activeHighlightedIndex =
+    matchedSuggestions.length === 0
+      ? -1
+      : Math.min(Math.max(highlightedIndex, 0), matchedSuggestions.length - 1);
+
+  // Scroll highlighted suggestion row into view during arrow key navigation
+  useEffect(() => {
+    if (!showSuggestions || activeHighlightedIndex < 0) return;
+    const el = suggestionRowRefs.current[activeHighlightedIndex];
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeHighlightedIndex, showSuggestions]);
 
   const handleAddTest = (itemToAdd = null, allowRepeatOverride = false) => {
     let item = itemToAdd;
@@ -682,9 +710,16 @@ export default function TestSelectionView({
     setSelectedTests((prev) => [...prev, newLot]);
     setSearchTerm('');
     setShowSuggestions(false);
+    setHighlightedIndex(0);
     setDuplicateWarning(null);
     setSaveSuccess('');
     setSaveError('');
+    setTimeout(() => {
+      if (searchInputRef.current) {
+        suppressNextFocusOpenRef.current = true;
+        searchInputRef.current.focus();
+      }
+    }, 0);
   };
 
   const handleRemoveTest = (id) => {
@@ -962,9 +997,9 @@ export default function TestSelectionView({
       </div>
 
       {/* 2. Main Test Selection Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-visible">
         {/* Header */}
-        <div className="bg-slate-50/80 border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+        <div className="bg-slate-50/80 border-b border-slate-200 rounded-t-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
           <div className="flex items-center gap-2 text-slate-900">
             <Plus className="w-4 h-4 text-blue-600" />
             <span className="text-sm">Diagnostic Test Catalog & Investigation Slip</span>
@@ -1018,34 +1053,86 @@ export default function TestSelectionView({
           {/* Test Search & Autocomplete Container */}
           <div className="flex flex-wrap items-center gap-2 relative" ref={dropdownContainerRef}>
             <div className="flex-1 min-w-[280px] relative">
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="relative group">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center pointer-events-none group-focus-within:bg-indigo-600 group-focus-within:border-indigo-600 transition-colors">
+                  <Search className="w-3.5 h-3.5 text-indigo-600 group-focus-within:text-white transition-colors" />
+                </div>
                 <input
                   ref={searchInputRef}
                   type="text"
-                  placeholder="Click to browse catalog or type to filter (e.g. CBC, Lipid, Typhus)..."
+                  placeholder="Type test, profile, package, or code (e.g. CBC, Urine, Lipid)..."
                   value={searchTerm}
                   onChange={(e) => {
                     setSearchTerm(e.target.value);
+                    setHighlightedIndex(0);
                     setShowSuggestions(true);
                   }}
-                  onFocus={() => setShowSuggestions(true)}
+                  onFocus={() => {
+                    if (suppressNextFocusOpenRef.current) {
+                      suppressNextFocusOpenRef.current = false;
+                      return;
+                    }
+                    setShowSuggestions(true);
+                  }}
                   onClick={() => setShowSuggestions(true)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddTest()}
-                  className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:outline-none focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 font-medium"
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      if (!showSuggestions) {
+                        setShowSuggestions(true);
+                        setHighlightedIndex(0);
+                      } else if (matchedSuggestions.length > 0) {
+                        setHighlightedIndex((prev) => (prev + 1) % matchedSuggestions.length);
+                      }
+                      return;
+                    }
+                    if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      if (!showSuggestions) {
+                        setShowSuggestions(true);
+                        setHighlightedIndex(Math.max(0, matchedSuggestions.length - 1));
+                      } else if (matchedSuggestions.length > 0) {
+                        setHighlightedIndex((prev) =>
+                          prev <= 0 ? matchedSuggestions.length - 1 : prev - 1
+                        );
+                      }
+                      return;
+                    }
+                    if (e.key === 'Escape') {
+                      setShowSuggestions(false);
+                      return;
+                    }
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (showSuggestions && activeHighlightedIndex >= 0 && matchedSuggestions[activeHighlightedIndex]) {
+                        handleAddTest(matchedSuggestions[activeHighlightedIndex]);
+                      } else {
+                        handleAddTest();
+                      }
+                    }
+                  }}
+                  className="w-full pl-12 pr-28 py-2.5 bg-white border-2 border-indigo-200/90 hover:border-indigo-300 rounded-2xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-500/15 shadow-sm transition-all"
                 />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchTerm('');
-                      searchInputRef.current?.focus();
-                    }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-bold text-slate-400 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-md pointer-events-none select-none">
+                    ↑↓ Enter
+                  </span>
+                  {searchTerm && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchTerm('');
+                        setHighlightedIndex(0);
+                        setShowSuggestions(true);
+                        searchInputRef.current?.focus();
+                      }}
+                      title="Clear search"
+                      className="p-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Autocomplete Dropdown: Shows items immediately on click/focus, filters as user types */}
@@ -1059,7 +1146,10 @@ export default function TestSelectionView({
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => setDropdownCategoryFilter('ALL')}
+                        onClick={() => {
+                          setDropdownCategoryFilter('ALL');
+                          setHighlightedIndex(0);
+                        }}
                         className={`px-2 py-0.5 rounded-lg transition-all cursor-pointer ${
                           dropdownCategoryFilter === 'ALL'
                             ? 'bg-slate-900 text-white shadow-2xs'
@@ -1071,7 +1161,10 @@ export default function TestSelectionView({
 
                       <button
                         type="button"
-                        onClick={() => setDropdownCategoryFilter('PKG')}
+                        onClick={() => {
+                          setDropdownCategoryFilter('PKG');
+                          setHighlightedIndex(0);
+                        }}
                         className={`px-2 py-0.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
                           dropdownCategoryFilter === 'PKG'
                             ? 'bg-amber-600 text-white shadow-2xs'
@@ -1084,7 +1177,10 @@ export default function TestSelectionView({
 
                       <button
                         type="button"
-                        onClick={() => setDropdownCategoryFilter('PROF')}
+                        onClick={() => {
+                          setDropdownCategoryFilter('PROF');
+                          setHighlightedIndex(0);
+                        }}
                         className={`px-2 py-0.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
                           dropdownCategoryFilter === 'PROF'
                             ? 'bg-purple-600 text-white shadow-2xs'
@@ -1097,7 +1193,10 @@ export default function TestSelectionView({
 
                       <button
                         type="button"
-                        onClick={() => setDropdownCategoryFilter('TEST')}
+                        onClick={() => {
+                          setDropdownCategoryFilter('TEST');
+                          setHighlightedIndex(0);
+                        }}
                         className={`px-2 py-0.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
                           dropdownCategoryFilter === 'TEST'
                             ? 'bg-sky-600 text-white shadow-2xs'
@@ -1110,7 +1209,10 @@ export default function TestSelectionView({
 
                       <button
                         type="button"
-                        onClick={() => setDropdownCategoryFilter('TEMPLATE')}
+                        onClick={() => {
+                          setDropdownCategoryFilter('TEMPLATE');
+                          setHighlightedIndex(0);
+                        }}
                         className={`px-2 py-0.5 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
                           dropdownCategoryFilter === 'TEMPLATE'
                             ? 'bg-rose-600 text-white shadow-2xs'
@@ -1123,7 +1225,7 @@ export default function TestSelectionView({
                     </div>
 
                     <span className="text-[10px] text-slate-400 font-normal hidden sm:inline">
-                      Click row to add • Click icon to preview tests
+                      ↑↓ Navigate • Enter/Click to add • Icon to preview
                     </span>
                   </div>
 
@@ -1133,13 +1235,14 @@ export default function TestSelectionView({
                     className="overflow-y-auto divide-y divide-slate-100 flex-1"
                   >
                     {matchedSuggestions.length > 0 ? (
-                      matchedSuggestions.map((t) => {
+                      matchedSuggestions.map((t, idx) => {
                         const testName = t.name;
                         const testCode = t.id || '';
                         const rate = t.rate || 0;
                         const category = t.category || 'Test';
                         const hasSubTests = t.subTests && t.subTests.length > 0;
                         const isExpanded = Boolean(expandedSuggestions[t.id]);
+                        const isHighlighted = idx === activeHighlightedIndex;
 
                         let badgeColor = 'bg-sky-50 text-sky-800 border-sky-300';
                         let icon = <FlaskConical className="w-3.5 h-3.5 text-sky-600" />;
@@ -1161,8 +1264,14 @@ export default function TestSelectionView({
                         return (
                           <div
                             key={`${t.type}_${testCode}`}
+                            ref={(el) => {
+                              suggestionRowRefs.current[idx] = el;
+                            }}
+                            onMouseEnter={() => setHighlightedIndex(idx)}
                             className={`transition-colors ${
-                              isAlreadyBooked
+                              isHighlighted
+                                ? 'bg-indigo-100/90 ring-1 ring-inset ring-indigo-300'
+                                : isAlreadyBooked
                                 ? 'bg-slate-50/70 hover:bg-amber-50/50'
                                 : 'hover:bg-indigo-50/70'
                             }`}

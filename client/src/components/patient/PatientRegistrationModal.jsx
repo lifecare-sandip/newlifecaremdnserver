@@ -72,7 +72,9 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
   const [loadingBookings, setLoadingBookings] = useState(false);
   const [bookingsError, setBookingsError] = useState('');
   const [bookingsFilter, setBookingsFilter] = useState('');
+  const [bookingsHighlightIdx, setBookingsHighlightIdx] = useState(0);
   const bookingsDropdownRef = useRef(null);
+  const bookingRowRefs = useRef([]);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -132,17 +134,26 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     setLoadingBookings(true);
     setBookingsError('');
     try {
-      const res = await api.get('/patients/bookings');
+      const res = await api.get('/patients/bookings', { timeout: 45000 });
       if (res.data?.STATUS !== 'SUCCESS') {
         throw new Error(res.data?.Message || 'Failed to load bookings list');
       }
       setBookingsList(Array.isArray(res.data?.bookings) ? res.data.bookings : []);
+      setBookingsHighlightIdx(0);
     } catch (err) {
       setBookingsError(err.response?.data?.Message || err.message || 'Unable to load bookings list');
     } finally {
       setLoadingBookings(false);
     }
   };
+
+  useEffect(() => {
+    if (!isBookingsDropdownOpen || bookingsHighlightIdx < 0) return;
+    const el = bookingRowRefs.current[bookingsHighlightIdx];
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [bookingsHighlightIdx, isBookingsDropdownOpen]);
 
   const handleToggleBookingsDropdown = () => {
     const nextOpen = !isBookingsDropdownOpen;
@@ -206,7 +217,9 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     setBookingStatusMsg('');
 
     try {
-      const res = await api.get(`/patients/booking/${encodeURIComponent(cleanId)}`);
+      const res = await api.get(`/patients/booking/${encodeURIComponent(cleanId)}`, {
+        timeout: 45000,
+      });
       if (res.data?.STATUS !== 'SUCCESS') {
         throw new Error(res.data?.Message || 'Failed to fetch booking details');
       }
@@ -709,9 +722,43 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
                       <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
+                        autoFocus
                         value={bookingsFilter}
-                        onChange={(e) => setBookingsFilter(e.target.value)}
-                        placeholder="Filter by ID or name..."
+                        onChange={(e) => {
+                          setBookingsFilter(e.target.value);
+                          setBookingsHighlightIdx(0);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            if (filteredBookingsList.length > 0) {
+                              setBookingsHighlightIdx((prev) => (prev + 1) % filteredBookingsList.length);
+                            }
+                            return;
+                          }
+                          if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            if (filteredBookingsList.length > 0) {
+                              setBookingsHighlightIdx((prev) =>
+                                prev <= 0 ? filteredBookingsList.length - 1 : prev - 1
+                              );
+                            }
+                            return;
+                          }
+                          if (e.key === 'Escape') {
+                            setIsBookingsDropdownOpen(false);
+                            return;
+                          }
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const target = filteredBookingsList[bookingsHighlightIdx];
+                            if (target) {
+                              setIsBookingsDropdownOpen(false);
+                              handleFetchBooking(target.bookingId);
+                            }
+                          }
+                        }}
+                        placeholder="Filter by ID or name (↑↓ Enter)..."
                         className="w-full pl-7 pr-2.5 py-1 bg-white border border-slate-300 rounded-md text-[11px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
                       />
                     </div>
@@ -739,21 +786,28 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
                       <span>{bookingsError}</span>
                     </div>
                   ) : filteredBookingsList.length > 0 ? (
-                    filteredBookingsList.map((b) => {
+                    filteredBookingsList.map((b, idx) => {
                       const ageLabel =
                         b.age !== '' && b.age !== null && b.age !== undefined
                           ? `${b.age} ${b.age_unit || 'Years'}`
                           : '';
                       const timeLabel = formatBookingTimestamp(b.createdAt);
+                      const isHighlighted = idx === bookingsHighlightIdx;
                       return (
                         <button
                           key={b.bookingId}
+                          ref={(el) => {
+                            bookingRowRefs.current[idx] = el;
+                          }}
                           type="button"
+                          onMouseEnter={() => setBookingsHighlightIdx(idx)}
                           onClick={() => {
                             setIsBookingsDropdownOpen(false);
                             handleFetchBooking(b.bookingId);
                           }}
-                          className="w-full text-left px-3 py-2.5 hover:bg-indigo-50/80 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                          className={`w-full text-left px-3 py-2.5 transition-colors flex items-center justify-between gap-3 cursor-pointer ${
+                            isHighlighted ? 'bg-indigo-100/90' : 'hover:bg-indigo-50/80'
+                          }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono font-bold text-[11px] rounded-md shrink-0">
