@@ -9,6 +9,7 @@ import {
   getPatientEmr,
   getPatientJourneyStages,
   fetchBookingById,
+  fetchBookingsList,
   getPatientBookingLink,
 } from '../controllers/controller.patient.js';
 import { getPatientReport } from '../controllers/controller.report.js';
@@ -44,6 +45,11 @@ router.get(
 
 // Public Booking Portal Fetch & Patient Booking Link
 router.get(
+  '/bookings',
+  requireRoles([ROLES.SUPER, ROLES.RECEPTIONIST, ROLES.OFFICE, ROLES.BRANCH]),
+  fetchBookingsList
+);
+router.get(
   '/booking/:bookingId',
   requireRoles([ROLES.SUPER, ROLES.RECEPTIONIST, ROLES.OFFICE, ROLES.BRANCH]),
   fetchBookingById
@@ -57,7 +63,7 @@ router.get('/:id/journey-stages', getPatientJourneyStages);
 // Individual Patient Report & Demographics (Must come AFTER specific static routes like /logs, /emr, /journey-stages, /booking-link)
 router.get('/:id', async (req, res, next) => {
   const { id } = req.params;
-  if (!id || ['logs', 'emr', 'list', 'add', 'update', 'delete', 'add-tests', 'journey-stages', 'booking', 'booking-link'].includes(id.toLowerCase())) {
+  if (!id || ['logs', 'emr', 'list', 'add', 'update', 'delete', 'add-tests', 'journey-stages', 'booking', 'bookings', 'booking-link'].includes(id.toLowerCase())) {
     return next();
   }
   req.query.patientId = id;

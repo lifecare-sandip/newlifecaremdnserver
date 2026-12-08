@@ -277,3 +277,115 @@ export const fetchExternalBooking = async (bookingId) => {
     throw wrapped;
   }
 };
+
+/**
+ * Derive the "list all bookings" URL from BOOKING_API_URL (or optional BOOKING_LIST_API_URL)
+ */
+const resolveBookingListUrl = () => {
+  const explicitListUrl = (process.env.BOOKING_LIST_API_URL || '').trim().replace(/\/+$/, '');
+  if (explicitListUrl) return explicitListUrl;
+
+  const baseUrl = (config.booking?.apiUrl || '').trim();
+  if (!baseUrl) return '';
+
+  // Remove {bookingId} / :bookingId placeholders and any ?id= / ?bookingId= query params
+  let cleaned = baseUrl
+    .replace(/\/?\{bookingId\}/gi, '')
+    .replace(/\/?:bookingId/gi, '')
+    .split('?')[0]
+    .replace(/\/+$/, '');
+
+  return cleaned;
+};
+
+/**
+ * Fetch recent bookings summary list (most recent first) from the external Public Booking Website API
+ */
+export const fetchExternalBookingsList = async ({ limit, search } = {}) => {
+  const targetBase = resolveBookingListUrl();
+  if (!targetBase) {
+    const err = new Error(
+      'Public Booking API URL (BOOKING_API_URL) is not configured in server/.env.'
+    );
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const params = new URLSearchParams();
+  if (limit !== undefined && limit !== null && String(limit).trim() !== '') {
+    params.append('limit', String(limit).trim());
+  }
+  if (search && String(search).trim()) {
+    params.append('search', String(search).trim());
+  }
+  const qs = params.toString();
+  const targetUrl = qs ? `${targetBase}?${qs}` : targetBase;
+
+  const headers = {
+    Accept: 'application/json',
+  };
+  if (config.booking?.apiKey) {
+    headers['x-api-key'] = config.booking.apiKey;
+    headers.Authorization = `Bearer ${config.booking.apiKey}`;
+  }
+
+  try {
+    const res = await axios.get(targetUrl, {
+      headers,
+      timeout: config.booking?.timeoutMs || 10000,
+      validateStatus: () => true,
+    });
+
+    if (res.status >= 400 || res.data?.STATUS === 'FAILED' || res.data?.success === false) {
+      const err = new Error(
+        res.data?.Message ||
+          res.data?.message ||
+          `Booking portal returned status ${res.status} when fetching bookings list.`
+      );
+      err.statusCode = res.status >= 400 ? res.status : 400;
+      throw err;
+    }
+
+    const rawList =
+      res.data?.bookings ||
+      res.data?.data?.bookings ||
+      (Array.isArray(res.data?.data) ? res.data.data : null) ||
+      (Array.isArray(res.data) ? res.data : []);
+
+    const normalized = (Array.isArray(rawList) ? rawList : [])
+      .map((item) => {
+        if (!item || typeof item !== 'object') return null;
+        const bookingId = String(
+          item.bookingId || item.booking_id || item.serialNo || item.slNo || item.id || ''
+        ).trim();
+        if (!bookingId) return null;
+        return {
+          bookingId,
+          name: String(item.name || item.patientName || item.fullName || 'Unknown').trim(),
+          age: item.age !== undefined && item.age !== null ? item.age : '',
+          age_unit: normalizeAgeUnit(item.age_unit || item.ageUnit),
+          createdAt: item.createdAt || item.created_at || item.regDate || null,
+        };
+      })
+      .filter(Boolean);
+
+    // Ensure most recent bookings appear at the top
+    normalized.sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      if (!Number.isNaN(tb) && !Number.isNaN(ta) && tb !== ta) {
+        return tb - ta;
+      }
+      return 0;
+    });
+
+    return normalized;
+  } catch (err) {
+    if (err.statusCode) throw err;
+    const wrapped = new Error(
+      `Unable to connect to Public Booking Portal (${err.message || 'Network error'}).`
+    );
+    wrapped.statusCode = 502;
+    throw wrapped;
+  }
+};

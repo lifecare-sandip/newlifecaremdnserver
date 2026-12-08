@@ -19,6 +19,10 @@ import {
   Sparkles,
   Download,
   CheckCircle2,
+  List,
+  ChevronDown,
+  RefreshCw,
+  Search,
 } from 'lucide-react';
 import { getLocalDateString } from '../../utils/dateUtils.js';
 
@@ -62,6 +66,14 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
   const [fetchedBooking, setFetchedBooking] = useState(null);
   const [bookingStatusMsg, setBookingStatusMsg] = useState('');
 
+  // Show Bookings Dropdown State
+  const [isBookingsDropdownOpen, setIsBookingsDropdownOpen] = useState(false);
+  const [bookingsList, setBookingsList] = useState([]);
+  const [loadingBookings, setLoadingBookings] = useState(false);
+  const [bookingsError, setBookingsError] = useState('');
+  const [bookingsFilter, setBookingsFilter] = useState('');
+  const bookingsDropdownRef = useRef(null);
+
   // Close dropdowns on outside click
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -70,6 +82,9 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
       }
       if (referralDropdownRef.current && !referralDropdownRef.current.contains(e.target)) {
         setIsReferralDropdownOpen(false);
+      }
+      if (bookingsDropdownRef.current && !bookingsDropdownRef.current.contains(e.target)) {
+        setIsBookingsDropdownOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutsideClick);
@@ -104,15 +119,84 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
       setFetchingBooking(false);
       setFetchedBooking(null);
       setBookingStatusMsg('');
+      setIsBookingsDropdownOpen(false);
+      setBookingsList([]);
+      setLoadingBookings(false);
+      setBookingsError('');
+      setBookingsFilter('');
     }
   }, [isOpen]);
 
+  // Fetch sorted summary list of recent bookings from Public Booking Portal
+  const loadBookingsList = async () => {
+    setLoadingBookings(true);
+    setBookingsError('');
+    try {
+      const res = await api.get('/patients/bookings');
+      if (res.data?.STATUS !== 'SUCCESS') {
+        throw new Error(res.data?.Message || 'Failed to load bookings list');
+      }
+      setBookingsList(Array.isArray(res.data?.bookings) ? res.data.bookings : []);
+    } catch (err) {
+      setBookingsError(err.response?.data?.Message || err.message || 'Unable to load bookings list');
+    } finally {
+      setLoadingBookings(false);
+    }
+  };
+
+  const handleToggleBookingsDropdown = () => {
+    const nextOpen = !isBookingsDropdownOpen;
+    setIsBookingsDropdownOpen(nextOpen);
+    if (nextOpen) {
+      loadBookingsList();
+    }
+  };
+
+  const filteredBookingsList = bookingsList.filter((b) => {
+    const q = bookingsFilter.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(b.bookingId || '').toLowerCase().includes(q) ||
+      String(b.name || '').toLowerCase().includes(q)
+    );
+  });
+
+  const formatBookingTimestamp = (raw) => {
+    if (!raw) return '';
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const normalizeSelectTitle = (rawTitle, gender) => {
+    const t = String(rawTitle || '').trim().toLowerCase();
+    if (t === 'mr') return 'Mr';
+    if (t === 'mrs' || t === 'miss' || t === 'ms') return 'Mrs';
+    if (t === 'baby' || t === 'master' || t === 'b/o' || t === 'b/o (baby of)') return 'Baby';
+    if (t === 'dr') return 'Dr';
+    if (t === 'other') return 'Other';
+    if (String(gender || '').toLowerCase() === 'female') return 'Mrs';
+    if (String(gender || '').toLowerCase() === 'transgender') return 'Other';
+    return 'Mr';
+  };
+
   // Fetch patient & booked test details from Public Booking Portal by Booking ID
-  const handleFetchBooking = async () => {
-    const cleanId = bookingIdInput.trim();
+  const handleFetchBooking = async (overrideBookingId) => {
+    const cleanId = String(
+      typeof overrideBookingId === 'string' ? overrideBookingId : bookingIdInput
+    ).trim();
     if (!cleanId) {
       setError('Please enter a Booking ID from the public portal before clicking Fetch.');
       return;
+    }
+
+    if (typeof overrideBookingId === 'string') {
+      setBookingIdInput(cleanId);
     }
 
     setFetchingBooking(true);
@@ -161,7 +245,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
 
       setFormData((prev) => ({
         ...prev,
-        title: bp.title || prev.title || 'Mr',
+        title: bp.title ? normalizeSelectTitle(bp.title, bp.gender) : prev.title || 'Mr',
         name: bp.name || prev.name,
         mobile: bp.mobile || prev.mobile,
         regDate: bp.regDate ? getLocalDateString(bp.regDate) : prev.regDate,
@@ -206,10 +290,12 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     setFormData((prev) => {
       let newGender = prev.gender;
       const lower = newTitle.toLowerCase();
-      if (['mr', 'master'].includes(lower)) {
+      if (lower === 'mr') {
         newGender = 'Male';
-      } else if (['mrs', 'miss', 'ms'].includes(lower)) {
+      } else if (lower === 'mrs') {
         newGender = 'Female';
+      } else if (lower === 'other') {
+        newGender = 'Transgender';
       }
       return {
         ...prev,
@@ -304,10 +390,21 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
       return;
     }
 
+    const normalized = text.trim().toLowerCase();
+    if (normalized === 'self' || normalized === 'self / walk-in') {
+      setFormData((prev) => ({
+        ...prev,
+        referDr: '',
+        referedDr: prev.referedDr || 'Self',
+      }));
+      return;
+    }
+
     const match = doctors.find(
       (d) =>
-        (d.Name && d.Name.toLowerCase() === text.trim().toLowerCase()) ||
-        String(d['Doct Id'] || d.id || '').toLowerCase() === text.trim().toLowerCase()
+        (d.Name && d.Name.toLowerCase() === normalized) ||
+        formatDoctorWithDegree(d).toLowerCase() === normalized ||
+        String(d['Doct Id'] || d.id || '').toLowerCase() === normalized
     );
 
     if (match) {
@@ -317,6 +414,11 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
         ...prev,
         referDr: docId,
         referedDr: prev.referedDr || fullNameWithDeg,
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        referDr: '',
       }));
     }
   };
@@ -406,9 +508,14 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
       return;
     }
 
-    // 4. Validate Refer Doctor (Cannot be empty)
-    if (!formData.referedDr || !formData.referedDr.trim()) {
-      setError('Please select Consulting Doctor or enter Refer Doctor (Required)');
+    // 4. Validate Master Doctor (Required)
+    const normalizedDocQuery = doctorSearchQuery.trim().toLowerCase();
+    const hasConsultingDoctor =
+      Boolean(String(formData.referDr || '').trim()) ||
+      normalizedDocQuery === 'self / walk-in' ||
+      normalizedDocQuery === 'self';
+    if (!hasConsultingDoctor) {
+      setError('Please select a Master Doctor (Required)');
       return;
     }
 
@@ -506,7 +613,12 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           {/* Online Booking Fetch Bar (Public Portal Booking ID) */}
-          <div className="p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-xl space-y-2">
+          <div
+            ref={bookingsDropdownRef}
+            className={`relative p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-xl space-y-2 ${
+              isBookingsDropdownOpen ? 'z-50' : 'z-30'
+            }`}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
@@ -543,7 +655,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               />
               <button
                 type="button"
-                onClick={handleFetchBooking}
+                onClick={() => handleFetchBooking()}
                 disabled={fetchingBooking}
                 className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-lg shadow-xs transition-all cursor-pointer disabled:opacity-50"
               >
@@ -554,7 +666,129 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
                 )}
                 <span>{fetchingBooking ? 'Fetching...' : 'Fetch'}</span>
               </button>
+              <button
+                type="button"
+                onClick={handleToggleBookingsDropdown}
+                disabled={fetchingBooking}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold text-xs rounded-lg border shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
+                  isBookingsDropdownOpen
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white hover:bg-indigo-50 text-indigo-700 border-indigo-300'
+                }`}
+              >
+                {loadingBookings ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <List className="w-3.5 h-3.5" />
+                )}
+                <span>Show Bookings</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    isBookingsDropdownOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
             </div>
+
+            {/* Dropdown of Recent Public Bookings (Newest First) */}
+            {isBookingsDropdownOpen && (
+              <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-indigo-200 rounded-xl shadow-2xl z-50 overflow-hidden">
+                <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                      Recent Online Bookings
+                    </span>
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">
+                      {filteredBookingsList.length}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 flex-1 max-w-xs">
+                    <div className="relative flex-1">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={bookingsFilter}
+                        onChange={(e) => setBookingsFilter(e.target.value)}
+                        placeholder="Filter by ID or name..."
+                        className="w-full pl-7 pr-2.5 py-1 bg-white border border-slate-300 rounded-md text-[11px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={loadBookingsList}
+                      disabled={loadingBookings}
+                      title="Refresh bookings list"
+                      className="p-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md text-slate-600 cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${loadingBookings ? 'animate-spin' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                  {loadingBookings && bookingsList.length === 0 ? (
+                    <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500 font-medium">
+                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                      <span>Loading recent bookings from public portal...</span>
+                    </div>
+                  ) : bookingsError ? (
+                    <div className="p-3 text-xs font-semibold text-rose-600 bg-rose-50/70 flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>{bookingsError}</span>
+                    </div>
+                  ) : filteredBookingsList.length > 0 ? (
+                    filteredBookingsList.map((b) => {
+                      const ageLabel =
+                        b.age !== '' && b.age !== null && b.age !== undefined
+                          ? `${b.age} ${b.age_unit || 'Years'}`
+                          : '';
+                      const timeLabel = formatBookingTimestamp(b.createdAt);
+                      return (
+                        <button
+                          key={b.bookingId}
+                          type="button"
+                          onClick={() => {
+                            setIsBookingsDropdownOpen(false);
+                            handleFetchBooking(b.bookingId);
+                          }}
+                          className="w-full text-left px-3 py-2.5 hover:bg-indigo-50/80 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 font-mono font-bold text-[11px] rounded-md shrink-0">
+                              {b.bookingId}
+                            </span>
+                            <span className="font-bold text-slate-900 text-xs truncate">
+                              {b.name || 'Unnamed Patient'}
+                            </span>
+                            {ageLabel && (
+                              <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+                                • {ageLabel}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {timeLabel && (
+                              <span className="text-[10px] font-mono text-slate-400">
+                                {timeLabel}
+                              </span>
+                            )}
+                            <span className="text-[11px] font-bold text-indigo-600">
+                              Import →
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <div className="py-5 text-center text-xs text-slate-400 italic">
+                      {bookingsFilter
+                        ? `No bookings match "${bookingsFilter}".`
+                        : 'No online bookings found.'}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {bookingStatusMsg && (
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-lg">
@@ -564,8 +798,8 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
             )}
           </div>
 
-          {/* Row 1: BarCode Serial | Mobile Number | Collection Date */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Row 1: BarCode Serial | Collection Date */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 1. BarCode Serial with Auto / Manual Toggle */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
@@ -630,26 +864,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               )}
             </div>
 
-            {/* 2. Mobile Number (Optional) */}
-            <div>
-              <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
-                Mobile Number
-              </label>
-              <div className="relative">
-                <Phone className="w-4 h-4 text-blue-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="tel"
-                  name="mobile"
-                  placeholder="10-digit number (Optional)"
-                  maxLength={10}
-                  value={formData.mobile}
-                  onChange={handleInputChange}
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 shadow-2xs"
-                />
-              </div>
-            </div>
-
-            {/* 3. Collection Date */}
+            {/* 2. Collection Date */}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 Collection Date
@@ -667,9 +882,9 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
             </div>
           </div>
 
-          {/* Row 2: Title | Patient Name | Sample Type Toggle */}
+          {/* Row 2: Title | Patient Name | Mobile Number */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 4. Title (Auto-changes Gender) */}
+            {/* 3. Title (Auto-changes Gender) */}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 Title
@@ -682,16 +897,13 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               >
                 <option value="Mr">Mr</option>
                 <option value="Mrs">Mrs</option>
-                <option value="Miss">Miss</option>
-                <option value="Ms">Ms</option>
-                <option value="Master">Master</option>
                 <option value="Baby">Baby</option>
-                <option value="B/O">B/O (Baby of)</option>
                 <option value="Dr">Dr</option>
+                <option value="Other">Other</option>
               </select>
             </div>
 
-            {/* 5. Patient Name (Required) */}
+            {/* 4. Patient Name (Required) */}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 Patient Name <span className="text-rose-500 font-bold">*</span>
@@ -710,42 +922,29 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               </div>
             </div>
 
-            {/* 6. Sample Type Toggle Switch */}
+            {/* 5. Mobile Number (Optional) */}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
-                Sample Type
+                Mobile Number
               </label>
-              <div className="flex items-center gap-2.5 py-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      sampleType: prev.sampleType === 'Outside' ? 'Inside' : 'Outside',
-                    }))
-                  }
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    formData.sampleType === 'Outside' ? 'bg-blue-600' : 'bg-slate-300'
-                  }`}
-                  role="switch"
-                  aria-checked={formData.sampleType === 'Outside'}
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                      formData.sampleType === 'Outside' ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-                <span className="text-xs font-medium text-slate-700 select-none">
-                  Outside Sample
-                </span>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-blue-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="tel"
+                  name="mobile"
+                  placeholder="10-digit number (Optional)"
+                  maxLength={10}
+                  value={formData.mobile}
+                  onChange={handleInputChange}
+                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 shadow-2xs"
+                />
               </div>
             </div>
           </div>
 
-          {/* Row 3: Age & Unit | Gender (Box Clicking) | Refer Doctor */}
+          {/* Row 3: Age & Unit | Gender | Master Doctor (Required) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 7. Age (Required) */}
+            {/* 6. Age (Required) */}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 Age <span className="text-rose-500 font-bold">*</span>
@@ -775,7 +974,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               </div>
             </div>
 
-            {/* 8. Gender (Segmented Clickable Boxes) */}
+            {/* 7. Gender (Segmented Clickable Boxes) */}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 Gender
@@ -805,51 +1004,16 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               </div>
             </div>
 
-            {/* 9. Refer Doctor (Directly editable text, auto-filled from Doctor For Commission) */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[11px] font-semibold text-slate-500 block">
-                  Refer Doctor <span className="text-rose-500 font-bold">*</span>
-                </label>
-                {matchedDoctor?.Deg && (
-                  <span className="text-[10px] text-blue-700 font-bold bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded-md">
-                    {matchedDoctor.Deg}
-                  </span>
-                )}
-              </div>
-              <div className="relative">
-                <User className="w-4 h-4 text-blue-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  name="referedDr"
-                  placeholder="Doctor Name, (Degree) - Required"
-                  value={formData.referedDr}
-                  onChange={handleReferedDrChange}
-                  required
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 shadow-2xs"
-                />
-              </div>
-
-              {matchedDoctor?.Deg && (
-                <div className="mt-1 flex items-center gap-1 text-[11px] text-slate-600">
-                  <GraduationCap className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span>Degree: <strong className="text-slate-800 font-semibold">{matchedDoctor.Deg}</strong></span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Row 4: Consulting Doctor (Searchable Combobox) | Referral Partner | Collection Center */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 10. Consulting Doctor (Searchable Autocomplete with text & select dropdown) */}
+            {/* 8. Master Doctor (Required - Searchable Autocomplete) */}
             <div className={`relative ${isDoctorDropdownOpen ? 'z-40' : 'z-20'}`} ref={doctorDropdownRef}>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
-                Consulting Doctor
+                Master Doctor <span className="text-rose-500 font-bold">*</span>
               </label>
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Type initials to search doctor..."
+                  required
+                  placeholder="Type initials to search master doctor..."
                   value={doctorSearchQuery}
                   onFocus={() => setIsDoctorDropdownOpen(true)}
                   onClick={() => setIsDoctorDropdownOpen(true)}
@@ -861,7 +1025,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
                 {isDoctorDropdownOpen && (
                   <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-300 rounded-lg shadow-2xl z-50 max-h-56 overflow-y-auto divide-y divide-slate-100">
                     <div className="px-3 py-1.5 bg-slate-50 text-[10px] font-bold text-slate-500 uppercase tracking-wider sticky top-0 border-b border-slate-200">
-                      Select Consulting Doctor
+                      Select Master Doctor
                     </div>
                     <div
                       onMouseDown={(e) => {
@@ -913,8 +1077,43 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
                 )}
               </div>
             </div>
+          </div>
 
-            {/* 11. Referral Partner (Master Catalog) */}
+          {/* Row 4: Refer Doctor (Optional) | Referral Partner | Collection Center */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* 9. Refer Doctor (Optional - Directly editable text, auto-filled from Master Doctor) */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[11px] font-semibold text-slate-500 block">
+                  Refer Doctor
+                </label>
+                {matchedDoctor?.Deg && (
+                  <span className="text-[10px] text-blue-700 font-bold bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded-md">
+                    {matchedDoctor.Deg}
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <User className="w-4 h-4 text-blue-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  name="referedDr"
+                  placeholder="Doctor Name, (Degree) - Optional"
+                  value={formData.referedDr}
+                  onChange={handleReferedDrChange}
+                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 shadow-2xs"
+                />
+              </div>
+
+              {matchedDoctor?.Deg && (
+                <div className="mt-1 flex items-center gap-1 text-[11px] text-slate-600">
+                  <GraduationCap className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>Degree: <strong className="text-slate-800 font-semibold">{matchedDoctor.Deg}</strong></span>
+                </div>
+              )}
+            </div>
+
+            {/* 10. Referral Partner (Master Catalog) */}
             <div className={`relative ${isReferralDropdownOpen ? 'z-40' : 'z-20'}`} ref={referralDropdownRef}>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 Referral Partner
@@ -995,7 +1194,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               </div>
             </div>
 
-            {/* 12. Collection Center (Master Catalog Branches) */}
+            {/* 11. Collection Center (Master Catalog Branches) */}
             <div>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 Collection Center (Master Catalog)
@@ -1021,24 +1220,55 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
             </div>
           </div>
 
-          {/* Bottom Action Footer with Cancel & Submit */}
-          <div className="flex items-center justify-end gap-2.5 pt-4 mt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 py-2.5 border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-700 font-semibold rounded-lg text-xs transition-all cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex items-center gap-2 px-6 py-2.5 bg-[#0b172a] hover:bg-slate-800 active:scale-95 text-white font-bold rounded-lg text-xs shadow-md transition-all cursor-pointer disabled:opacity-50"
-            >
-              {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-              <span>Add Patient</span>
-              <ChevronRight className="w-4 h-4 stroke-[2.5]" />
-            </button>
+          {/* Bottom Action Footer with Sample Type Toggle (left) & Cancel / Submit (right) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-2 border-t border-slate-100">
+            <div className="flex items-center gap-2.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
+              <span className="text-[11px] font-semibold text-slate-500 select-none">
+                Sample Type:
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    sampleType: prev.sampleType === 'Outside' ? 'Inside' : 'Outside',
+                  }))
+                }
+                className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  formData.sampleType === 'Outside' ? 'bg-blue-600' : 'bg-slate-300'
+                }`}
+                role="switch"
+                aria-checked={formData.sampleType === 'Outside'}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                    formData.sampleType === 'Outside' ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+              <span className="text-xs font-semibold text-slate-700 select-none">
+                Outside Sample
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2.5 border border-slate-300 hover:bg-slate-100 active:scale-95 text-slate-700 font-semibold rounded-lg text-xs transition-all cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex items-center gap-2 px-6 py-2.5 bg-[#0b172a] hover:bg-slate-800 active:scale-95 text-white font-bold rounded-lg text-xs shadow-md transition-all cursor-pointer disabled:opacity-50"
+              >
+                {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                <span>Add Patient</span>
+                <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+              </button>
+            </div>
           </div>
         </form>
       </div>

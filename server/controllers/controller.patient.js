@@ -4,7 +4,7 @@ import { cacheService, CACHE_KEYS } from '../services/service.cache.js';
 import { invalidateReportCache, getCachedReport } from './controller.report.js';
 import { deletedPatientService } from '../services/service.deletedPatient.js';
 import { bookingLinkService } from '../services/service.bookingLink.js';
-import { fetchExternalBooking } from '../services/service.booking.js';
+import { fetchExternalBooking, fetchExternalBookingsList } from '../services/service.booking.js';
 
 /**
  * Format date to YYYY-MM-DD
@@ -404,13 +404,7 @@ export const addPatient = async (req, res, next) => {
       });
     }
 
-    if (!referedDr || !String(referedDr).trim()) {
-      return res.status(400).json({
-        STATUS: 'FAILED',
-        StatusCode: '400',
-        Message: 'Refer Doctor is required',
-      });
-    }
+    // Refer Doctor (referedDr) is optional; pass through trimmed value if provided
 
     const cleanRegDate = normalizeDateToYYYYMMDD(regDate);
     const cleanAge = String(age || '30').replace(/\D/g, '') || '30';
@@ -1874,6 +1868,33 @@ const resolveBookingTestsAgainstCatalog = async (rawItems = [], sid = null) => {
   }
 
   return { resolved, unmatched };
+};
+
+/**
+ * Fetch summary list of recent bookings (sorted newest-first) from external Public Booking Website
+ * GET /api/patients/bookings
+ */
+export const fetchBookingsList = async (req, res, next) => {
+  try {
+    const { limit, search } = req.query;
+    const bookings = await fetchExternalBookingsList({ limit, search });
+
+    return res.json({
+      STATUS: 'SUCCESS',
+      StatusCode: '0000',
+      count: bookings.length,
+      bookings,
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({
+        STATUS: 'FAILED',
+        StatusCode: String(err.statusCode),
+        Message: err.message,
+      });
+    }
+    next(err);
+  }
 };
 
 /**
