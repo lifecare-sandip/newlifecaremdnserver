@@ -1249,9 +1249,9 @@ export default function BillingPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => openBillingPdf(p)}
+                            onClick={() => setPreviewPatient(p)}
                             className="p-1.5 bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-200 hover:border-amber-500 rounded-lg shadow-2xs cursor-pointer transition-all active:scale-95"
-                            title="Preview Official AWS Bill (Open in new tab)"
+                            title="Preview Bill Popup"
                           >
                             <Printer className="w-3.5 h-3.5" />
                           </button>
@@ -1286,7 +1286,7 @@ export default function BillingPage() {
           const dueVal = Number(p.totalOutstanding || 0);
           setAmount(dueVal > 0 ? String(dueVal) : (p.totalBill ? String(p.totalBill) : '500'));
         }}
-        onOpenPreview={(p) => openBillingPdf(p)}
+        onOpenPreview={(p) => setPreviewPatient(p)}
       />
 
       {/* Deposit Modal */}
@@ -1379,6 +1379,8 @@ export default function BillingPage() {
         onClose={() => setPreviewPatient(null)}
         patientId={previewPatient?.patientId}
         patientName={previewPatient?.name}
+        patient={previewPatient}
+        directUrl={previewPatient?.billUrl}
       />
 
       {/* Edit Bill Modal Popup */}
@@ -1397,7 +1399,7 @@ export default function BillingPage() {
             const dueVal = Number(p.totalOutstanding || 0);
             setAmount(dueVal > 0 ? String(dueVal) : (p.totalBill ? String(p.totalBill) : '500'));
           }}
-          onOpenPrint={(p) => openBillingPdf(p)}
+          onOpenPrint={(p) => setPreviewPatient(p)}
         />
       )}
     </section>

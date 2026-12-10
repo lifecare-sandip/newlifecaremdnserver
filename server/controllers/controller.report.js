@@ -1996,7 +1996,7 @@ export const sendWhatsApp = async (req, res, next) => {
  */
 export const streamReportPdf = async (req, res, next) => {
   try {
-    const { patientId, addHeader = 'false' } = req.query;
+    const { patientId, addHeader = 'true' } = req.query;
     if (!patientId) {
       return res.status(400).json({ STATUS: 'FAILED', Message: 'patientId is required' });
     }
@@ -2028,24 +2028,29 @@ export const streamReportPdf = async (req, res, next) => {
       // Continue
     }
 
-    // Check cached report first for immediate 302 redirect
-    const cached = getCachedReport(cleanPatientId);
-    let pdfUrl = cached?.printPDFUrl || cached?.patient?.printPDFUrl || cached?.reportUrl || '';
-
-    if (!pdfUrl) {
+    // Fetch live report PDF URL directly from upstream API (no stale cache read)
+    let pdfUrl = '';
+    try {
       const upstreamData = await upstreamService.get(
         'GETPATIENTREPORT',
         { patientId: cleanPatientId },
         req.user?.upstreamSid
       );
-      pdfUrl = upstreamData?.payLoadJSON?.printPDFUrl;
+      pdfUrl = upstreamData?.payLoadJSON?.printPDFUrl || '';
+    } catch (e) {
+      console.warn('[ReportPDF] Direct upstream lookup note:', e.message);
+    }
+
+    if (!pdfUrl) {
+      const cached = getCachedReport(cleanPatientId);
+      pdfUrl = cached?.printPDFUrl || cached?.patient?.printPDFUrl || cached?.reportUrl || '';
     }
 
     if (!pdfUrl) {
       return res.status(404).json({ STATUS: 'FAILED', Message: 'Report PDF URL not found on upstream AWS server' });
     }
 
-    const wantsHeader = String(addHeader) === 'true';
+    const wantsHeader = String(addHeader) !== 'false';
     if (wantsHeader) {
       pdfUrl = pdfUrl.replace('addHeader=false', 'addHeader=true');
     } else {

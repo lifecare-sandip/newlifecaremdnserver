@@ -33,7 +33,7 @@ import Modal from '../common/Modal.jsx';
 import { useMaster } from '../../context/context.master.jsx';
 import { usePatientContext } from '../../context/context.patient.jsx';
 import api, { getBillingPdfUrl, openBillingPdf } from '../../services/api';
-import { groupInvestigationsIntoLots } from '../../utils/labTestUtils.js';
+import { groupInvestigationsIntoLots, isCatalogItemActive } from '../../utils/labTestUtils.js';
 import { formatAgeDisplay } from '../../utils/dateUtils.js';
 
 export default function TestSelectionView({
@@ -106,8 +106,9 @@ export default function TestSelectionView({
   const allCatalogItems = useMemo(() => {
     const items = [];
 
-    // 1. Packages
+    // 1. Packages (Active only)
     (catalogPackages || []).forEach((pkg) => {
+      if (!isCatalogItemActive(pkg)) return;
       const id = String(pkg['Package Id'] || pkg.id || '').trim();
       if (id) {
         const kTestIds = String(pkg['Test Id List'] || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -140,8 +141,9 @@ export default function TestSelectionView({
       }
     });
 
-    // 2. Profiles
+    // 2. Profiles (Active only)
     (catalogProfiles || []).forEach((p) => {
+      if (!isCatalogItemActive(p)) return;
       const id = String(p['Profile Id'] || p.id || '').trim();
       if (id) {
         const subTests = profileSubTestsMap.get(id) || [];
@@ -159,8 +161,9 @@ export default function TestSelectionView({
       }
     });
 
-    // 3. Standalone Individual Tests
+    // 3. Standalone Individual Tests (Active only)
     (catalogTests || []).forEach((t) => {
+      if (!isCatalogItemActive(t)) return;
       const id = String(t['Test Id'] || t.id || '').trim();
       if (id) {
         items.push({
@@ -177,8 +180,9 @@ export default function TestSelectionView({
       }
     });
 
-    // 4. Master Template Reports (Full-Page Report Structure)
+    // 4. Master Template Reports (Active only)
     (catalogTemplates || []).forEach((tmpl, idx) => {
+      if (!isCatalogItemActive(tmpl)) return;
       const id = String(tmpl.templatesId || tmpl.id || tmpl.reportId || `T${idx + 1}`).trim();
       if (id) {
         items.push({
@@ -1172,7 +1176,7 @@ export default function TestSelectionView({
                         }`}
                       >
                         <Package className="w-3 h-3" />
-                        <span>Packages ({catalogPackages.length})</span>
+                        <span>Packages ({allCatalogItems.filter((it) => it.type === 'PKG').length})</span>
                       </button>
 
                       <button
@@ -1188,7 +1192,7 @@ export default function TestSelectionView({
                         }`}
                       >
                         <Layers className="w-3 h-3" />
-                        <span>Profiles ({catalogProfiles.length})</span>
+                        <span>Profiles ({allCatalogItems.filter((it) => it.type === 'PROF').length})</span>
                       </button>
 
                       <button
@@ -1204,7 +1208,7 @@ export default function TestSelectionView({
                         }`}
                       >
                         <FlaskConical className="w-3 h-3" />
-                        <span>Tests ({catalogTests.length})</span>
+                        <span>Tests ({allCatalogItems.filter((it) => it.type === 'TEST').length})</span>
                       </button>
 
                       <button
@@ -1220,7 +1224,7 @@ export default function TestSelectionView({
                         }`}
                       >
                         <FileEdit className="w-3 h-3" />
-                        <span>Templates ({catalogTemplates.length})</span>
+                        <span>Templates ({allCatalogItems.filter((it) => it.type === 'TEMPLATE').length})</span>
                       </button>
                     </div>
 

@@ -13,6 +13,7 @@ import PrintableInvoice from '../components/billing/PrintableInvoice.jsx';
 import AwsBillViewer from '../components/billing/AwsBillViewer.jsx';
 import AwsReportViewer from '../components/results/AwsReportViewer.jsx';
 import BillPreviewModal from '../components/billing/BillPreviewModal.jsx';
+import ReportPreviewModal from '../components/results/ReportPreviewModal.jsx';
 import BarcodeModal from '../components/patient/BarcodeModal.jsx';
 import DiscountModal from '../components/patient/DiscountModal.jsx';
 import DoctorApprovalModal from '../components/results/DoctorApprovalModal.jsx';
@@ -86,6 +87,7 @@ export default function PatientDetailPage() {
   const [showDiscountModal, setShowDiscountModal] = useState(false);
   const [showBarcodeModal, setShowBarcodeModal] = useState(false);
   const [showBillPreviewModal, setShowBillPreviewModal] = useState(false);
+  const [showReportPreviewModal, setShowReportPreviewModal] = useState(false);
   const [showEditBillModal, setShowEditBillModal] = useState(false);
   const [showEditPatientModal, setShowEditPatientModal] = useState(false);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
@@ -758,9 +760,9 @@ export default function PatientDetailPage() {
           </button>
           <button
             type="button"
-            onClick={() => setSearchParams({ tab: 'billing' })}
+            onClick={() => setShowBillPreviewModal(true)}
             className={`py-1.5 px-3.5 rounded-lg text-xs transition-all cursor-pointer ${
-              activeTab === 'billing' || activeTab === 'invoice'
+              showBillPreviewModal || activeTab === 'billing' || activeTab === 'invoice'
                 ? 'bg-blue-600 text-white font-bold shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium'
             }`}
@@ -769,9 +771,9 @@ export default function PatientDetailPage() {
           </button>
           <button
             type="button"
-            onClick={() => setSearchParams({ tab: 'report', header: 'true' })}
+            onClick={() => setShowReportPreviewModal(true)}
             className={`py-1.5 px-3.5 rounded-lg text-xs transition-all cursor-pointer ${
-              activeTab === 'report' || activeTab === 'aws-report'
+              showReportPreviewModal || activeTab === 'report' || activeTab === 'aws-report'
                 ? 'bg-blue-600 text-white font-bold shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium'
             }`}
@@ -822,8 +824,8 @@ export default function PatientDetailPage() {
           templates={templates}
           onAddTests={() => setSearchParams({ tab: 'tests' })}
           onFillResults={() => setSearchParams({ tab: 'results' })}
-          onPrintInvoice={() => setSearchParams({ tab: 'billing' })}
-          onPrintReport={(withHeader = true) => setSearchParams({ tab: 'report', header: String(Boolean(withHeader)) })}
+          onPrintInvoice={() => setShowBillPreviewModal(true)}
+          onPrintReport={() => setShowReportPreviewModal(true)}
           onReceiveSample={handleReceiveSample}
           onReleaseReport={handleReleaseReport}
           onRecallReport={handleRecallReport}
@@ -867,7 +869,7 @@ export default function PatientDetailPage() {
           reports={reports}
           templates={templates}
           onRefresh={fetchPatientData}
-          onPrintInvoice={() => setSearchParams({ tab: 'billing' })}
+          onPrintInvoice={() => setShowBillPreviewModal(true)}
           onFillResults={() => setSearchParams({ tab: 'results' })}
           onMakePayment={handleOpenDepositModal}
           onAddDiscount={() => setShowDiscountModal(true)}
@@ -890,106 +892,26 @@ export default function PatientDetailPage() {
       )}
 
       {(activeTab === 'billing' || activeTab === 'invoice') && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs gap-3">
-            <div>
-              <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-emerald-600" />
-                <span>Diagnostic Billing & Financial Ledger</span>
-              </h4>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Official diagnostic charges, payments, concessions, and real-time AWS ledger
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {/* Payment Button (Colored - Emerald Green) */}
-              <button
-                type="button"
-                onClick={handleOpenDepositModal}
-                className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
-                title="Record Patient Payment / Deposit"
-              >
-                <CreditCard className="w-3.5 h-3.5" />
-                <span>Payment</span>
-              </button>
-
-              {/* Add Discount Button (Colored - Indigo) */}
-              <button
-                type="button"
-                onClick={() => setShowDiscountModal(true)}
-                className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
-                title="Apply Concession or Discount to Bill"
-              >
-                <Percent className="w-3.5 h-3.5" />
-                <span>Add Discount</span>
-              </button>
-
-              {/* Edit Bill Particulars & Rates */}
-              <button
-                type="button"
-                onClick={() => setShowEditBillModal(true)}
-                className="p-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 rounded-xl shadow-xs transition-all cursor-pointer"
-                title="Edit Bill Particulars & Rates (BILLUPDATE)"
-              >
-                <Edit className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          <AwsBillViewer
-            key={`aws-bill-${id}-${billRefreshKey}`}
-            patientId={id}
-            refreshKey={billRefreshKey}
-            onBack={() => setSearchParams({ tab: 'profile' })}
-            title="Official Diagnostic Bill & Receipt (AWS Server)"
-          />
-        </div>
+        <AwsBillViewer
+          key={`aws-bill-${id}-${billRefreshKey}`}
+          patientId={id}
+          _patient={patient}
+          directUrl={patient?.billUrl || billPdfUrl}
+          refreshKey={billRefreshKey}
+          onBack={() => setSearchParams({ tab: 'profile' })}
+          title="Bill Preview"
+        />
       )}
 
       {(activeTab === 'report' || activeTab === 'aws-report') && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs gap-3">
-            <div>
-              <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-teal-600" />
-                <span>Diagnostic Report Viewer</span>
-              </h4>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Official diagnostic test report directly rendered from AWS server
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSearchParams({ tab: 'results' })}
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl border border-blue-200 transition-all cursor-pointer"
-                title="Edit or review individual test results"
-              >
-                <FileEdit className="w-3.5 h-3.5" />
-                <span>Results Bench</span>
-              </button>
-            </div>
-          </div>
-
-          <AwsReportViewer
-            key={`aws-report-${id}-${searchParams.get('header') || 'true'}`}
-            patientId={id}
-            _patient={patient}
-            initialHeader={searchParams.get('header') !== 'false'}
-            onHeaderChange={(newHeader) => {
-              setSearchParams((prev) => {
-                const next = new URLSearchParams(prev);
-                next.set('tab', 'report');
-                next.set('header', String(newHeader));
-                return next;
-              });
-            }}
-            onBack={() => setSearchParams({ tab: 'profile' })}
-            title="Official Diagnostic Report (AWS Server)"
-          />
-        </div>
+        <AwsReportViewer
+          key={`aws-report-${id}`}
+          patientId={id}
+          _patient={patient}
+          directUrl={patient?.printPDFUrlWithHeader || patient?.printPDFUrl || reportPdfUrl}
+          onBack={() => setSearchParams({ tab: 'profile' })}
+          title="Report Preview"
+        />
       )}
 
       {/* Barcode Modal */}
@@ -1161,7 +1083,19 @@ export default function PatientDetailPage() {
         onClose={() => setShowBillPreviewModal(false)}
         patientId={id}
         patientName={patient?.name}
+        patient={patient}
+        directUrl={patient?.billUrl || billPdfUrl}
         onOpenEditBill={() => setShowEditBillModal(true)}
+      />
+
+      {/* Report Preview Modal Popup (Defaults to With Header) */}
+      <ReportPreviewModal
+        isOpen={showReportPreviewModal}
+        onClose={() => setShowReportPreviewModal(false)}
+        patientId={id}
+        patientName={patient?.name}
+        patient={patient}
+        directUrl={patient?.printPDFUrlWithHeader || patient?.printPDFUrl || reportPdfUrl}
       />
 
       {/* Patient Demographic Details Edit Modal */}

@@ -1,11 +1,32 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Modal from '../common/Modal.jsx';
-import { Printer, CheckCircle2, Zap } from 'lucide-react';
+import { Printer, CheckCircle2, Zap, Loader2 } from 'lucide-react';
+
+const PRINT_INTERVAL_MS = 2000;
 
 export default function BarcodeModal({ isOpen, onClose, patient, barcodeUrls = [] }) {
   const [printStatus, setPrintStatus] = useState('');
   const [activeUrlIndex, setActiveUrlIndex] = useState(null);
+  const [isBatchPrinting, setIsBatchPrinting] = useState(false);
   const printFrameRef = useRef(null);
+  const timersRef = useRef([]);
+
+  const clearScheduledTimers = useCallback(() => {
+    timersRef.current.forEach((id) => clearTimeout(id));
+    timersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      clearScheduledTimers();
+      setIsBatchPrinting(false);
+      setActiveUrlIndex(null);
+      setPrintStatus('');
+    }
+    return () => {
+      clearScheduledTimers();
+    };
+  }, [isOpen, clearScheduledTimers]);
 
   if (!patient) return null;
   const barcodeValue = patient.slNo || patient.barcode || '-';
@@ -19,13 +40,12 @@ export default function BarcodeModal({ isOpen, onClose, patient, barcodeUrls = [
    * Invokes the desktop thermal printer protocol (lisprint://) silently
    * using a hidden <iframe> so React is never reloaded or navigated away.
    */
-  const triggerProtocol = (protocolUrl, index = null) => {
+  const dispatchProtocolUrl = (protocolUrl, index = null) => {
     if (!protocolUrl) return;
 
     if (index !== null) {
       setActiveUrlIndex(index);
     }
-    setPrintStatus('Sending to printer...');
 
     try {
       const iframe = document.createElement('iframe');
@@ -33,11 +53,12 @@ export default function BarcodeModal({ isOpen, onClose, patient, barcodeUrls = [
       iframe.src = protocolUrl;
       document.body.appendChild(iframe);
 
-      setTimeout(() => {
+      const cleanupTimer = setTimeout(() => {
         if (document.body.contains(iframe)) {
           document.body.removeChild(iframe);
         }
       }, 2500);
+      timersRef.current.push(cleanupTimer);
     } catch {
       if (printFrameRef.current) {
         printFrameRef.current.src = protocolUrl;
@@ -45,27 +66,64 @@ export default function BarcodeModal({ isOpen, onClose, patient, barcodeUrls = [
         window.location.href = protocolUrl;
       }
     }
-
-    setTimeout(() => {
-      setPrintStatus('✓ Sent to printer');
-      setTimeout(() => {
-        setPrintStatus('');
-        setActiveUrlIndex(null);
-      }, 2500);
-    }, 400);
   };
 
   /**
-   * Dispatches all barcodes sequentially
+   * Single label click handler
+   */
+  const triggerProtocol = (protocolUrl, index = null) => {
+    if (!protocolUrl) return;
+    clearScheduledTimers();
+    setIsBatchPrinting(false);
+    setPrintStatus('Sending to printer...');
+    dispatchProtocolUrl(protocolUrl, index);
+
+    const sentTimer = setTimeout(() => {
+      setPrintStatus('✓ Sent to printer');
+      const resetTimer = setTimeout(() => {
+        setPrintStatus('');
+        setActiveUrlIndex(null);
+      }, 2500);
+      timersRef.current.push(resetTimer);
+    }, 400);
+    timersRef.current.push(sentTimer);
+  };
+
+  /**
+   * Dispatches all barcodes sequentially at a strict 2-second interval
+   * so the thermal label printer finishes each job cleanly.
    */
   const handlePrintAllBarcodes = () => {
-    if (!urls.length) return;
-    setPrintStatus(`Sending ${urls.length} barcode(s) to printer...`);
+    if (!urls.length || isBatchPrinting) return;
+    clearScheduledTimers();
+    setIsBatchPrinting(true);
 
     urls.forEach((url, i) => {
-      setTimeout(() => {
-        triggerProtocol(url, i);
-      }, i * 600);
+      const t = setTimeout(() => {
+        const currentLabel = i + 1;
+        const isLast = currentLabel === urls.length;
+        setPrintStatus(
+          isLast
+            ? `Sending label ${currentLabel} of ${urls.length} to printer...`
+            : `Sending label ${currentLabel} of ${urls.length} (next in 2s)...`
+        );
+        dispatchProtocolUrl(url, i);
+
+        if (isLast) {
+          const doneTimer = setTimeout(() => {
+            setIsBatchPrinting(false);
+            setActiveUrlIndex(null);
+            setPrintStatus(`✓ Sent all ${urls.length} labels to printer`);
+            const resetTimer = setTimeout(() => {
+              setPrintStatus('');
+            }, 3000);
+            timersRef.current.push(resetTimer);
+          }, 500);
+          timersRef.current.push(doneTimer);
+        }
+      }, i * PRINT_INTERVAL_MS);
+
+      timersRef.current.push(t);
     });
   };
 
@@ -113,14 +171,17 @@ export default function BarcodeModal({ isOpen, onClose, patient, barcodeUrls = [
                       <button
                         key={idx}
                         type="button"
+                        disabled={isBatchPrinting}
                         onClick={() => triggerProtocol(url, idx)}
-                        className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-bold text-xs shadow-xs transition-all cursor-pointer ${
+                        className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-bold text-xs shadow-xs transition-all ${
                           isPrintingThis
-                            ? 'bg-purple-700 text-white ring-2 ring-purple-400'
-                            : 'bg-white hover:bg-purple-50 text-purple-900 border border-purple-300'
+                            ? 'bg-purple-700 text-white ring-2 ring-purple-400 cursor-pointer'
+                            : isBatchPrinting
+                            ? 'bg-slate-50 text-slate-400 border border-slate-200 cursor-not-allowed'
+                            : 'bg-white hover:bg-purple-50 text-purple-900 border border-purple-300 cursor-pointer'
                         }`}
                       >
-                        <Printer className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                        <Printer className={`w-3.5 h-3.5 shrink-0 ${isPrintingThis ? 'text-white' : 'text-purple-600'}`} />
                         <span>Print Barcode {idx + 1}</span>
                       </button>
                     );
@@ -129,11 +190,24 @@ export default function BarcodeModal({ isOpen, onClose, patient, barcodeUrls = [
 
                 <button
                   type="button"
+                  disabled={isBatchPrinting}
                   onClick={handlePrintAllBarcodes}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-purple-700 hover:bg-purple-800 active:scale-98 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
+                  className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 text-white font-bold text-xs rounded-xl shadow-xs transition-all ${
+                    isBatchPrinting
+                      ? 'bg-purple-600/80 cursor-not-allowed'
+                      : 'bg-purple-700 hover:bg-purple-800 active:scale-98 cursor-pointer'
+                  }`}
                 >
-                  <Zap className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Print All Barcodes ({urls.length})</span>
+                  {isBatchPrinting ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-200" />
+                  ) : (
+                    <Zap className="w-3.5 h-3.5 text-amber-300" />
+                  )}
+                  <span>
+                    {isBatchPrinting
+                      ? `Printing All (${urls.length}) • 2s Interval...`
+                      : `Print All Barcodes (${urls.length})`}
+                  </span>
                 </button>
               </div>
             )}

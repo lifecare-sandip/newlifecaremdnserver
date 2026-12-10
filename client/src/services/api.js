@@ -56,20 +56,98 @@ export const ensurePreviewUrl = (url) => {
   return res;
 };
 
+export const normalizePatientId = (raw) => {
+  const rawPid = String(raw || '').trim();
+  if (!rawPid) return '';
+  return rawPid.toUpperCase().startsWith('P')
+    ? `P${rawPid.replace(/^P+/i, '')}`
+    : `P${rawPid}`;
+};
+
+export const extractDirectReportPdfUrl = (patientIdOrObj, { addHeader = true, targetUrl = '' } = {}) => {
+  const wantsHeader = addHeader !== false;
+  let target = targetUrl || '';
+  if (!target && patientIdOrObj && typeof patientIdOrObj === 'object') {
+    target = (wantsHeader
+      ? (patientIdOrObj.printPDFUrlWithHeader || patientIdOrObj.printPDFUrl)
+      : (patientIdOrObj.printPDFUrlWithoutHeader || patientIdOrObj.printPDFUrl))
+      || patientIdOrObj.reportUrl
+      || patientIdOrObj.url
+      || '';
+  }
+  if (!target) return '';
+  let directUrl = ensurePreviewUrl(target);
+  if (wantsHeader) {
+    directUrl = directUrl.replace('addHeader=false', 'addHeader=true');
+  } else {
+    directUrl = directUrl.replace('addHeader=true', 'addHeader=false');
+  }
+  return directUrl;
+};
+
+export const extractDirectBillingPdfUrl = (patientIdOrObj, { targetUrl = '' } = {}) => {
+  let target = targetUrl || '';
+  if (!target && patientIdOrObj && typeof patientIdOrObj === 'object') {
+    target = patientIdOrObj.billUrl
+      || patientIdOrObj.invoiceUrl
+      || patientIdOrObj.bill?.billUrl
+      || patientIdOrObj.bill?.url
+      || patientIdOrObj.url
+      || '';
+  }
+  return target ? ensurePreviewUrl(target) : '';
+};
+
+/**
+ * Resolves the direct upstream PDF URL immediately when available on the patient object,
+ * or fetches it via JSON without using stale cache.
+ */
+export const resolveDirectPdfUrl = async (kind, patientIdOrObj, { addHeader = true, directUrl = '', forceFetch = false } = {}) => {
+  const cleanPid = typeof patientIdOrObj === 'object'
+    ? normalizePatientId(patientIdOrObj?.patientId || patientIdOrObj?.slNo || patientIdOrObj?.id)
+    : normalizePatientId(patientIdOrObj);
+
+  if (!forceFetch) {
+    const immediate = kind === 'bill'
+      ? extractDirectBillingPdfUrl(patientIdOrObj, { targetUrl: directUrl })
+      : extractDirectReportPdfUrl(patientIdOrObj, { addHeader, targetUrl: directUrl });
+    if (immediate) return immediate;
+  }
+
+  if (!cleanPid) return '';
+
+  const endpoint = kind === 'bill' ? '/billing/pdf' : '/reports/pdf';
+  const params = kind === 'bill'
+    ? { patientId: cleanPid, preview: 'true', json: 'true' }
+    : { patientId: cleanPid, addHeader: String(addHeader !== false), preview: 'true', json: 'true' };
+
+  const res = await api.get(endpoint, { params });
+  const rawUrl = kind === 'bill'
+    ? (res.data?.url || res.data?.billUrl || '')
+    : (res.data?.url || res.data?.printPDFUrl || '');
+
+  if (rawUrl) {
+    return kind === 'bill'
+      ? ensurePreviewUrl(rawUrl)
+      : extractDirectReportPdfUrl(rawUrl, { addHeader, targetUrl: rawUrl });
+  }
+
+  return kind === 'bill'
+    ? getBillingPdfUrl(cleanPid, { preview: true })
+    : getReportPdfUrl(cleanPid, { addHeader: addHeader !== false, preview: true });
+};
+
 /**
  * Constructs the fully-qualified URL for the official diagnostic report PDF endpoint.
  */
 export const getReportPdfUrl = (patientId, { addHeader = true, download = false, preview = true } = {}) => {
   if (!patientId) return '';
-  const rawPid = String(patientId).trim();
-  const cleanPid = rawPid
-    ? (rawPid.toUpperCase().startsWith('P') ? `P${rawPid.replace(/^P+/i, '')}` : `P${rawPid}`)
-    : '';
+  const cleanPid = normalizePatientId(patientId);
   const token = (typeof localStorage !== 'undefined' && (localStorage.getItem('lis_auth_token') || localStorage.getItem('token'))) || '';
   const base = getApiBaseUrl();
   const params = new URLSearchParams();
   if (cleanPid) params.append('patientId', cleanPid);
-  params.append('addHeader', String(Boolean(addHeader)));
+  params.append('addHeader', String(addHeader !== false));
   if (download) {
     params.append('download', 'true');
   } else if (preview) {
@@ -84,10 +162,7 @@ export const getReportPdfUrl = (patientId, { addHeader = true, download = false,
  */
 export const getBillingPdfUrl = (patientId, { download = false, preview = true } = {}) => {
   if (!patientId) return '';
-  const rawPid = String(patientId).trim();
-  const cleanPid = rawPid
-    ? (rawPid.toUpperCase().startsWith('P') ? `P${rawPid.replace(/^P+/i, '')}` : `P${rawPid}`)
-    : '';
+  const cleanPid = normalizePatientId(patientId);
   const token = (typeof localStorage !== 'undefined' && (localStorage.getItem('lis_auth_token') || localStorage.getItem('token'))) || '';
   const base = getApiBaseUrl();
   const params = new URLSearchParams();
@@ -107,46 +182,23 @@ export const getBillingPdfUrl = (patientId, { download = false, preview = true }
  * If target URL comes in the API response, redirects directly to it in a new tab.
  */
 export const openReportPdf = (patientIdOrObj, options = {}) => {
-  let target = '';
-  let cleanPid = '';
   const wantsHeader = options?.addHeader !== false;
+  const cleanPid = typeof patientIdOrObj === 'object'
+    ? normalizePatientId(patientIdOrObj?.patientId || patientIdOrObj?.slNo || patientIdOrObj?.id)
+    : normalizePatientId(patientIdOrObj);
 
-  if (patientIdOrObj && typeof patientIdOrObj === 'object') {
-    target = (wantsHeader
-      ? (patientIdOrObj.printPDFUrlWithHeader || patientIdOrObj.printPDFUrl)
-      : (patientIdOrObj.printPDFUrlWithoutHeader || patientIdOrObj.printPDFUrl))
-      || patientIdOrObj.reportUrl
-      || patientIdOrObj.url
-      || options?.targetUrl
-      || '';
+  const directAwsUrl = extractDirectReportPdfUrl(patientIdOrObj, {
+    addHeader: wantsHeader,
+    targetUrl: options?.targetUrl || options?.reportUrl || options?.printPDFUrl || '',
+  });
 
-    const rawPid = String(patientIdOrObj.patientId || patientIdOrObj.slNo || patientIdOrObj.id || '').trim();
-    cleanPid = rawPid
-      ? (rawPid.toUpperCase().startsWith('P') ? `P${rawPid.replace(/^P+/i, '')}` : `P${rawPid}`)
-      : '';
-  } else {
-    target = options?.targetUrl || options?.reportUrl || options?.printPDFUrl || '';
-    const rawPid = String(patientIdOrObj || '').trim();
-    cleanPid = rawPid
-      ? (rawPid.toUpperCase().startsWith('P') ? `P${rawPid.replace(/^P+/i, '')}` : `P${rawPid}`)
-      : '';
-  }
-
-  // If URL already comes from the API response, immediately open that in a new tab with preview=true
-  if (target) {
-    let directAwsUrl = ensurePreviewUrl(target);
-    if (wantsHeader) {
-      directAwsUrl = directAwsUrl.replace('addHeader=false', 'addHeader=true');
-    } else {
-      directAwsUrl = directAwsUrl.replace('addHeader=true', 'addHeader=false');
-    }
+  if (directAwsUrl) {
     window.open(directAwsUrl, '_blank', 'noopener,noreferrer');
     return;
   }
 
   if (!cleanPid) return;
 
-  // Direct server 302 redirect endpoint with preview=true in a new tab (instant, zero buffering)
   const fallbackUrl = getReportPdfUrl(cleanPid, {
     addHeader: wantsHeader,
     preview: true,
@@ -161,40 +213,21 @@ export const openReportPdf = (patientIdOrObj, options = {}) => {
  * If target URL comes in the API response, redirects directly to it in a new tab.
  */
 export const openBillingPdf = (patientIdOrObj, options = {}) => {
-  let target = '';
-  let cleanPid = '';
+  const cleanPid = typeof patientIdOrObj === 'object'
+    ? normalizePatientId(patientIdOrObj?.patientId || patientIdOrObj?.slNo || patientIdOrObj?.id)
+    : normalizePatientId(patientIdOrObj);
 
-  if (patientIdOrObj && typeof patientIdOrObj === 'object') {
-    target = patientIdOrObj.billUrl
-      || patientIdOrObj.invoiceUrl
-      || patientIdOrObj.bill?.billUrl
-      || patientIdOrObj.bill?.url
-      || patientIdOrObj.url
-      || options?.targetUrl
-      || '';
+  const directAwsUrl = extractDirectBillingPdfUrl(patientIdOrObj, {
+    targetUrl: options?.targetUrl || options?.billUrl || options?.invoiceUrl || '',
+  });
 
-    const rawPid = String(patientIdOrObj.patientId || patientIdOrObj.slNo || patientIdOrObj.id || '').trim();
-    cleanPid = rawPid
-      ? (rawPid.toUpperCase().startsWith('P') ? `P${rawPid.replace(/^P+/i, '')}` : `P${rawPid}`)
-      : '';
-  } else {
-    target = options?.targetUrl || options?.billUrl || options?.invoiceUrl || '';
-    const rawPid = String(patientIdOrObj || '').trim();
-    cleanPid = rawPid
-      ? (rawPid.toUpperCase().startsWith('P') ? `P${rawPid.replace(/^P+/i, '')}` : `P${rawPid}`)
-      : '';
-  }
-
-  // If URL already comes from the API response, immediately open that in a new tab with preview=true
-  if (target) {
-    const directAwsUrl = ensurePreviewUrl(target);
+  if (directAwsUrl) {
     window.open(directAwsUrl, '_blank', 'noopener,noreferrer');
     return;
   }
 
   if (!cleanPid) return;
 
-  // Direct server 302 redirect endpoint with preview=true in a new tab (instant, zero buffering)
   const fallbackUrl = getBillingPdfUrl(cleanPid, { preview: true, ...options });
   window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
 };

@@ -2021,3 +2021,20 @@ export function getBranchDisplayName(patientOrBranch, branches = []) {
 
   return raw ? `Branch ${raw}` : 'Main Diagnostic Lab (Central)';
 }
+
+/**
+ * Returns true unless the catalog record's status explicitly marks it Deactive/Inactive/Disabled.
+ */
+export function isCatalogItemActive(item) {
+  if (!item || typeof item !== 'object') return false;
+  const raw =
+    item.Status ??
+    item.status ??
+    item.TEST_STATUS ??
+    item.PROFILE_STATUS ??
+    item.PKG_STATUS ??
+    item.TEMPLATE_STATUS;
+  if (raw === undefined || raw === null || String(raw).trim() === '') return true;
+  const norm = String(raw).trim().toLowerCase();
+  return !['deactive', 'inactive', 'disabled', 'false', '0', 'no', 'd', 'n'].includes(norm);
+}

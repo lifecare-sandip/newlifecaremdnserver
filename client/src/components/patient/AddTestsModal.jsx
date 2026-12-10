@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Modal from '../common/Modal.jsx';
 import api from '../../services/api';
 import { useMaster } from '../../context/context.master.jsx';
+import { isCatalogItemActive } from '../../utils/labTestUtils.js';
 import { Search, Plus, Check, Trash2, Layers, X, FileText } from 'lucide-react';
 
 export default function AddTestsModal({ isOpen, onClose, patient, reports = [], onTestsAdded }) {
@@ -145,7 +146,12 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
     }
   };
 
-  const filteredTests = tests.filter((t) => {
+  const activeTests = tests.filter(isCatalogItemActive);
+  const activeProfiles = profiles.filter(isCatalogItemActive);
+  const activePackages = packages.filter(isCatalogItemActive);
+  const activeTemplates = templates.filter(isCatalogItemActive);
+
+  const filteredTests = activeTests.filter((t) => {
     if (!searchTerm) return true;
     const q = searchTerm.toLowerCase().trim();
     const name = String(t.Name || t.name || '').toLowerCase();
@@ -154,7 +160,7 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
     return name.includes(q) || id.includes(q) || shortName.includes(q);
   });
 
-  const filteredProfiles = profiles.filter((p) => {
+  const filteredProfiles = activeProfiles.filter((p) => {
     if (!searchTerm) return true;
     const q = searchTerm.toLowerCase().trim();
     const name = String(p.Name || p.name || '').toLowerCase();
@@ -162,7 +168,7 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
     return name.includes(q) || id.includes(q);
   });
 
-  const filteredPackages = packages.filter((pkg) => {
+  const filteredPackages = activePackages.filter((pkg) => {
     if (!searchTerm) return true;
     const q = searchTerm.toLowerCase().trim();
     const name = String(pkg.Name || pkg.name || '').toLowerCase();
@@ -170,7 +176,7 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
     return name.includes(q) || id.includes(q);
   });
 
-  const filteredTemplates = templates.filter((tmpl) => {
+  const filteredTemplates = activeTemplates.filter((tmpl) => {
     if (!searchTerm) return true;
     const q = searchTerm.toLowerCase().trim();
     const name = String(tmpl.TEMPLATE_NAME || tmpl.name || '').toLowerCase();
@@ -196,7 +202,7 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
                 activeTab === 'tests' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Single Tests ({tests.length})
+              Single Tests ({activeTests.length})
             </button>
             <button
               onClick={() => setActiveTab('profiles')}
@@ -204,7 +210,7 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
                 activeTab === 'profiles' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Profiles ({profiles.length})
+              Profiles ({activeProfiles.length})
             </button>
             <button
               onClick={() => setActiveTab('packages')}
@@ -212,7 +218,7 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
                 activeTab === 'packages' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Packages ({packages.length})
+              Packages ({activePackages.length})
             </button>
             <button
               onClick={() => setActiveTab('templates')}
@@ -220,7 +226,7 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
                 activeTab === 'templates' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Templates ({templates.length})
+              Templates ({activeTemplates.length})
             </button>
           </div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Printer,
   Download,
@@ -7,50 +7,60 @@ import {
   ArrowLeft,
   AlertCircle,
   FileText,
-  FileCheck,
 } from 'lucide-react';
-import { openReportPdf, getReportPdfUrl } from '../../services/api';
+import {
+  normalizePatientId,
+  extractDirectReportPdfUrl,
+  resolveDirectPdfUrl,
+  openReportPdf,
+  getReportPdfUrl,
+} from '../../services/api';
 
 export default function AwsReportViewer({
   patientId,
   _patient,
-  initialHeader = true,
-  onHeaderChange,
+  directUrl = '',
   onBack,
   title,
   refreshKey,
 }) {
-  const [withHeader, setWithHeader] = useState(() => initialHeader !== false);
+  const cleanPid = normalizePatientId(patientId || _patient?.patientId || _patient?.slNo);
+  const [reportPdfUrl, setReportPdfUrl] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const iframeRef = useRef(null);
 
-  const cleanPid = patientId
-    ? String(patientId).trim().toUpperCase().startsWith('P')
-      ? `P${String(patientId).trim().replace(/^P+/i, '')}`
-      : `P${String(patientId).trim()}`
-    : '';
+  const loadDirectUrl = useCallback(
+    async (forceFetch = false) => {
+      if (!cleanPid) return;
+      setError('');
+      if (!forceFetch) {
+        const immediate = extractDirectReportPdfUrl(_patient || cleanPid, { addHeader: true, targetUrl: directUrl });
+        if (immediate) {
+          setReportPdfUrl(immediate);
+          setLoading(true);
+          return;
+        }
+      }
+      setLoading(true);
+      try {
+        const resolved = await resolveDirectPdfUrl('report', _patient || cleanPid, {
+          addHeader: true,
+          directUrl: forceFetch ? '' : directUrl,
+          forceFetch,
+        });
+        setReportPdfUrl(resolved);
+      } catch (err) {
+        setLoading(false);
+        setError(err.response?.data?.Message || err.message || 'Unable to load report PDF');
+      }
+    },
+    [cleanPid, _patient, directUrl]
+  );
 
   useEffect(() => {
-    setWithHeader(initialHeader !== false);
-  }, [initialHeader]);
-
-  const reportPdfUrl = cleanPid
-    ? getReportPdfUrl(cleanPid, { addHeader: withHeader, preview: true })
-    : '';
-
-  useEffect(() => {
-    setLoading(true);
-    setError('');
-  }, [cleanPid, withHeader, refreshKey]);
-
-  const handleHeaderToggle = (wantsHeader) => {
-    if (wantsHeader === withHeader) return;
-    setWithHeader(wantsHeader);
-    if (onHeaderChange) {
-      onHeaderChange(wantsHeader);
-    }
-  };
+    loadDirectUrl(false);
+  }, [loadDirectUrl, refreshKey]);
 
   const handlePrint = () => {
     if (iframeRef.current) {
@@ -62,21 +72,35 @@ export default function AwsReportViewer({
         console.warn('Iframe print error:', e);
       }
     }
-    openReportPdf(cleanPid, { addHeader: withHeader, preview: true });
+    if (reportPdfUrl) {
+      window.open(reportPdfUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      openReportPdf(cleanPid, { addHeader: true, preview: true });
+    }
   };
 
   const handleDownload = () => {
+    if (reportPdfUrl && /^https?:\/\//i.test(reportPdfUrl)) {
+      const dlUrl = reportPdfUrl.includes('preview=true')
+        ? reportPdfUrl.replace('preview=true', 'preview=false')
+        : `${reportPdfUrl}${reportPdfUrl.includes('?') ? '&' : '?'}preview=false`;
+      window.open(dlUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (!cleanPid) return;
-    window.open(getReportPdfUrl(cleanPid, { addHeader: withHeader, download: true }), '_blank');
+    window.open(getReportPdfUrl(cleanPid, { addHeader: true, download: true }), '_blank', 'noopener,noreferrer');
   };
 
   const handleOpenExternal = () => {
-    openReportPdf(cleanPid, { addHeader: withHeader, preview: true });
+    if (reportPdfUrl) {
+      window.open(reportPdfUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    openReportPdf(_patient || cleanPid, { addHeader: true, targetUrl: directUrl });
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-130px)] min-h-[680px] w-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      {/* Top Action Bar */}
+    <div className="flex flex-col h-[calc(100vh-140px)] min-h-[640px] w-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="flex flex-wrap items-center justify-between px-4 py-3 bg-slate-900 text-white shrink-0 border-b border-slate-800 gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {onBack && (
@@ -91,53 +115,16 @@ export default function AwsReportViewer({
           <div className="flex items-center gap-2 truncate">
             <FileText className="w-4 h-4 text-teal-400 shrink-0" />
             <span className="text-xs font-bold text-white tracking-wide truncate">
-              {title || 'AWS Official Diagnostic Report'}
+              {title || 'Diagnostic Report'}
             </span>
           </div>
         </div>
 
-        {/* Header Toggle Options: With Header vs Without Header */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="inline-flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700">
-            <button
-              type="button"
-              onClick={() => handleHeaderToggle(true)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
-                withHeader
-                  ? 'bg-teal-500 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Report with official letterhead header (header: true)"
-            >
-              <FileCheck className="w-3.5 h-3.5" />
-              <span>With Header</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleHeaderToggle(false)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
-                !withHeader
-                  ? 'bg-teal-500 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Report without header (header: false, for pre-printed stationery)"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Without Header</span>
-            </button>
-          </div>
-
-          <div className="h-4 w-px bg-slate-700 hidden sm:block" />
-
+        <div className="flex items-center gap-1.5">
           <button
-            onClick={() => {
-              if (iframeRef.current && reportPdfUrl) {
-                setLoading(true);
-                iframeRef.current.src = reportPdfUrl;
-              }
-            }}
+            onClick={() => loadDirectUrl(true)}
             className="p-2 text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition-colors cursor-pointer"
-            title="Reload authentic report from AWS server"
+            title="Refresh Direct Report"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-teal-400' : ''}`} />
           </button>
@@ -145,7 +132,7 @@ export default function AwsReportViewer({
           <button
             onClick={handleOpenExternal}
             className="p-2 text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-lg transition-all cursor-pointer shadow-xs"
-            title="Open official AWS Report in a new tab"
+            title="Open in New Tab"
           >
             <ExternalLink className="w-4 h-4" />
           </button>
@@ -153,7 +140,7 @@ export default function AwsReportViewer({
           <button
             onClick={handleDownload}
             className="p-2 text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 rounded-lg transition-all cursor-pointer shadow-xs"
-            title={`Download official PDF as Report_${cleanPid}${withHeader ? '_WithHeader' : '_WithoutHeader'}.pdf`}
+            title="Download PDF"
           >
             <Download className="w-4 h-4" />
           </button>
@@ -161,23 +148,19 @@ export default function AwsReportViewer({
           <button
             onClick={handlePrint}
             className="p-2 text-white bg-teal-500 hover:bg-teal-600 active:scale-95 rounded-lg transition-all cursor-pointer shadow-xs"
-            title="Print official AWS Diagnostic Report"
+            title="Print Report"
           >
             <Printer className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Report Viewport - Direct Authentic AWS PDF */}
       <div className="flex-1 w-full bg-slate-200/80 relative">
-        {loading && (
+        {loading && !error && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-50/90 backdrop-blur-xs">
             <RefreshCw className="w-8 h-8 animate-spin text-teal-500 mb-3" />
             <span className="text-sm font-semibold text-slate-800">
-              Loading authentic diagnostic report directly from AWS server...
-            </span>
-            <span className="text-xs text-slate-500 mt-1">
-              Header mode: {withHeader ? 'With Header (header: true)' : 'Without Header (header: false)'}
+              Opening direct report PDF...
             </span>
           </div>
         )}
@@ -187,15 +170,13 @@ export default function AwsReportViewer({
             <div className="w-12 h-12 rounded-full bg-rose-100 flex items-center justify-center text-rose-600 mb-3">
               <AlertCircle className="w-6 h-6" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900 mb-1">
-              Unable to Load AWS Report
-            </h3>
+            <h3 className="text-sm font-bold text-slate-900 mb-1">Unable to Preview Report</h3>
             <p className="text-xs text-slate-500 max-w-md mb-4">{error}</p>
             <button
               onClick={handleOpenExternal}
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs cursor-pointer"
             >
-              Open in New Tab Directly
+              Open Directly in New Tab
             </button>
           </div>
         ) : reportPdfUrl ? (
@@ -206,17 +187,12 @@ export default function AwsReportViewer({
             onLoad={() => setLoading(false)}
             onError={() => {
               setLoading(false);
-              setError('Unable to embed report preview inline. Click below to open in a new tab.');
+              setError('Unable to embed report preview inline. Click below to open directly in a new tab.');
             }}
             className="w-full h-full border-0"
-            title="AWS Diagnostic Report PDF"
+            title="Diagnostic Report PDF"
           />
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-white">
-            <AlertCircle className="w-8 h-8 text-amber-500 mb-2" />
-            <p className="text-sm font-semibold text-slate-700">No report available for this patient yet.</p>
-          </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

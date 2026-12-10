@@ -853,13 +853,13 @@ export const streamInvoicePdf = async (req, res, next) => {
       }
     }
 
-    // Check cached billing summary first for existing billUrl
-    let summary = upstreamService.getCachedBilling(cleanPatientId);
+    // Fetch live billing summary directly from upstream API so billUrl is always current (no stale cache)
+    let summary = await upstreamService.getBillingSummary(cleanPatientId, req.user?.upstreamSid);
     let billUrl = summary?.billUrl;
 
     if (!billUrl) {
-      summary = await upstreamService.getBillingSummary(cleanPatientId, req.user?.upstreamSid);
-      billUrl = summary?.billUrl;
+      const cached = upstreamService.getCachedBilling(cleanPatientId);
+      billUrl = cached?.billUrl;
     }
 
     if (!billUrl) {

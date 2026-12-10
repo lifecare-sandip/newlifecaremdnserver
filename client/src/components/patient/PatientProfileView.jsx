@@ -78,23 +78,7 @@ export default function PatientProfileView({
 }) {
   const [activeTab, setActiveTab] = useState('tests'); // 'tests' | 'timeline' | 'deposits'
   const [showWhatsAppDropdown, setShowWhatsAppDropdown] = useState(false);
-  const [showReportMenu, setShowReportMenu] = useState(false);
-  const reportMenuRef = useRef(null);
   const [journeyData, setJourneyData] = useState(null);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (reportMenuRef.current && !reportMenuRef.current.contains(e.target)) {
-        setShowReportMenu(false);
-      }
-    };
-    if (showReportMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showReportMenu]);
 
   if (!patient) {
     return (
@@ -511,290 +495,19 @@ export default function PatientProfileView({
             </div>
           </div>
         </div>
-      </div>
 
-      {/* RIGHT COLUMN: Quick Actions, Financials, Tests Tab (8 cols) */}
-      <div className="lg:col-span-8 space-y-4">
-        {/* Quick Actions (Screenshot 2: 6 Colorful Buttons) */}
-        <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs">
-          <div className="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
-            <span>🚀</span> Quick Actions
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {/* 0. Order Tests (Vibrant Violet) */}
-            <button
-              onClick={onAddTests}
-              className="flex items-center justify-center gap-1.5 bg-violet-600 hover:bg-violet-700 active:scale-95 text-white font-bold text-xs py-2 px-2.5 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-            >
-              <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Order Tests</span>
-            </button>
-
-            {/* 1. Add Deposit / Record Payment (Vibrant Emerald) */}
-            <button
-              onClick={onAddDeposit}
-              className="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs py-2 px-2.5 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-            >
-              <PlusCircle className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Add Deposit</span>
-            </button>
-
-            {/* 2. View Invoice (Vibrant Amber) - Opens billing/invoice panel directly */}
-            <button
-              onClick={onPrintInvoice}
-              className="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xs py-2 px-2.5 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-              title="View official Diagnostic Billing & Invoice panel"
-            >
-              <Printer className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">View Invoice</span>
-            </button>
-
-            {/* 2b. View Report (Vibrant Teal) with With Header / Without Header options */}
-            {onPrintReport && (
-              <div className="relative" ref={reportMenuRef}>
-                <button
-                  type="button"
-                  onClick={() => setShowReportMenu((prev) => !prev)}
-                  className="w-full flex items-center justify-center gap-1 bg-teal-600 hover:bg-teal-700 active:scale-95 text-white font-bold text-xs py-2 px-2.5 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-                  title="Choose header option to view official Report"
-                >
-                  <FileText className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">View Report</span>
-                  <ChevronDown className={`w-3 h-3 shrink-0 transition-transform duration-200 ${showReportMenu ? 'rotate-180' : ''}`} />
-                </button>
-
-                {showReportMenu && (
-                  <div className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white border border-teal-200 rounded-xl shadow-xl py-1.5 min-w-[175px] animate-in fade-in zoom-in-95 duration-150">
-                    <div className="px-3 py-1 text-[10px] font-bold text-teal-800 uppercase tracking-wider bg-teal-50 border-b border-teal-100 mb-1">
-                      Choose Header Option
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowReportMenu(false);
-                        onPrintReport(true);
-                      }}
-                      className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-900 flex items-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <FileCheck className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                      <div>
-                        <div className="font-bold text-slate-800">With Header</div>
-                        <div className="text-[10px] text-slate-400 font-normal">Header: true (Official logo)</div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowReportMenu(false);
-                        onPrintReport(false);
-                      }}
-                      className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-900 flex items-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                      <div>
-                        <div className="font-bold text-slate-800">Without Header</div>
-                        <div className="text-[10px] text-slate-400 font-normal">Header: false (Letterhead stationery)</div>
-                      </div>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 3. Add Discount (Vibrant Rose) */}
-            <button
-              onClick={onAddDiscount}
-              className="flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs py-2 px-2.5 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-            >
-              <MinusCircle className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Add Discount</span>
-            </button>
-
-            {/* 4. Receive Sample (Vibrant Indigo / Accessioned Soft) */}
-            <button
-              onClick={onReceiveSample}
-              className={`flex items-center justify-center gap-1.5 font-bold text-xs py-2 px-2.5 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
-                isSampleReceived
-                  ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200'
-                  : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white'
-              }`}
-              title={
-                isSampleReceived
-                  ? `Specimen already accessioned (${patient?.sampleTime || 'Received'})`
-                  : 'Receive and accession sample specimens (RECEIVESAMPLE)'
-              }
-            >
-              <TestTube className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{isSampleReceived ? 'Sample Received ✓' : 'Receive Sample'}</span>
-            </button>
-
-            {/* 6. Release Report (Vibrant Teal / Finalized Soft) */}
-            <button
-              onClick={onReleaseReport}
-              className={`flex items-center justify-center gap-1.5 font-bold text-xs py-2 px-2.5 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
-                isReportReleased
-                  ? 'bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200'
-                  : 'bg-teal-600 hover:bg-teal-700 active:scale-95 text-white'
-              }`}
-              title={
-                isReportReleased
-                  ? 'Diagnostic report is already finalized & released'
-                  : 'Release finalized diagnostic report for collection & printing (RELEASEREPORT)'
-              }
-            >
-              <Send className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{isReportReleased ? 'Report Released ✓' : 'Release Report'}</span>
-            </button>
-
-            {/* 6b. Recall Report (Task 10: RECALLPORT) */}
-            {onRecallReport && (
-              <button
-                onClick={onRecallReport}
-                className="flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs py-2 px-2.5 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-                title="Recall report back to testing/draft status (RECALLPORT)"
-              >
-                <Undo2 className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Recall Report</span>
-              </button>
-            )}
-
-            {/* 7. WhatsApp Resend with Message Type Dropdown (Task 11) */}
-            <div className="relative">
-              <div className="flex rounded-xl shadow-xs overflow-hidden h-full">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenWhatsAppModal
-                      ? onOpenWhatsAppModal('patientReportMsg')
-                      : onSendWhatsApp && onSendWhatsApp('patientReportMsg')
-                  }
-                  className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs py-2 px-2 transition-all cursor-pointer truncate outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-                  title="Send report directly to patient via WhatsApp (sendType=patientReportMsg)"
-                >
-                  <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">WhatsApp</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowWhatsAppDropdown((prev) => !prev)}
-                  className="px-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center border-l border-emerald-500/50 cursor-pointer transition-colors outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-                  title="Select WhatsApp Message Type"
-                >
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${showWhatsAppDropdown ? 'rotate-180' : ''}`} />
-                </button>
-              </div>
-
-              {/* Dropdown Menu for all 4 types */}
-              {showWhatsAppDropdown && (
-                <div
-                  className="absolute right-0 top-full mt-1.5 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-40 p-2 space-y-1 animate-in fade-in zoom-in-95 duration-150 text-xs"
-                  onClick={() => setShowWhatsAppDropdown(false)}
-                >
-                  <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
-                    <span>Select Message Type</span>
-                    <span className="font-mono text-indigo-600">sendType</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSendWhatsApp
-                        ? onSendWhatsApp('onboardingMsg')
-                        : onOpenWhatsAppModal && onOpenWhatsAppModal('onboardingMsg')
-                    }
-                    className="w-full text-left px-2.5 py-2 hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 rounded-xl flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0">
-                      <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
-                    </div>
-                    <div>
-                      <span className="font-bold block text-xs text-slate-900">1. Onboarding Message</span>
-                      <span className="text-[10px] text-slate-400 font-mono">sendType=onboardingMsg</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSendWhatsApp
-                        ? onSendWhatsApp('patientReportMsg')
-                        : onOpenWhatsAppModal && onOpenWhatsAppModal('patientReportMsg')
-                    }
-                    className="w-full text-left px-2.5 py-2 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 rounded-xl flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
-                      <FileText className="w-3.5 h-3.5 text-emerald-600" />
-                    </div>
-                    <div>
-                      <span className="font-bold block text-xs text-slate-900">2. Report to Patient</span>
-                      <span className="text-[10px] text-slate-400 font-mono">sendType=patientReportMsg</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSendWhatsApp
-                        ? onSendWhatsApp('doctorReportMsg')
-                        : onOpenWhatsAppModal && onOpenWhatsAppModal('doctorReportMsg')
-                    }
-                    className="w-full text-left px-2.5 py-2 hover:bg-blue-50 text-slate-700 hover:text-blue-800 rounded-xl flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0">
-                      <Stethoscope className="w-3.5 h-3.5 text-blue-600" />
-                    </div>
-                    <div>
-                      <span className="font-bold block text-xs text-slate-900">3. Report to Doctor</span>
-                      <span className="text-[10px] text-slate-400 font-mono">sendType=doctorReportMsg</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onSendWhatsApp
-                        ? onSendWhatsApp('agentReportMsg')
-                        : onOpenWhatsAppModal && onOpenWhatsAppModal('agentReportMsg')
-                    }
-                    className="w-full text-left px-2.5 py-2 hover:bg-purple-50 text-slate-700 hover:text-purple-800 rounded-xl flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-center shrink-0">
-                      <Building2 className="w-3.5 h-3.5 text-purple-600" />
-                    </div>
-                    <div>
-                      <span className="font-bold block text-xs text-slate-900">4. Report to Agent</span>
-                      <span className="text-[10px] text-slate-400 font-mono">sendType=agentReportMsg</span>
-                    </div>
-                  </button>
-
-                  <div className="pt-1.5 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => onOpenWhatsAppModal && onOpenWhatsAppModal('patientReportMsg')}
-                      className="w-full text-center py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 rounded-xl cursor-pointer transition-colors"
-                    >
-                      Open WhatsApp Notification Hub...
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Dedicated WhatsApp Report Dispatch Section (Task 11: 4 Channels) */}
-        <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center">
+        {/* Dedicated WhatsApp Dispatch Center Card (Under Patient Profile & Report Status) */}
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-1.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
                 <MessageSquare className="w-3.5 h-3.5" />
               </div>
-              <h4 className="text-xs font-bold text-slate-800">
-                WhatsApp Dispatch Center
+              <h4 className="text-xs font-bold text-slate-800 truncate">
+                WhatsApp Dispatch
               </h4>
-              <span className="text-[10px] font-mono bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">
-                4 Supported Channels
+              <span className="text-[10px] font-mono bg-emerald-50 text-emerald-700 font-bold px-1.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                4 Channels
               </span>
             </div>
 
@@ -802,16 +515,15 @@ export default function PatientProfileView({
               <button
                 type="button"
                 onClick={() => onOpenWhatsAppModal('patientReportMsg')}
-                className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
               >
-                <span>Dispatch Hub & Preview →</span>
+                <span>Hub & Preview →</span>
               </button>
             )}
           </div>
 
-          {/* 4 Separate Buttons */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {/* Button 1: Onboarding Message */}
+          {/* 4 Separate Channel Buttons in 2x2 Grid */}
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() =>
@@ -819,14 +531,13 @@ export default function PatientProfileView({
                   ? onSendWhatsApp('onboardingMsg')
                   : onOpenWhatsAppModal && onOpenWhatsAppModal('onboardingMsg')
               }
-              className="flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 font-bold text-xs py-2 px-2 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 font-bold text-[11px] py-2 px-2 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs"
               title="Dispatches welcome greetings, patient ID & barcode (sendType=onboardingMsg)"
             >
               <UserCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span className="truncate">1. Onboarding Msg</span>
+              <span className="truncate">1. Onboarding</span>
             </button>
 
-            {/* Button 2: Report to Patient */}
             <button
               type="button"
               onClick={() =>
@@ -834,14 +545,13 @@ export default function PatientProfileView({
                   ? onSendWhatsApp('patientReportMsg')
                   : onOpenWhatsAppModal && onOpenWhatsAppModal('patientReportMsg')
               }
-              className="flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-bold text-xs py-2 px-2 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 font-bold text-[11px] py-2 px-2 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs"
               title="Dispatches official diagnostic PDF report link to patient (sendType=patientReportMsg)"
             >
               <FileText className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span className="truncate">2. Report to Patient</span>
+              <span className="truncate">2. Patient</span>
             </button>
 
-            {/* Button 3: Report to Doctor */}
             <button
               type="button"
               onClick={() =>
@@ -849,14 +559,13 @@ export default function PatientProfileView({
                   ? onSendWhatsApp('doctorReportMsg')
                   : onOpenWhatsAppModal && onOpenWhatsAppModal('doctorReportMsg')
               }
-              className="flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 font-bold text-xs py-2 px-2 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 font-bold text-[11px] py-2 px-2 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs"
               title="Dispatches diagnostic findings & report to referring doctor (sendType=doctorReportMsg)"
             >
               <Stethoscope className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-              <span className="truncate">3. Report to Doctor</span>
+              <span className="truncate">3. Doctor</span>
             </button>
 
-            {/* Button 4: Report to Referral Partner */}
             <button
               type="button"
               onClick={() =>
@@ -864,16 +573,266 @@ export default function PatientProfileView({
                   ? onSendWhatsApp('agentReportMsg')
                   : onOpenWhatsAppModal && onOpenWhatsAppModal('agentReportMsg')
               }
-              className="flex items-center justify-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200/80 font-bold text-xs py-2 px-2 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs"
+              className="flex items-center justify-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200/80 font-bold text-[11px] py-2 px-2 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs"
               title="Dispatches report copy & collection update to referral partner (sendType=agentReportMsg)"
             >
               <Building2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-              <span className="truncate">4. Report to Partner</span>
+              <span className="truncate">4. Partner</span>
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Financial Summary 4-Metric Cards matching Screenshot 2 */}
+      {/* RIGHT COLUMN: Quick Actions, Financial Summary, Tests/Journey/Deposits Tabs (8 cols) */}
+      <div className="lg:col-span-8 space-y-4">
+        {/* Quick Actions (3 Structured Rows x 3 Columns) */}
+        <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs">
+          <div className="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+            <span>🚀</span> Quick Actions
+          </div>
+
+          <div className="space-y-2.5">
+            {/* Row 1: Order Tests | Sample Received | View Report */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {/* Order Tests */}
+              <button
+                type="button"
+                onClick={onAddTests}
+                className="flex items-center justify-center gap-1.5 bg-violet-600 hover:bg-violet-700 active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+              >
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Order Tests</span>
+              </button>
+
+              {/* Receive Sample / Sample Received */}
+              <button
+                type="button"
+                onClick={onReceiveSample}
+                className={`flex items-center justify-center gap-1.5 font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
+                  isSampleReceived
+                    ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200'
+                    : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white'
+                }`}
+                title={
+                  isSampleReceived
+                    ? `Specimen already accessioned (${patient?.sampleTime || 'Received'})`
+                    : 'Receive and accession sample specimens (RECEIVESAMPLE)'
+                }
+              >
+                <TestTube className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{isSampleReceived ? 'Sample Received ✓' : 'Receive Sample'}</span>
+              </button>
+
+              {/* View Report (Opens popup directly with Header enabled by default) */}
+              <button
+                type="button"
+                onClick={() => (onPrintReport ? onPrintReport(true) : onFillResults && onFillResults())}
+                className="flex items-center justify-center gap-1.5 bg-teal-600 hover:bg-teal-700 active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                title="View Report PDF (With Header)"
+              >
+                <FileText className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">View Report</span>
+              </button>
+            </div>
+
+            {/* Row 2: Payment Collection | Billing | Discount */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {/* Payment Collection */}
+              <button
+                type="button"
+                onClick={onAddDeposit}
+                className="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                title="Collect payment or add deposit to patient bill"
+              >
+                <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Payment Collection</span>
+              </button>
+
+              {/* Billing */}
+              <button
+                type="button"
+                onClick={onPrintInvoice}
+                className="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                title="View official Diagnostic Billing & Invoice panel"
+              >
+                <Printer className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Billing</span>
+              </button>
+
+              {/* Discount */}
+              <button
+                type="button"
+                onClick={onAddDiscount}
+                className="flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                title="Apply discount to patient invoice"
+              >
+                <MinusCircle className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Discount</span>
+              </button>
+            </div>
+
+            {/* Row 3: Release Report | Recall Report | WhatsApp */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {/* Release Report */}
+              <button
+                type="button"
+                onClick={onReleaseReport}
+                className={`flex items-center justify-center gap-1.5 font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
+                  isReportReleased
+                    ? 'bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200'
+                    : 'bg-teal-600 hover:bg-teal-700 active:scale-95 text-white'
+                }`}
+                title={
+                  isReportReleased
+                    ? 'Diagnostic report is already finalized & released'
+                    : 'Release finalized diagnostic report for collection & printing (RELEASEREPORT)'
+                }
+              >
+                <Send className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{isReportReleased ? 'Report Released ✓' : 'Release Report'}</span>
+              </button>
+
+              {/* Recall Report */}
+              {onRecallReport ? (
+                <button
+                  type="button"
+                  onClick={onRecallReport}
+                  className="flex items-center justify-center gap-1.5 bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                  title="Recall report back to testing/draft status (RECALLPORT)"
+                >
+                  <Undo2 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Recall Report</span>
+                </button>
+              ) : (
+                <div />
+              )}
+
+              {/* WhatsApp Split Button with Message Type Dropdown */}
+              <div className="relative">
+                <div className="flex rounded-xl shadow-xs overflow-hidden h-full">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenWhatsAppModal
+                        ? onOpenWhatsAppModal('patientReportMsg')
+                        : onSendWhatsApp && onSendWhatsApp('patientReportMsg')
+                    }
+                    className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs py-2.5 px-3 transition-all cursor-pointer truncate outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                    title="Send report directly to patient via WhatsApp (sendType=patientReportMsg)"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">WhatsApp</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowWhatsAppDropdown((prev) => !prev)}
+                    className="px-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center border-l border-emerald-500/50 cursor-pointer transition-colors outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                    title="Select WhatsApp Message Type"
+                  >
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${showWhatsAppDropdown ? 'rotate-180' : ''}`} />
+                  </button>
+                </div>
+
+                {/* Dropdown Menu for all 4 types */}
+                {showWhatsAppDropdown && (
+                  <div
+                    className="absolute right-0 top-full mt-1.5 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-40 p-2 space-y-1 animate-in fade-in zoom-in-95 duration-150 text-xs"
+                    onClick={() => setShowWhatsAppDropdown(false)}
+                  >
+                    <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 flex items-center justify-between">
+                      <span>Select Message Type</span>
+                      <span className="font-mono text-indigo-600">sendType</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSendWhatsApp
+                          ? onSendWhatsApp('onboardingMsg')
+                          : onOpenWhatsAppModal && onOpenWhatsAppModal('onboardingMsg')
+                      }
+                      className="w-full text-left px-2.5 py-2 hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 rounded-xl flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0">
+                        <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
+                      </div>
+                      <div>
+                        <span className="font-bold block text-xs text-slate-900">1. Onboarding Message</span>
+                        <span className="text-[10px] text-slate-400 font-mono">sendType=onboardingMsg</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSendWhatsApp
+                          ? onSendWhatsApp('patientReportMsg')
+                          : onOpenWhatsAppModal && onOpenWhatsAppModal('patientReportMsg')
+                      }
+                      className="w-full text-left px-2.5 py-2 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 rounded-xl flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+                        <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                      </div>
+                      <div>
+                        <span className="font-bold block text-xs text-slate-900">2. Report to Patient</span>
+                        <span className="text-[10px] text-slate-400 font-mono">sendType=patientReportMsg</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSendWhatsApp
+                          ? onSendWhatsApp('doctorReportMsg')
+                          : onOpenWhatsAppModal && onOpenWhatsAppModal('doctorReportMsg')
+                      }
+                      className="w-full text-left px-2.5 py-2 hover:bg-blue-50 text-slate-700 hover:text-blue-800 rounded-xl flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0">
+                        <Stethoscope className="w-3.5 h-3.5 text-blue-600" />
+                      </div>
+                      <div>
+                        <span className="font-bold block text-xs text-slate-900">3. Report to Doctor</span>
+                        <span className="text-[10px] text-slate-400 font-mono">sendType=doctorReportMsg</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSendWhatsApp
+                          ? onSendWhatsApp('agentReportMsg')
+                          : onOpenWhatsAppModal && onOpenWhatsAppModal('agentReportMsg')
+                      }
+                      className="w-full text-left px-2.5 py-2 hover:bg-purple-50 text-slate-700 hover:text-purple-800 rounded-xl flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
+                    >
+                      <div className="w-7 h-7 rounded-lg bg-purple-50 border border-purple-200 flex items-center justify-center shrink-0">
+                        <Building2 className="w-3.5 h-3.5 text-purple-600" />
+                      </div>
+                      <div>
+                        <span className="font-bold block text-xs text-slate-900">4. Report to Agent</span>
+                        <span className="text-[10px] text-slate-400 font-mono">sendType=agentReportMsg</span>
+                      </div>
+                    </button>
+
+                    <div className="pt-1.5 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => onOpenWhatsAppModal && onOpenWhatsAppModal('patientReportMsg')}
+                        className="w-full text-center py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 rounded-xl cursor-pointer transition-colors"
+                      >
+                        Open WhatsApp Notification Hub...
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Financial Summary 4-Metric Cards (Above Tests) */}
         <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
@@ -881,6 +840,7 @@ export default function PatientProfileView({
             </div>
             {onEditBill && (
               <button
+                type="button"
                 onClick={onEditBill}
                 className="p-1.5 bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 hover:border-blue-600 rounded-lg shadow-2xs transition-all cursor-pointer active:scale-95"
                 title="Edit bill particulars and rates (BILLUPDATE)"
@@ -945,7 +905,7 @@ export default function PatientProfileView({
           </div>
         </div>
 
-        {/* Tests & Deposits Tabbed Section matching Screenshot 2 */}
+        {/* Tests & Deposits Tabbed Section */}
         <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
           {/* Tabs */}
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-3 pt-2 text-xs font-bold">

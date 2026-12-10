@@ -13,7 +13,6 @@ import {
   ChevronRight,
   Loader2,
   X,
-  GraduationCap,
   AlertCircle,
   Barcode,
   Sparkles,
@@ -49,6 +48,19 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     branch: '0',
   });
 
+  const TITLE_OPTIONS = [
+    { value: 'Mr', label: 'Mr' },
+    { value: 'Mrs', label: 'Mrs' },
+    { value: 'Master', label: 'Master' },
+    { value: 'Baby', label: 'Baby' },
+    { value: 'B/O', label: 'B/O (Baby of)' },
+    { value: 'Dr', label: 'Dr' },
+    { value: 'Other', label: 'Other' },
+  ];
+
+  const [isTitleDropdownOpen, setIsTitleDropdownOpen] = useState(false);
+  const titleDropdownRef = useRef(null);
+
   const [doctorSearchQuery, setDoctorSearchQuery] = useState('');
   const [isDoctorDropdownOpen, setIsDoctorDropdownOpen] = useState(false);
   const doctorDropdownRef = useRef(null);
@@ -79,6 +91,9 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
   // Close dropdowns on outside click
   useEffect(() => {
     const handleOutsideClick = (e) => {
+      if (titleDropdownRef.current && !titleDropdownRef.current.contains(e.target)) {
+        setIsTitleDropdownOpen(false);
+      }
       if (doctorDropdownRef.current && !doctorDropdownRef.current.contains(e.target)) {
         setIsDoctorDropdownOpen(false);
       }
@@ -112,6 +127,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
         refagent: '',
         branch: '0',
       });
+      setIsTitleDropdownOpen(false);
       setDoctorSearchQuery('');
       setIsDoctorDropdownOpen(false);
       setReferralSearchQuery('');
@@ -185,7 +201,13 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
   };
 
   const normalizeSelectTitle = (rawTitle, gender) => {
-    const t = String(rawTitle || '').trim().toLowerCase();
+    const raw = String(rawTitle || '').trim();
+    const t = raw.toLowerCase();
+    if (!raw) {
+      if (String(gender || '').toLowerCase() === 'female') return 'Mrs';
+      if (String(gender || '').toLowerCase() === 'transgender') return 'Other';
+      return 'Mr';
+    }
     if (t === 'mr') return 'Mr';
     if (t === 'mrs' || t === 'miss' || t === 'ms') return 'Mrs';
     if (t === 'master') return 'Master';
@@ -193,9 +215,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     if (t === 'baby') return 'Baby';
     if (t === 'dr') return 'Dr';
     if (t === 'other') return 'Other';
-    if (String(gender || '').toLowerCase() === 'female') return 'Mrs';
-    if (String(gender || '').toLowerCase() === 'transgender') return 'Other';
-    return 'Mr';
+    return raw;
   };
 
   // Fetch patient & booked test details from Public Booking Portal by Booking ID
@@ -274,7 +294,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
         branch: bp.branch || prev.branch || '0',
       }));
 
-      setDoctorSearchQuery(matchedDocId ? matchedDocDisplay : (matchedDocDisplay === 'Self' ? 'Self / Walk-in' : ''));
+      setDoctorSearchQuery(matchedDocDisplay === 'Self' ? 'Self / Walk-in' : (matchedDocDisplay || ''));
       if (matchedRefName) setReferralSearchQuery(matchedRefName);
 
       setFetchedBooking({
@@ -299,15 +319,14 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     setBookingIdInput('');
   };
 
-  // Handle Title Change with Automatic Gender Sync
-  const handleTitleChange = (e) => {
-    const newTitle = e.target.value;
+  // Handle Title Change (supports typing custom words or picking preset options) with Automatic Gender Sync
+  const applyTitleValue = (newTitle) => {
     setFormData((prev) => {
       let newGender = prev.gender;
-      const lower = newTitle.toLowerCase();
+      const lower = String(newTitle || '').trim().toLowerCase();
       if (lower === 'mr' || lower === 'master') {
         newGender = 'Male';
-      } else if (lower === 'mrs') {
+      } else if (lower === 'mrs' || lower === 'miss' || lower === 'ms') {
         newGender = 'Female';
       } else if (lower === 'other') {
         newGender = 'Transgender';
@@ -318,6 +337,16 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
         gender: newGender,
       };
     });
+  };
+
+  const handleTitleChange = (e) => {
+    applyTitleValue(e.target.value);
+    setIsTitleDropdownOpen(true);
+  };
+
+  const handleSelectTitleOption = (optionValue) => {
+    applyTitleValue(optionValue);
+    setIsTitleDropdownOpen(false);
   };
 
   // Handle Box Clicking for Gender
@@ -353,22 +382,13 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     return `${cleanName}, ${formattedDeg}`;
   };
 
-  // When user directly modifies Refer Doctor field
-  const handleReferedDrChange = (e) => {
-    const text = e.target.value;
-    setFormData((prev) => ({
-      ...prev,
-      referedDr: text,
-    }));
-  };
-
-  // When a doctor is selected for Doctor For Commission:
-  // Automatically implicates and populates Refer Doctor!
+  // When a doctor is selected from Master Doctor dropdown
   const handleSelectCommissionDoctor = (doc) => {
     if (!doc || !doc.Name || doc['Doct Id'] === '') {
       setFormData((prev) => ({
         ...prev,
         referDr: '',
+        referedDr: '',
       }));
       setDoctorSearchQuery('');
     } else if (doc['Doct Id'] === 'Self' || doc.Name === 'Self') {
@@ -384,33 +404,35 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
       setFormData((prev) => ({
         ...prev,
         referDr: docId,
-        referedDr: fullNameWithDeg, // Implicates into Refer Doctor
+        referedDr: fullNameWithDeg,
       }));
       setDoctorSearchQuery(fullNameWithDeg);
     }
     setIsDoctorDropdownOpen(false);
   };
 
-  // When user types directly into Commission Doctor field
+  // When user types directly into Master Doctor field (supports catalog match OR custom doctor name)
   const handleDoctorSearchChange = (e) => {
     const text = e.target.value;
     setDoctorSearchQuery(text);
     setIsDoctorDropdownOpen(true);
 
-    if (!text.trim()) {
+    const trimmed = text.trim();
+    if (!trimmed) {
       setFormData((prev) => ({
         ...prev,
         referDr: '',
+        referedDr: '',
       }));
       return;
     }
 
-    const normalized = text.trim().toLowerCase();
+    const normalized = trimmed.toLowerCase();
     if (normalized === 'self' || normalized === 'self / walk-in') {
       setFormData((prev) => ({
         ...prev,
         referDr: '',
-        referedDr: prev.referedDr || 'Self',
+        referedDr: 'Self',
       }));
       return;
     }
@@ -428,22 +450,22 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
       setFormData((prev) => ({
         ...prev,
         referDr: docId,
-        referedDr: prev.referedDr || fullNameWithDeg,
+        referedDr: fullNameWithDeg,
       }));
     } else {
+      // Custom doctor not in Master Catalog: keep referDr blank and store written name in referedDr
       setFormData((prev) => ({
         ...prev,
         referDr: '',
+        referedDr: trimmed,
       }));
     }
   };
 
-  // Find currently matched doctor to display their degree pill
-  const matchedDoctor = doctors.find(
-    (d) =>
-      (formData.referDr && d['Doct Id'] === formData.referDr) ||
-      (formData.referedDr && d.Name && formData.referedDr.toLowerCase().includes(d.Name.toLowerCase()))
-  );
+  // Find currently matched doctor (by ID) to display their degree pill
+  const matchedDoctor = formData.referDr
+    ? doctors.find((d) => String(d['Doct Id'] || d.id || '') === String(formData.referDr))
+    : null;
 
   // Filtered referrals based on search
   const filteredReferrals = references.filter((ref) => {
@@ -523,14 +545,19 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
       return;
     }
 
-    // 4. Validate Master Doctor (Required)
+    // 4. Validate Doctor (Catalog selection OR custom doctor name)
     const normalizedDocQuery = doctorSearchQuery.trim().toLowerCase();
-    const hasConsultingDoctor =
-      Boolean(String(formData.referDr || '').trim()) ||
-      normalizedDocQuery === 'self / walk-in' ||
-      normalizedDocQuery === 'self';
+    const typedDoctorName =
+      normalizedDocQuery === 'self' || normalizedDocQuery === 'self / walk-in'
+        ? 'Self'
+        : doctorSearchQuery.trim();
+    const hasConsultingDoctor = Boolean(
+      String(formData.referDr || '').trim() ||
+        String(formData.referedDr || '').trim() ||
+        typedDoctorName
+    );
     if (!hasConsultingDoctor) {
-      setError('Please select a Master Doctor (Required)');
+      setError('Please select a Master Doctor or enter a Doctor name (Required)');
       return;
     }
 
@@ -547,8 +574,9 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
         ? 'Female'
         : 'Transgender';
 
-      const trimmedReferedDr = String(formData.referedDr || '').trim();
+      const cleanTitle = String(formData.title || '').trim() || 'Mr';
       const cleanReferDr = String(formData.referDr || '').trim();
+      const trimmedReferedDr = String(formData.referedDr || typedDoctorName || '').trim();
       const cleanRefAgent = String(formData.refagent || '').trim();
       const cleanBranch = String(
         formData.branch !== undefined && formData.branch !== null && formData.branch !== ''
@@ -558,6 +586,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
 
       const payload = {
         ...formData,
+        title: cleanTitle,
         gender: cleanGender,
         mobile: cleanMobile,
         regDate: cleanRegDate,
@@ -940,25 +969,67 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
 
           {/* Row 2: Title | Patient Name | Mobile Number */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 3. Title (Auto-changes Gender) */}
-            <div>
+            {/* 3. Title (Editable Word Input + Dropdown List, Auto-changes Gender) */}
+            <div className={`relative ${isTitleDropdownOpen ? 'z-40' : 'z-20'}`} ref={titleDropdownRef}>
               <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
                 Title
               </label>
-              <select
-                name="title"
-                value={formData.title}
-                onChange={handleTitleChange}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-600 shadow-2xs cursor-pointer"
-              >
-                <option value="Mr">Mr</option>
-                <option value="Mrs">Mrs</option>
-                <option value="Master">Master</option>
-                <option value="Baby">Baby</option>
-                <option value="B/O">Baby of ()</option>
-                <option value="Dr">Dr</option>
-                <option value="Other">Other</option>
-              </select>
+              <div className="relative">
+                <input
+                  type="text"
+                  name="title"
+                  placeholder="Type or select title"
+                  value={formData.title}
+                  onFocus={() => setIsTitleDropdownOpen(true)}
+                  onClick={() => setIsTitleDropdownOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' || e.key === 'Tab') {
+                      setIsTitleDropdownOpen(false);
+                    }
+                  }}
+                  onChange={handleTitleChange}
+                  className="w-full pl-3 pr-8 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 shadow-2xs"
+                />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setIsTitleDropdownOpen((prev) => !prev);
+                  }}
+                  aria-label="Toggle title options"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isTitleDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {isTitleDropdownOpen && (
+                  <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-300 rounded-lg shadow-2xl z-50 max-h-52 overflow-y-auto divide-y divide-slate-100">
+                    {TITLE_OPTIONS.map((opt) => {
+                      const isSelected = String(formData.title || '').trim().toLowerCase() === opt.value.toLowerCase();
+                      return (
+                        <div
+                          key={opt.value}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            handleSelectTitleOption(opt.value);
+                          }}
+                          className={`px-3 py-2 cursor-pointer text-xs flex items-center justify-between transition-colors ${
+                            isSelected
+                              ? 'bg-blue-50 text-blue-800 font-bold'
+                              : 'text-slate-800 hover:bg-blue-50 font-medium'
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {opt.value !== opt.label && (
+                            <span className="text-[10px] font-mono text-slate-400">{opt.value}</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* 4. Patient Name (Required) */}
@@ -1062,16 +1133,27 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               </div>
             </div>
 
-            {/* 8. Master Doctor (Required - Searchable Autocomplete) */}
+            {/* 8. Master Doctor (Required - Searchable Catalog OR Custom Doctor Name) */}
             <div className={`relative ${isDoctorDropdownOpen ? 'z-40' : 'z-20'}`} ref={doctorDropdownRef}>
-              <label className="text-[11px] font-semibold text-slate-500 block mb-1.5">
-                Master Doctor <span className="text-rose-500 font-bold">*</span>
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[11px] font-semibold text-slate-500 block">
+                  Master Doctor <span className="text-rose-500 font-bold">*</span>
+                </label>
+                {matchedDoctor?.Deg ? (
+                  <span className="text-[10px] text-blue-700 font-bold bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded-md">
+                    {matchedDoctor.Deg}
+                  </span>
+                ) : doctorSearchQuery.trim() && !formData.referDr && !['self', 'self / walk-in'].includes(doctorSearchQuery.trim().toLowerCase()) ? (
+                  <span className="text-[10px] text-amber-700 font-semibold bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded-md">
+                    Custom Name
+                  </span>
+                ) : null}
+              </div>
               <div className="relative">
                 <input
                   type="text"
                   required
-                  placeholder="Type initials to search master doctor..."
+                  placeholder="Select master doctor or type custom name..."
                   value={doctorSearchQuery}
                   onFocus={() => setIsDoctorDropdownOpen(true)}
                   onClick={() => setIsDoctorDropdownOpen(true)}
@@ -1127,8 +1209,10 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
                         </div>
                       ))
                     ) : (
-                      <div className="p-3 text-center text-slate-400 italic text-xs">
-                        No matching doctor found
+                      <div className="p-3 text-center text-amber-700 bg-amber-50/50 text-xs font-medium">
+                        {doctorSearchQuery.trim()
+                          ? `Not in Master Catalog — "${doctorSearchQuery.trim()}" will be submitted as written.`
+                          : 'No matching doctor found'}
                       </div>
                     )}
                   </div>
@@ -1137,39 +1221,8 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
             </div>
           </div>
 
-          {/* Row 4: Refer Doctor (Optional) | Referral Partner | Collection Center */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* 9. Refer Doctor (Optional - Directly editable text, auto-filled from Master Doctor) */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[11px] font-semibold text-slate-500 block">
-                  Refer Doctor
-                </label>
-                {matchedDoctor?.Deg && (
-                  <span className="text-[10px] text-blue-700 font-bold bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded-md">
-                    {matchedDoctor.Deg}
-                  </span>
-                )}
-              </div>
-              <div className="relative">
-                <User className="w-4 h-4 text-blue-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  name="referedDr"
-                  placeholder="Doctor Name, (Degree) - Optional"
-                  value={formData.referedDr}
-                  onChange={handleReferedDrChange}
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 shadow-2xs"
-                />
-              </div>
-
-              {matchedDoctor?.Deg && (
-                <div className="mt-1 flex items-center gap-1 text-[11px] text-slate-600">
-                  <GraduationCap className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span>Degree: <strong className="text-slate-800 font-semibold">{matchedDoctor.Deg}</strong></span>
-                </div>
-              )}
-            </div>
+          {/* Row 4: Referral Partner | Collection Center */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
             {/* 10. Referral Partner (Master Catalog) */}
             <div className={`relative ${isReferralDropdownOpen ? 'z-40' : 'z-20'}`} ref={referralDropdownRef}>

@@ -42,6 +42,7 @@ import ResultsCardView from './ResultsCardView.jsx';
 import { normalizeHex6 } from '../common/HexColorPicker.jsx';
 import ClinicalGuideModal from '../common/ClinicalGuideModal.jsx';
 import DoctorApprovalModal from './DoctorApprovalModal.jsx';
+import ReportPreviewModal from './ReportPreviewModal.jsx';
 import EditIndividualReportModal from './EditIndividualReportModal.jsx';
 import TemplateReportModal from './TemplateReportModal.jsx';
 import TemplateReportsEditor from './TemplateReportsEditor.jsx';
@@ -83,6 +84,7 @@ export default function ResultsEntry({
     ? (rawPatientId.toUpperCase().startsWith('P') ? `P${rawPatientId.replace(/^P+/i, '')}` : `P${rawPatientId}`)
     : '';
   const [showTemplatesSection, setShowTemplatesSection] = useState(true);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [deletedTemplateIds, setDeletedTemplateIds] = useState(() => new Set());
   // Helper to normalize status into one of 10 official upstream LIS statuses
@@ -1407,16 +1409,12 @@ export default function ResultsEntry({
             <span className="hidden xl:inline">Guide</span>
           </button>
 
-          {/* Official AWS Report PDF Button */}
+          {/* Official Report Preview Popup Button */}
           <button
             type="button"
-            onClick={() => {
-              const rawPid = patient?.patientId || patient?.slNo;
-              const targetUrl = patient?.printPDFUrl || patient?.reportUrl;
-              openReportPdf(rawPid, { addHeader: true, targetUrl });
-            }}
+            onClick={() => setShowReportModal(true)}
             className="flex items-center gap-1 px-2 py-1 bg-teal-600 hover:bg-teal-700 active:scale-95 text-white rounded-lg text-[11px] font-bold shadow-2xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-            title="Download / Print official AWS Diagnostic Report PDF"
+            title="Preview / Print official Diagnostic Report PDF (With Header)"
           >
             <Printer className="w-3 h-3" />
             <span>View Report</span>
@@ -1881,6 +1879,16 @@ export default function ResultsEntry({
         />
       )}
       */}
+
+      {/* Report Preview Popup Modal */}
+      <ReportPreviewModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        patientId={cleanPatientId}
+        patientName={patient?.name}
+        patient={patient}
+        directUrl={patient?.printPDFUrlWithHeader || patient?.printPDFUrl || patient?.reportUrl}
+      />
 
       {/* Universal Side-Effect Operations Confirmation Modal */}
       <ConfirmationModal

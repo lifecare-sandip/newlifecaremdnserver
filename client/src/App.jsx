@@ -9,6 +9,7 @@ import { LAB_CONFIG } from './config/labConfig.js';
 
 // Common UI
 import Sidebar from './components/common/Sidebar.jsx';
+import HistoryNavBar from './components/common/HistoryNavBar.jsx';
 import PatientRegistrationModal from './components/patient/PatientRegistrationModal.jsx';
 
 // Pages
@@ -58,6 +59,7 @@ const ProtectedLayout = () => {
     <div className="h-screen w-screen max-w-full flex bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-hidden">
       <Sidebar onOpenNewPatient={() => setIsRegisterOpen(true)} />
       <main className="flex-1 p-2 sm:p-3 lg:p-4 overflow-y-auto overflow-x-hidden max-w-[1440px] mx-auto w-full min-w-0">
+        <HistoryNavBar />
         <Outlet context={{ openNewPatient: () => setIsRegisterOpen(true) }} />
       </main>
 

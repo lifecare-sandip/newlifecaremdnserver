@@ -93,51 +93,51 @@ const renderPatientStatus = (status) => {
   switch (s) {
     case STATUS_ENTRY:
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#f43f5e] text-white whitespace-nowrap shadow-2xs">
-          <User className="w-3 h-3" />
-          <span>ENTRY</span>
+        <span className="inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#f43f5e] text-white max-w-full leading-tight shadow-2xs">
+          <User className="w-2.5 h-2.5 shrink-0" />
+          <span className="truncate">ENTRY</span>
         </span>
       );
     case STATUS_SAMPLE:
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white whitespace-nowrap shadow-2xs">
-          <FlaskConical className="w-3 h-3" />
-          <span>SAMPLE</span>
+        <span className="inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-500 text-white max-w-full leading-tight shadow-2xs">
+          <FlaskConical className="w-2.5 h-2.5 shrink-0" />
+          <span className="truncate">SAMPLE</span>
         </span>
       );
     case STATUS_DATA_PART:
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500 text-white whitespace-nowrap shadow-2xs">
-          <FileText className="w-3 h-3" />
-          <span>RESULT PARTLY</span>
+        <span className="inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-sky-500 text-white max-w-full leading-tight shadow-2xs">
+          <FileText className="w-2.5 h-2.5 shrink-0" />
+          <span className="truncate">RESULT PARTLY</span>
         </span>
       );
     case STATUS_DATA_FULL:
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-600 text-white whitespace-nowrap shadow-2xs">
-          <FileCheck className="w-3 h-3" />
-          <span>RESULT FULLY</span>
+        <span className="inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-purple-600 text-white max-w-full leading-tight shadow-2xs">
+          <FileCheck className="w-2.5 h-2.5 shrink-0" />
+          <span className="truncate">RESULT FULLY</span>
         </span>
       );
     case STATUS_REPORT_PRINT:
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-600 text-white whitespace-nowrap shadow-2xs">
-          <Printer className="w-3 h-3" />
-          <span>PRINTING</span>
+        <span className="inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-teal-600 text-white max-w-full leading-tight shadow-2xs">
+          <Printer className="w-2.5 h-2.5 shrink-0" />
+          <span className="truncate">PRINTING</span>
         </span>
       );
     case STATUS_REPORT_RELEASED:
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#10b981] text-white whitespace-nowrap shadow-2xs">
-          <Check className="w-3 h-3" />
-          <span>RELEASED</span>
+        <span className="inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#10b981] text-white max-w-full leading-tight shadow-2xs">
+          <Check className="w-2.5 h-2.5 shrink-0" />
+          <span className="truncate">RELEASED</span>
         </span>
       );
     default:
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#f43f5e] text-white whitespace-nowrap shadow-2xs">
-          <User className="w-3 h-3" />
-          <span>ENTRY</span>
+        <span className="inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#f43f5e] text-white max-w-full leading-tight shadow-2xs">
+          <User className="w-2.5 h-2.5 shrink-0" />
+          <span className="truncate">ENTRY</span>
         </span>
       );
   }
@@ -438,7 +438,7 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
   };
 
   return (
-    <section className="space-y-3 pb-8">
+    <section className="space-y-3 pb-8 w-full min-w-0 max-w-full">
       <Helmet>
         <title>Patient Directory | {LAB_CONFIG.labName}</title>
         <meta
@@ -462,9 +462,9 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
       )}
 
       {/* Top Search & Date Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-3.5 py-2.5 rounded-lg border border-slate-200 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-lg border border-slate-200 shadow-2xs w-full min-w-0">
         {/* Search Input Box */}
-        <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-[200px] max-w-sm">
+        <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-[160px] max-w-sm">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 cursor-pointer" onClick={handleSearchSubmit} />
           <input
             type="text"
@@ -607,26 +607,26 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
         </div>
       </div>
 
-      {/* Patient Table (Matching Screenshot 1 exactly) */}
-      <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+      {/* Patient Table (Constrained strictly to screen width without horizontal scroll) */}
+      <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden w-full min-w-0">
+        <div className="w-full overflow-x-hidden">
+          <table className="w-full table-fixed text-left text-xs border-collapse">
             {/* Professional Light Clean Table Header */}
             <thead>
               <tr className="bg-slate-100/90 text-slate-700 text-[11px] font-bold border-b border-slate-200">
-                <th className="py-2.5 px-3 w-12 text-center text-slate-500">SN</th>
-                <th className="py-2.5 px-3 min-w-[120px] text-slate-500">Barcode / SL No</th>
-                <th className="py-2.5 px-3 min-w-[160px]">Patient Name</th>
-                <th className="py-2.5 px-3 min-w-[75px] text-center text-slate-500">Gender</th>
-                <th className="py-2.5 px-3 min-w-[180px]">Doctor</th>
-                <th className="py-2.5 px-3 w-16 text-slate-500">Center</th>
-                <th className="py-2.5 px-3 min-w-[140px]">
-                  <div className="text-[11px] font-bold text-slate-700 leading-tight">Reg / Sample Time</div>
-                  <div className="text-[9px] font-medium text-slate-400">Date & Collection</div>
+                <th className="py-2.5 px-1.5 w-[4%] text-center text-slate-500">SN</th>
+                <th className="py-2.5 px-2 w-[11%] text-slate-500">Barcode</th>
+                <th className="py-2.5 px-2 w-[17%]">Patient Name</th>
+                <th className="py-2.5 px-1 w-[8%] text-center text-slate-500">Gender</th>
+                <th className="py-2.5 px-2 w-[15%]">Doctor</th>
+                <th className="py-2.5 px-2 w-[10%] text-slate-500">Center</th>
+                <th className="py-2.5 px-1.5 w-[13%]">
+                  <div className="text-[11px] font-bold text-slate-700 leading-tight truncate">Reg / Sample</div>
+                  <div className="text-[9px] font-medium text-slate-400 truncate">Date &amp; Time</div>
                 </th>
-                <th className="py-2.5 px-2 w-8 text-center text-slate-500">₹</th>
-                <th className="py-2.5 px-3 w-28 text-center">Status</th>
-                <th className="py-2.5 px-2 w-16 text-center">Action</th>
+                <th className="py-2.5 px-1 w-[4%] text-center text-slate-500">₹</th>
+                <th className="py-2.5 px-1 w-[11.5%] text-center">Status</th>
+                <th className="py-2.5 px-1 w-[6.5%] text-center">Action</th>
               </tr>
             </thead>
 
@@ -686,17 +686,17 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
                         title="Click to select & expand • Double-click to open patient profile"
                       >
                         {/* SN */}
-                        <td className="py-2.5 px-3 text-center font-bold text-slate-900 text-xs">
+                        <td className="py-2.5 px-1.5 text-center font-bold text-slate-900 text-xs">
                           {snNumber}
                         </td>
 
                         {/* Barcode / SL No (NO PATIENT ID) */}
                         <td
                           onDoubleClick={(e) => handleOpenPatient(p, e)}
-                          className="py-2.5 px-3 font-mono font-bold text-blue-700 text-xs hover:text-blue-900 transition-colors whitespace-nowrap"
-                          title="Double-click to open patient profile"
+                          className="py-2.5 px-2 font-mono font-bold text-blue-700 text-xs hover:text-blue-900 transition-colors"
+                          title={`Barcode: ${p.slNo || p.barcode || '-'} • Double-click to open`}
                         >
-                          <span className="bg-blue-50 border border-blue-200/70 px-2 py-0.5 rounded text-[11px]">
+                          <span className="inline-block max-w-full truncate align-bottom bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded text-[10.5px]">
                             {p.slNo || p.barcode || '-'}
                           </span>
                         </td>
@@ -704,17 +704,17 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
                         {/* Patient Name */}
                         <td
                           onDoubleClick={(e) => handleOpenPatient(p, e)}
-                          className="py-2.5 px-3 font-bold text-slate-900 text-xs hover:text-blue-600 hover:underline transition-colors"
-                          title="Double-click to open patient profile"
+                          className="py-2.5 px-2 font-bold text-slate-900 text-xs hover:text-blue-600 hover:underline transition-colors break-words"
+                          title={`${p.title ? `${p.title} ` : ''}${p.name || ''} • Double-click to open`}
                         >
                           {p.title ? `${p.title} ` : ''}
                           {p.name}
                         </td>
 
                         {/* Gender: Mentioned clearly without unicode */}
-                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                        <td className="py-2.5 px-1 text-center">
                           <span
-                            className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold ${
+                            className={`inline-block max-w-full truncate px-1.5 py-0.5 rounded text-[10px] font-bold ${
                               isMale
                                 ? 'bg-blue-50 text-blue-700 border border-blue-200/60'
                                 : isFemale
@@ -727,28 +727,28 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
                         </td>
 
                         {/* Doctor */}
-                        <td className="py-2.5 px-3 text-xs font-semibold text-slate-700 uppercase truncate max-w-[200px]" title={p.referedDr || 'Self'}>
+                        <td className="py-2.5 px-2 text-xs font-semibold text-slate-700 uppercase truncate" title={p.referedDr || 'Self'}>
                           {p.referedDr || 'Self'}
                         </td>
 
                         {/* Center / Branch */}
-                        <td className="py-2.5 px-3 text-xs text-slate-600 font-medium truncate max-w-[160px]" title={getBranchDisplayName(p, branches)}>
+                        <td className="py-2.5 px-1.5 text-xs text-slate-600 font-medium truncate" title={getBranchDisplayName(p, branches)}>
                           {getBranchDisplayName(p, branches)}
                         </td>
 
                         {/* Reg Date & Sample Time: Clearly separated without confusion */}
-                        <td className="py-2.5 px-3 text-[11px] font-medium whitespace-nowrap">
-                          <div className="flex items-center gap-1.5 leading-snug">
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200/70 rounded px-1 py-0.5">
+                        <td className="py-2.5 px-1.5 text-[10.5px] font-medium">
+                          <div className="flex items-center gap-1 leading-snug min-w-0">
+                            <span className="text-[8.5px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200/70 rounded px-1 py-0.5 shrink-0">
                               REG
                             </span>
-                            <span className="font-semibold text-slate-900 text-xs">
+                            <span className="font-semibold text-slate-900 text-[11px] truncate">
                               {formatDisplayDate(p.regDate || p.collectionDate)}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 leading-snug mt-1">
+                          <div className="flex items-center gap-1 leading-snug mt-1 min-w-0">
                             <span
-                              className={`text-[9px] font-bold uppercase tracking-wider rounded px-1 py-0.5 ${
+                              className={`text-[8.5px] font-bold uppercase tracking-wider rounded px-1 py-0.5 shrink-0 ${
                                 p.sampleTime
                                   ? 'text-amber-700 bg-amber-50 border border-amber-200/70'
                                   : 'text-slate-400 bg-slate-50 border border-slate-200'
@@ -758,13 +758,13 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
                             </span>
                             {p.sampleTime ? (
                               <span
-                                className="font-mono text-[11px] font-semibold text-slate-700"
+                                className="font-mono text-[10px] font-semibold text-slate-700 truncate"
                                 title={`Sample collected: ${p.sampleTime}`}
                               >
                                 {getSampleTimeDisplay(p.sampleTime, p.regDate)}
                               </span>
                             ) : (
-                              <span className="text-[10px] text-slate-400 italic">
+                              <span className="text-[10px] text-slate-400 italic truncate">
                                 Pending
                               </span>
                             )}
@@ -772,7 +772,7 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
                         </td>
 
                         {/* ₹ Payment status badge matching screenshot */}
-                        <td className="py-2.5 px-2 text-center">
+                        <td className="py-2.5 px-1 text-center">
                           {isPaid ? (
                             <span
                               className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700"
@@ -798,15 +798,15 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
                         </td>
 
                         {/* Status badge matching upstream status definitions and screenshot */}
-                        <td className="py-2.5 px-3 text-center">
+                        <td className="py-2.5 px-1 text-center">
                           {renderPatientStatus(p.status)}
                         </td>
 
                         {/* Action Button: Open */}
-                        <td className="py-2.5 px-2 text-center">
+                        <td className="py-2.5 px-1 text-center">
                           <button
                             onClick={(e) => handleOpenPatient(p, e)}
-                            className="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3 py-1 rounded-lg transition-all cursor-pointer shadow-xs"
+                            className="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition-all cursor-pointer shadow-xs"
                           >
                             Open
                           </button>
@@ -1320,6 +1320,8 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
         onClose={() => setPreviewBillPatient(null)}
         patientId={previewBillPatient?.patientId || previewBillPatient?.slNo}
         patientName={previewBillPatient?.name}
+        patient={previewBillPatient}
+        directUrl={previewBillPatient?.billUrl}
       />
 
       {/* Patient Demographic Details Edit Modal */}
