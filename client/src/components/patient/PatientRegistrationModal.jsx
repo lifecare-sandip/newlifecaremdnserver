@@ -24,6 +24,7 @@ import {
   Search,
 } from 'lucide-react';
 import { getLocalDateString } from '../../utils/dateUtils.js';
+import { PATIENT_TITLE_OPTIONS, resolveGenderFromTitle } from '../../utils/labTestUtils.js';
 
 export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdded }) {
   const navigate = useNavigate();
@@ -48,15 +49,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     branch: '0',
   });
 
-  const TITLE_OPTIONS = [
-    { value: 'Mr', label: 'Mr' },
-    { value: 'Mrs', label: 'Mrs' },
-    { value: 'Master', label: 'Master' },
-    { value: 'Baby', label: 'Baby' },
-    { value: 'B/O', label: 'B/O (Baby of)' },
-    { value: 'Dr', label: 'Dr' },
-    { value: 'Other', label: 'Other' },
-  ];
+  const TITLE_OPTIONS = PATIENT_TITLE_OPTIONS;
 
   const [isTitleDropdownOpen, setIsTitleDropdownOpen] = useState(false);
   const titleDropdownRef = useRef(null);
@@ -205,16 +198,16 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
     const t = raw.toLowerCase();
     if (!raw) {
       if (String(gender || '').toLowerCase() === 'female') return 'Mrs';
-      if (String(gender || '').toLowerCase() === 'transgender') return 'Other';
       return 'Mr';
     }
     if (t === 'mr') return 'Mr';
-    if (t === 'mrs' || t === 'miss' || t === 'ms') return 'Mrs';
-    if (t === 'master') return 'Master';
+    if (t === 'mrs') return 'Mrs';
+    if (t === 'ms' || t === 'miss') return 'Ms';
+    if (t === 'w/o') return 'W/O';
     if (t === 'b/o' || t === 'baby of' || t === 'baby of ()' || t === 'b/o (baby of)') return 'B/O';
-    if (t === 'baby') return 'Baby';
+    if (t === 's/o') return 'S/O';
+    if (t === 'master') return 'Master';
     if (t === 'dr') return 'Dr';
-    if (t === 'other') return 'Other';
     return raw;
   };
 
@@ -321,22 +314,11 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
 
   // Handle Title Change (supports typing custom words or picking preset options) with Automatic Gender Sync
   const applyTitleValue = (newTitle) => {
-    setFormData((prev) => {
-      let newGender = prev.gender;
-      const lower = String(newTitle || '').trim().toLowerCase();
-      if (lower === 'mr' || lower === 'master') {
-        newGender = 'Male';
-      } else if (lower === 'mrs' || lower === 'miss' || lower === 'ms') {
-        newGender = 'Female';
-      } else if (lower === 'other') {
-        newGender = 'Transgender';
-      }
-      return {
-        ...prev,
-        title: newTitle,
-        gender: newGender,
-      };
-    });
+    setFormData((prev) => ({
+      ...prev,
+      title: newTitle,
+      gender: resolveGenderFromTitle(newTitle, prev.gender),
+    }));
   };
 
   const handleTitleChange = (e) => {

@@ -2038,3 +2038,28 @@ export function isCatalogItemActive(item) {
   const norm = String(raw).trim().toLowerCase();
   return !['deactive', 'inactive', 'disabled', 'false', '0', 'no', 'd', 'n'].includes(norm);
 }
+
+/**
+ * Official upstream patient title options in display order.
+ */
+export const PATIENT_TITLE_OPTIONS = [
+  { value: 'Mr', label: 'Mr' },
+  { value: 'Mrs', label: 'Mrs' },
+  { value: 'Ms', label: 'Ms' },
+  { value: 'W/O', label: 'W/O' },
+  { value: 'B/O', label: 'B/O' },
+  { value: 'S/O', label: 'S/O' },
+  { value: 'Master', label: 'Master' },
+  { value: 'Dr', label: 'Dr' },
+];
+
+/**
+ * Resolves automatic patient gender for standard titles, preserving current gender for ambiguous/custom titles.
+ */
+export function resolveGenderFromTitle(title, currentGender = 'Male') {
+  const lower = String(title || '').trim().toLowerCase();
+  if (['mr', 'master', 's/o'].includes(lower)) return 'Male';
+  if (['mrs', 'ms', 'miss', 'w/o'].includes(lower)) return 'Female';
+  if (lower === 'other') return 'Transgender';
+  return currentGender;
+}
