@@ -8,7 +8,7 @@
   "labWebsite": "https://lis.getcharge.in",
   "logoUrl": "https://i.ibb.co/gFM4ThWy/Sunrise-Diagnostics-Centre-Logo.png",
   "upstreamDomain": "https://lis.getcharge.in",
-  "upstreamPath": "lab1",
+  "upstreamPath": "lab2",
   "upstreamCookieName": "labauth",
   "localPort": 5001,
   "bookingApiUrl": "https://new-life-care-midnapore-r28a.onrender.com/api/bookings",
