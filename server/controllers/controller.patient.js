@@ -1,5 +1,10 @@
 import { config } from '../config/config.env.js';
-import { upstreamService, API_GET_JOURNEY_STAGES } from '../services/service.upstream.js';
+import {
+  upstreamService,
+  API_GET_JOURNEY_STAGES,
+  API_ADD_TEST_MULTIPLE,
+  API_ADD_TEST_MULTIPLE_REFRESH,
+} from '../services/service.upstream.js';
 import { cacheService, CACHE_KEYS } from '../services/service.cache.js';
 import { invalidateReportCache, getCachedReport } from './controller.report.js';
 import { deletedPatientService } from '../services/service.deletedPatient.js';
@@ -759,9 +764,10 @@ export const deletePatient = async (req, res, next) => {
 
 export const addMultipleTests = async (req, res, next) => {
   try {
-    const { patientId, selectedTestIds, allowRepeat = false } = req.body;
+    const { patientId, selectedTestIds, allowRepeat = false, useRefreshApi = false } = req.body;
+    const isRefreshMode = Boolean(useRefreshApi);
 
-    if (!patientId || !selectedTestIds) {
+    if (!patientId || (!isRefreshMode && !selectedTestIds)) {
       return res.status(400).json({
         STATUS: 'FAILED',
         StatusCode: '400',
@@ -1120,7 +1126,7 @@ export const addMultipleTests = async (req, res, next) => {
     // Deduplicate requested valid tokens
     const requestedTokens = Array.from(new Set(validTokens));
 
-    if (requestedTokens.length === 0) {
+    if (!isRefreshMode && requestedTokens.length === 0) {
       return res.status(400).json({
         STATUS: 'FAILED',
         StatusCode: '400',
@@ -1129,9 +1135,9 @@ export const addMultipleTests = async (req, res, next) => {
     }
 
     // Upstream ADDTESTMULTIPLE is an append operation that inserts new test records.
-    // If allowRepeat is false, filter out items that the patient has already booked.
-    // Sending already-booked items causes upstream database primary key/unique constraint violation (1211).
-    const tokensToAdd = allowRepeat
+    // Upstream ADDTESTMULTIPLEREFRESH replaces/refreshes the full test set when saved tests are removed/modified.
+    // Only filter out already-booked items in append mode when allowRepeat is false.
+    const tokensToAdd = (isRefreshMode || allowRepeat)
       ? requestedTokens
       : requestedTokens.filter((token) => {
         const upper = token.toUpperCase();
@@ -1157,8 +1163,8 @@ export const addMultipleTests = async (req, res, next) => {
         return true;
       });
 
-    // If all requested tokens are already booked on this patient, return early success without triggering 1211
-    if (tokensToAdd.length === 0) {
+    // If all requested tokens are already booked on this patient in append mode, return early success without triggering 1211
+    if (!isRefreshMode && tokensToAdd.length === 0) {
       return res.json({
         STATUS: 'SUCCESS',
         StatusCode: '0000',
@@ -1178,18 +1184,18 @@ export const addMultipleTests = async (req, res, next) => {
     });
 
     const sanitizedTestIds = normalizedTokens.join(',');
-    console.log(`[AddTests] Ordering ${normalizedTokens.length} new item(s) via ADDTESTMULTIPLE for patient ${cleanPatientId}: ${sanitizedTestIds}`);
+    const apiAction = isRefreshMode ? API_ADD_TEST_MULTIPLE_REFRESH : API_ADD_TEST_MULTIPLE;
+    console.log(`[AddTests] Ordering/saving ${normalizedTokens.length} item(s) via ${apiAction} for patient ${cleanPatientId}: ${sanitizedTestIds}`);
 
     const params = {
       patientId: cleanPatientId,
       selectedTestIds: sanitizedTestIds,
     };
 
-    // Primary & Only API: Call ADDTESTMULTIPLE directly with the NEW items
-    const upstreamData = await upstreamService.post('ADDTESTMULTIPLE', params, null, req.user?.upstreamSid);
+    const upstreamData = await upstreamService.post(apiAction, params, null, req.user?.upstreamSid);
 
     if (upstreamData?.StatusCode === '1211' || upstreamData?.STATUS === 'FAILED') {
-      console.error('[AddTests] Upstream ADDTESTMULTIPLE returned error (1211):', {
+      console.error(`[AddTests] Upstream ${apiAction} returned error (1211):`, {
         patientId: cleanPatientId,
         selectedTestIds: sanitizedTestIds,
         upstreamData,
@@ -1198,7 +1204,7 @@ export const addMultipleTests = async (req, res, next) => {
       const errMsg =
         upstreamData?.Message && upstreamData?.Message !== 'Error In Proccessing - 1211'
           ? upstreamData.Message
-          : `Upstream server was unable to add test (1211). Please verify selected investigation(s) [${sanitizedTestIds}] for patient #${cleanPatientId}.`;
+          : `Upstream server was unable to update tests (1211). Please verify selected investigation(s) [${sanitizedTestIds}] for patient #${cleanPatientId}.`;
 
       return res.status(400).json({
         STATUS: 'FAILED',
@@ -1210,6 +1216,7 @@ export const addMultipleTests = async (req, res, next) => {
 
     invalidateReportCache(cleanPatientId);
     invalidatePatientListCache();
+    upstreamService.billingCache?.delete(cleanPatientId);
 
     // Construct authentic upstream AWS billing URL
     const sidToUse = req.user?.upstreamSid || '';
@@ -1247,7 +1254,9 @@ export const addMultipleTests = async (req, res, next) => {
     return res.json({
       STATUS: upstreamData?.STATUS || 'SUCCESS',
       StatusCode: upstreamData?.StatusCode || '0000',
-      Message: upstreamData?.Message || 'Tests added successfully',
+      Message: upstreamData?.Message || (isRefreshMode ? 'Tests updated successfully' : 'Tests added successfully'),
+      api: apiAction,
+      useRefreshApi: isRefreshMode,
       patientId: cleanPatientId,
       selectedTestIds: sanitizedTestIds,
       billUrl: finalBillUrl,

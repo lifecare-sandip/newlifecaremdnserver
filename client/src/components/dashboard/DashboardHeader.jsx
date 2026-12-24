@@ -14,7 +14,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import ClinicalGuideModal from '../common/ClinicalGuideModal.jsx';
-import { LAB_CONFIG } from '../../config/labConfig.js';
+import { useLabConfig } from '../../config/labConfig.js';
 
 export default function DashboardHeader({
   onOpenNewPatient,
@@ -23,6 +23,7 @@ export default function DashboardHeader({
   refreshing = false,
   totalPatients = 0,
 }) {
+  const LAB_CONFIG = useLabConfig();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isGuideOpen, setIsGuideOpen] = useState(false);

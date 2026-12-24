@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { useAuth } from '../context/context.auth.jsx';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api.js';
-import { LAB_CONFIG } from '../config/labConfig.js';
+import { useLabConfig, handleLogoError } from '../config/labConfig.js';
 import {
   Lock,
   User,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 
 export default function LoginPage() {
+  const LAB_CONFIG = useLabConfig();
   const { login } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -216,6 +217,8 @@ export default function LoginPage() {
         <img
           src={LAB_CONFIG.logoUrl}
           alt="Watermark"
+          referrerPolicy="no-referrer"
+          onError={handleLogoError}
           className="w-full h-full object-contain filter grayscale invert"
         />
       </div>
@@ -260,6 +263,8 @@ export default function LoginPage() {
           <img
             src={LAB_CONFIG.logoUrl}
             alt={LAB_CONFIG.labName}
+            referrerPolicy="no-referrer"
+            onError={handleLogoError}
             className="w-11 h-11 rounded-full object-contain bg-white shadow-lg shadow-blue-500/20 shrink-0"
           />
           <div>
@@ -294,6 +299,8 @@ export default function LoginPage() {
               <img
                 src={LAB_CONFIG.logoUrl}
                 alt={LAB_CONFIG.labName}
+                referrerPolicy="no-referrer"
+                onError={handleLogoError}
                 className="w-24 h-24 rounded-full object-contain bg-white p-1 shadow-2xl relative border-2 border-white/80 shrink-0"
               />
             </div>
@@ -399,6 +406,8 @@ export default function LoginPage() {
                 <img
                   src={LAB_CONFIG.logoUrl}
                   alt={LAB_CONFIG.labName}
+                  referrerPolicy="no-referrer"
+                  onError={handleLogoError}
                   className="w-16 h-16 rounded-full object-contain bg-white p-0.5 shadow-xl shadow-blue-600/30 relative"
                 />
               </div>

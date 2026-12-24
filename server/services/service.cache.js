@@ -278,38 +278,67 @@ export const computeNextIdForList = (cacheKey, items = []) => {
 
 class MasterCacheService {
   constructor() {
-    // 24 hours TTL (86400 seconds)
+    // 24 hours TTL (86400 seconds). Never auto-delete expired entries so failed refreshes preserve last-known data.
     this.cache = new NodeCache({
       stdTTL: config.cacheTtlSeconds,
       checkperiod: 600,
+      deleteOnExpire: false,
     });
     this.metadata = new Map();
+    this.lastKnownStore = new Map();
     this.inFlight = new Map();
   }
 
   /**
-   * Get list from cache or fetch from upstream if cache miss
+   * Returns true only if the key has valid non-expired data that has not been marked stale.
+   */
+  isCacheFresh(cacheKey) {
+    const cached = this.cache.get(cacheKey);
+    const meta = this.metadata.get(cacheKey);
+    if (!Array.isArray(cached) || cached.length === 0 || !meta) return false;
+    if (meta.needsRefresh) return false;
+    const expiresAtMs = Number(meta.expiresAtMs || 0);
+    return expiresAtMs > Date.now();
+  }
+
+  /**
+   * Build standardized cache response from an existing preserved snapshot.
+   */
+  buildPreservedResponse(cacheKey, extra = {}) {
+    const snapshot = this.lastKnownStore.get(cacheKey);
+    const cached = this.cache.get(cacheKey);
+    const data = Array.isArray(snapshot?.data) && snapshot.data.length > 0
+      ? snapshot.data
+      : (Array.isArray(cached) ? cached : []);
+    const meta = snapshot || this.metadata.get(cacheKey) || {};
+    const resolvedNextId =
+      meta.nextId !== undefined && meta.nextId !== null
+        ? String(meta.nextId)
+        : computeNextIdForList(cacheKey, data);
+
+    return {
+      data,
+      fromCache: true,
+      cachedAt: meta.cachedAt || null,
+      expiresAt: meta.expiresAt || null,
+      itemCount: data.length,
+      nextId: data.length > 0 ? resolvedNextId : null,
+      signList: meta.signList || DEFAULT_SIGNATURES,
+      ...(meta.accessLevels
+        ? { accessLevels: meta.accessLevels }
+        : (cacheKey === CACHE_KEYS.USER_LIST && data.length > 0
+            ? { accessLevels: extractAccessLevelsFromUserPayload(data) }
+            : {})),
+      ...extra,
+    };
+  }
+
+  /**
+   * Get list from cache if fresh (within 24h TTL), otherwise call upstream GetAPI to refresh ONLY this list.
    */
   async getList(cacheKey, forceRefresh = false, sid = null) {
-    const cached = this.cache.get(cacheKey);
-    const hasValidData = Array.isArray(cached) && cached.length > 0;
-
-    if (!forceRefresh && this.cache.has(cacheKey) && hasValidData) {
-      const meta = this.metadata.get(cacheKey) || {};
-      const resolvedNextId =
-        meta.nextId !== undefined && meta.nextId !== null
-          ? String(meta.nextId)
-          : computeNextIdForList(cacheKey, cached);
-      return {
-        data: cached,
-        fromCache: true,
-        cachedAt: meta.cachedAt,
-        expiresAt: meta.expiresAt,
-        itemCount: cached.length,
-        nextId: resolvedNextId,
-        signList: meta.signList || DEFAULT_SIGNATURES,
-        accessLevels: meta.accessLevels || (cacheKey === CACHE_KEYS.USER_LIST ? extractAccessLevelsFromUserPayload(cached) : undefined),
-      };
+    if (!forceRefresh && this.isCacheFresh(cacheKey)) {
+      return this.buildPreservedResponse(cacheKey, { fromCache: true, refreshFailed: false });
     }
 
     if (this.inFlight.has(cacheKey)) {
@@ -326,7 +355,9 @@ class MasterCacheService {
   }
 
   /**
-   * Fetch latest from upstream and update cache with 24hr TTL
+   * Fetch latest from upstream. Updates stored list ONLY on STATUS === 'SUCCESS'.
+   * On any failure (failed status, session error, network error, no sid), ignores the failure
+   * and keeps the previous master data list untouched.
    */
   async refreshList(cacheKey, sid = null) {
     const mapping = API_MAPPING[cacheKey];
@@ -334,61 +365,78 @@ class MasterCacheService {
       throw new Error(`Unknown cache key: ${cacheKey}`);
     }
 
-    // Resolve active session id passed for this request
     const activeSid = sid || null;
+
+    if (!activeSid) {
+      console.warn(`[Cache] Skipping upstream fetch for ${cacheKey}: no active upstream session ID (preserving existing data if any).`);
+      return this.buildPreservedResponse(cacheKey, {
+        refreshFailed: true,
+        refreshMessage: 'No active upstream session ID',
+      });
+    }
 
     let items = [];
     let nextId = null;
     let signList = null;
     let accessLevels = null;
     let fetchSucceeded = false;
-
-    if (!activeSid) {
-      console.warn(`[Cache] Skipping upstream fetch for ${cacheKey}: no active upstream session ID.`);
-      return {
-        data: [],
-        fromCache: false,
-        cachedAt: null,
-        expiresAt: null,
-        itemCount: 0,
-        nextId: null,
-        signList: DEFAULT_SIGNATURES,
-      };
-    }
+    let failureReason = '';
 
     try {
       console.log(`[Cache] Fetching fresh data from upstream for ${cacheKey} (${mapping.api})...`);
       const rawData = await upstreamService.get(mapping.api, {}, activeSid);
-      if (rawData?.STATUS === 'SUCCESS' || rawData?.StatusCode === '0000') {
-        fetchSucceeded = true;
+      const statusUpper = String(rawData?.STATUS || '').trim().toUpperCase();
+      const statusCode = String(rawData?.StatusCode || '').trim();
+      const isSuccess =
+        rawData &&
+        typeof rawData === 'object' &&
+        !rawData.isSessionExpired &&
+        statusUpper === 'SUCCESS' &&
+        (!statusCode || statusCode === '0000');
+
+      if (isSuccess) {
         const extracted = mapping.extract(rawData);
         if (Array.isArray(extracted)) {
+          fetchSucceeded = true;
           items = extracted;
-        }
-        if (cacheKey === CACHE_KEYS.USER_LIST) {
-          accessLevels = extractAccessLevelsFromUserPayload(items, rawData?.payLoadJSON);
-        }
-        if (rawData?.payLoadJSON?.nextId !== undefined && rawData?.payLoadJSON?.nextId !== null) {
-          nextId = String(rawData.payLoadJSON.nextId);
-        }
-        if (Array.isArray(rawData?.payLoadJSON?.signList) && rawData.payLoadJSON.signList.length > 0) {
-          signList = rawData.payLoadJSON.signList.map((s) => ({
-            id: String(s.Id ?? s.id ?? ''),
-            Id: Number(s.Id ?? s.id ?? 0),
-            name: s.Name ?? s.name ?? s.Post ?? s.designation ?? '',
-            Name: s.Name ?? s.name ?? s.Post ?? s.designation ?? '',
-            post: s.Post ?? s.post ?? s.designation ?? '',
-            Post: s.Post ?? s.post ?? s.designation ?? '',
-            designation: s.Post ?? s.post ?? s.designation ?? '',
-            image: s['Sign Image Source'] ?? s.image ?? '',
-            'Sign Image Source': s['Sign Image Source'] ?? s.image ?? '',
-          }));
+          if (cacheKey === CACHE_KEYS.USER_LIST) {
+            accessLevels = extractAccessLevelsFromUserPayload(items, rawData?.payLoadJSON);
+          }
+          if (rawData?.payLoadJSON?.nextId !== undefined && rawData?.payLoadJSON?.nextId !== null) {
+            nextId = String(rawData.payLoadJSON.nextId);
+          }
+          if (Array.isArray(rawData?.payLoadJSON?.signList) && rawData.payLoadJSON.signList.length > 0) {
+            signList = rawData.payLoadJSON.signList.map((s) => ({
+              id: String(s.Id ?? s.id ?? ''),
+              Id: Number(s.Id ?? s.id ?? 0),
+              name: s.Name ?? s.name ?? s.Post ?? s.designation ?? '',
+              Name: s.Name ?? s.name ?? s.Post ?? s.designation ?? '',
+              post: s.Post ?? s.post ?? s.designation ?? '',
+              Post: s.Post ?? s.post ?? s.designation ?? '',
+              designation: s.Post ?? s.post ?? s.designation ?? '',
+              image: s['Sign Image Source'] ?? s.image ?? '',
+              'Sign Image Source': s['Sign Image Source'] ?? s.image ?? '',
+            }));
+          }
+        } else {
+          failureReason = `Invalid payload structure for ${cacheKey}`;
+          console.warn(`[Cache] ${failureReason}`);
         }
       } else {
-        console.warn(`[Cache] Upstream response not successful for ${cacheKey}: ${rawData?.Message || rawData?.StatusCode}`);
+        failureReason = rawData?.Message || rawData?.StatusCode || rawData?.STATUS || 'Upstream returned failed status';
+        console.warn(`[Cache] Upstream refresh failed for ${cacheKey} (${failureReason}) — keeping existing master data list intact.`);
       }
     } catch (fetchErr) {
-      console.warn(`[Cache] Upstream fetch failed for ${cacheKey}:`, fetchErr.message);
+      failureReason = fetchErr.message || 'Upstream request error';
+      console.warn(`[Cache] Upstream fetch error for ${cacheKey} (${failureReason}) — keeping existing master data list intact.`);
+    }
+
+    // Strictly ignore any failed refresh and preserve existing master data list intact
+    if (!fetchSucceeded) {
+      return this.buildPreservedResponse(cacheKey, {
+        refreshFailed: true,
+        refreshMessage: failureReason || 'Refresh failed; existing master list preserved',
+      });
     }
 
     if (!signList && (cacheKey === CACHE_KEYS.DEPT_LIST || cacheKey === CACHE_KEYS.TEMPLATE_LIST)) {
@@ -397,7 +445,7 @@ class MasterCacheService {
 
     // Template metadata: merge any locally assigned or saved template signatures and rates (Standard, Special 1, Special 2)
     if (cacheKey === CACHE_KEYS.TEMPLATE_LIST && Array.isArray(items) && items.length > 0) {
-      const prevItems = this.cache.get(CACHE_KEYS.TEMPLATE_LIST) || [];
+      const prevItems = this.lastKnownStore.get(CACHE_KEYS.TEMPLATE_LIST)?.data || this.cache.get(CACHE_KEYS.TEMPLATE_LIST) || [];
       const prevMap = new Map();
       if (Array.isArray(prevItems)) {
         prevItems.forEach((p) => {
@@ -429,62 +477,46 @@ class MasterCacheService {
       });
     }
 
-    // Do not fall back to previous-lab hardcoded defaults; if upstream failed, avoid caching empty failure
-    if (!fetchSucceeded) {
-      const existing = this.cache.get(cacheKey);
-      if (Array.isArray(existing) && existing.length > 0) {
-        const meta = this.metadata.get(cacheKey) || {};
-        return {
-          data: existing,
-          fromCache: true,
-          cachedAt: meta.cachedAt || null,
-          expiresAt: meta.expiresAt || null,
-          itemCount: existing.length,
-          nextId: meta.nextId || computeNextIdForList(cacheKey, existing),
-          signList: meta.signList || DEFAULT_SIGNATURES,
-          ...(meta.accessLevels ? { accessLevels: meta.accessLevels } : {}),
-        };
-      }
-      return {
-        data: [],
-        fromCache: false,
-        cachedAt: null,
-        expiresAt: null,
-        itemCount: 0,
-        nextId: null,
-        signList: DEFAULT_SIGNATURES,
-      };
-    }
-
     if (nextId === null || nextId === undefined) {
       nextId = computeNextIdForList(cacheKey, items);
     }
 
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + config.cacheTtlSeconds * 1000);
+    const nowMs = Date.now();
+    const expiresAtMs = nowMs + config.cacheTtlSeconds * 1000;
+    const nowIso = new Date(nowMs).toISOString();
+    const expiresIso = new Date(expiresAtMs).toISOString();
 
     const resolvedAccessLevels =
       cacheKey === CACHE_KEYS.USER_LIST
         ? (accessLevels || extractAccessLevelsFromUserPayload(items))
         : undefined;
 
-    // Save into in-memory node-cache
-    this.cache.set(cacheKey, items, config.cacheTtlSeconds);
-    this.metadata.set(cacheKey, {
-      cachedAt: now.toISOString(),
-      expiresAt: expiresAt.toISOString(),
+    const metaRecord = {
+      cachedAt: nowIso,
+      expiresAt: expiresIso,
+      expiresAtMs,
+      needsRefresh: false,
       api: mapping.api,
       itemCount: items.length,
       nextId: nextId || null,
       signList: signList || DEFAULT_SIGNATURES,
       ...(resolvedAccessLevels ? { accessLevels: resolvedAccessLevels } : {}),
+    };
+
+    // Update active cache and durable last-known-good store
+    this.cache.set(cacheKey, items, 0);
+    this.metadata.set(cacheKey, metaRecord);
+    this.lastKnownStore.set(cacheKey, {
+      ...metaRecord,
+      data: items,
     });
 
     return {
       data: items,
       fromCache: false,
-      cachedAt: now.toISOString(),
-      expiresAt: expiresAt.toISOString(),
+      refreshFailed: false,
+      cachedAt: nowIso,
+      expiresAt: expiresIso,
       itemCount: items.length,
       nextId: nextId || null,
       signList: signList || DEFAULT_SIGNATURES,
@@ -493,50 +525,57 @@ class MasterCacheService {
   }
 
   /**
-   * Invalidate specific cache item (called after update API calls)
+   * Mark a specific list as needing refresh on next read WITHOUT wiping its preserved data.
    */
   async invalidate(cacheKey) {
-    this.cache.del(cacheKey);
-    this.metadata.delete(cacheKey);
-    console.log(`[Cache] Invalidated cache for ${cacheKey}. Will refresh on next read.`);
+    const existingMeta = this.metadata.get(cacheKey);
+    if (existingMeta) {
+      this.metadata.set(cacheKey, {
+        ...existingMeta,
+        needsRefresh: true,
+        expiresAtMs: 0,
+      });
+    }
+    console.log(`[Cache] Marked ${cacheKey} for refresh (existing data preserved until upstream succeeds).`);
   }
 
   /**
-   * Invalidate and immediately refresh
+   * Mark stale and immediately attempt upstream refresh for that single list.
    */
   async invalidateAndRefresh(cacheKey, sid = null) {
-    this.cache.del(cacheKey);
+    await this.invalidate(cacheKey);
     return await this.refreshList(cacheKey, sid);
   }
 
   /**
-   * Flush all cached master lists and metadata
+   * Flush all cached master lists and metadata (explicit full reset)
    */
   clearAll() {
     this.cache.flushAll();
     this.metadata.clear();
+    this.lastKnownStore.clear();
     console.log('[Cache] Cleared all master catalog cache entries.');
   }
 
   /**
-   * Pre-warm all master lists strictly from live upstream when an active session ID is available
+   * Pre-warm master lists from upstream safely (never wipes existing data if any call fails).
    */
-  async warmAllCaches(sid = null) {
+  async warmAllCaches(sid = null, { onlyMissingOrExpired = false } = {}) {
     if (!sid) {
-      console.log('[Cache] Master cache starts empty until an authenticated lab session warms live catalog.');
+      console.log('[Cache] Master cache awaiting authenticated lab session.');
       return;
     }
 
-    console.log('[Cache] Refreshing master lists strictly from upstream (24h TTL)...');
+    console.log(`[Cache] ${onlyMissingOrExpired ? 'Warming missing/expired' : 'Refreshing all'} master lists from upstream (24h TTL)...`);
     const keys = Object.values(CACHE_KEYS);
     for (const key of keys) {
       try {
-        await this.getList(key, true, sid);
+        await this.getList(key, !onlyMissingOrExpired, sid);
       } catch (err) {
         console.warn(`[Cache] Pre-warm failed for ${key}:`, err.message);
       }
     }
-    console.log('[Cache] Master lists ready from upstream.');
+    console.log('[Cache] Master lists sync completed.');
   }
 
   /**
@@ -545,18 +584,21 @@ class MasterCacheService {
   getCacheStats() {
     const stats = {};
     for (const [key, mapping] of Object.entries(API_MAPPING)) {
-      const isCached = this.cache.has(key);
       const meta = this.metadata.get(key) || {};
-      const cachedData = this.cache.get(key);
-      const ttlMs = this.cache.getTtl(key) ? Math.max(0, this.cache.getTtl(key) - Date.now()) : 0;
+      const snapshot = this.lastKnownStore.get(key);
+      const cachedData = snapshot?.data || this.cache.get(key);
+      const expiresAtMs = Number(meta.expiresAtMs || 0);
+      const ttlMs = expiresAtMs > Date.now() ? expiresAtMs - Date.now() : 0;
+      const isFresh = this.isCacheFresh(key);
 
       stats[key] = {
-        isCached,
+        isCached: Array.isArray(cachedData) && cachedData.length > 0,
+        isFresh,
         api: mapping.api,
         cachedAt: meta.cachedAt || null,
         expiresAt: meta.expiresAt || null,
         ttlRemainingSeconds: Math.floor(ttlMs / 1000),
-        itemCount: cachedData ? cachedData.length : 0,
+        itemCount: Array.isArray(cachedData) ? cachedData.length : 0,
       };
     }
     return stats;

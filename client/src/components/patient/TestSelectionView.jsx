@@ -217,6 +217,9 @@ export default function TestSelectionView({
 
   // Combined selected investigations list: existing booked lots + newly added uncommitted lots
   const [selectedTests, setSelectedTests] = useState(existingLots);
+  // Track booked lot IDs deleted locally before saving (switches Save to ADDTESTMULTIPLEREFRESH)
+  const [removedBookedIds, setRemovedBookedIds] = useState([]);
+  const removedBookedIdSet = useMemo(() => new Set(removedBookedIds), [removedBookedIds]);
 
   const currentPid = String(effectivePatient?.patientId || effectivePatient?.slNo || (routeId && !routeId.includes('?') ? routeId : '') || '').trim();
   const previousPidRef = useRef(currentPid);
@@ -226,6 +229,7 @@ export default function TestSelectionView({
     // If the patient changed, strictly reset selectedTests to the new patient's existing lots
     if (previousPidRef.current !== currentPid) {
       previousPidRef.current = currentPid;
+      setRemovedBookedIds([]);
       setSelectedTests(existingLots);
       setSearchTerm('');
       setDuplicateWarning(null);
@@ -234,12 +238,17 @@ export default function TestSelectionView({
       return;
     }
 
+    const keptExistingLots =
+      removedBookedIdSet.size === 0
+        ? existingLots
+        : existingLots.filter((lot) => !removedBookedIdSet.has(lot.id));
+
     setSelectedTests((prev) => {
-      // Build lookup of all already booked lot keys & names in existingLots
+      // Build lookup of all kept already-booked lot keys & names
       const existingKeySet = new Set();
       const existingNameSet = new Set();
 
-      existingLots.forEach((lot) => {
+      keptExistingLots.forEach((lot) => {
         const type = (lot.type || 'TEST').toUpperCase();
         const id = String(lot.testId || lot.id || '').toUpperCase().trim();
         const name = String(lot.name || '').toLowerCase().trim();
@@ -265,7 +274,7 @@ export default function TestSelectionView({
         if (name) existingNameSet.add(name);
       });
 
-      // Keep only newly added items that have not yet been booked into existingLots (must have t.isNew === true)
+      // Keep only newly added items that have not yet been booked into keptExistingLots (must have t.isNew === true)
       const newlyAdded = prev.filter((t) => {
         if (!t.isNew) return false;
         const type = (t.type || 'TEST').toUpperCase();
@@ -285,15 +294,15 @@ export default function TestSelectionView({
       // Avoid creating a new array reference if existing lots and newly added items haven't changed
       if (
         newlyAdded.length === 0 &&
-        prev.length === existingLots.length &&
-        prev.every((p, i) => p.id === existingLots[i]?.id && p.amount === existingLots[i]?.amount)
+        prev.length === keptExistingLots.length &&
+        prev.every((p, i) => p.id === keptExistingLots[i]?.id && p.amount === keptExistingLots[i]?.amount)
       ) {
         return prev;
       }
 
-      return [...existingLots, ...newlyAdded];
+      return [...keptExistingLots, ...newlyAdded];
     });
-  }, [currentPid, existingLots]);
+  }, [currentPid, existingLots, removedBookedIdSet]);
 
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState('');
@@ -462,48 +471,51 @@ export default function TestSelectionView({
       }
     });
 
-    // 2. From patient reports (direct lab parameters)
-    (reports || []).forEach((r) => {
-      if (r.testId) {
-        const tid = String(r.testId).toUpperCase().trim();
-        bookedTestIds.add(tid);
-        if (tid.startsWith('T')) bookedTestIds.add(tid.slice(1));
-        else bookedTestIds.add(`T${tid}`);
-      }
-      if (r.testName) bookedNames.add(String(r.testName).toLowerCase().trim());
-      if (r.profileName && String(r.profileName).trim() !== 'undefined') {
-        const pid = String(r.profileName).toUpperCase().trim();
-        bookedProfIds.add(pid);
-        bookedProfIds.add(pid.replace(/^P+/i, ''));
-      }
-      if (r.packageName && String(r.packageName).trim() !== 'undefined') {
-        const kid = String(r.packageName).toUpperCase().trim();
-        bookedPkgIds.add(kid);
-        bookedPkgIds.add(kid.replace(/^K+/i, ''));
-      }
-    });
-
-    // 2b. From patient templates
-    (templates || []).forEach((tmpl) => {
-      const repId = String(tmpl.reportId || tmpl.templatesId || tmpl.id || '').toUpperCase().trim();
-      const tId = String(tmpl.templatesId || '').toUpperCase().trim();
-      if (repId) bookedTemplateIds.add(repId);
-      if (tId) {
-        bookedTemplateIds.add(tId);
-        bookedTemplateIds.add(tId.replace(/^T+/i, ''));
-      }
-      if (tmpl.TEMPLATE_NAME || tmpl.name) {
-        bookedNames.add(String(tmpl.TEMPLATE_NAME || tmpl.name).toLowerCase().trim());
-      }
-    });
-
-    // 3. From bill test list
-    const billList = patient?.testList || patient?.billing?.testList;
-    if (Array.isArray(billList)) {
-      billList.forEach((b) => {
-        const n = String(b['Bill Particulars'] || b.name || '').toLowerCase().trim();
-        if (n) bookedNames.add(n);
+    // When no booked lots are pending deletion, also check raw server reports/templates/bill rows
+    if (removedBookedIds.length === 0) {
+      // 2. From patient reports (direct lab parameters)
+      (reports || []).forEach((r) => {
+        if (r.testId) {
+          const tid = String(r.testId).toUpperCase().trim();
+          bookedTestIds.add(tid);
+          if (tid.startsWith('T')) bookedTestIds.add(tid.slice(1));
+          else bookedTestIds.add(`T${tid}`);
+        }
+        if (r.testName) bookedNames.add(String(r.testName).toLowerCase().trim());
+        if (r.profileName && String(r.profileName).trim() !== 'undefined') {
+          const pid = String(r.profileName).toUpperCase().trim();
+          bookedProfIds.add(pid);
+          bookedProfIds.add(pid.replace(/^P+/i, ''));
+        }
+        if (r.packageName && String(r.packageName).trim() !== 'undefined') {
+          const kid = String(r.packageName).toUpperCase().trim();
+          bookedPkgIds.add(kid);
+          bookedPkgIds.add(kid.replace(/^K+/i, ''));
+        }
       });
+
+      // 2b. From patient templates
+      (templates || []).forEach((tmpl) => {
+        const repId = String(tmpl.reportId || tmpl.templatesId || tmpl.id || '').toUpperCase().trim();
+        const tId = String(tmpl.templatesId || '').toUpperCase().trim();
+        if (repId) bookedTemplateIds.add(repId);
+        if (tId) {
+          bookedTemplateIds.add(tId);
+          bookedTemplateIds.add(tId.replace(/^T+/i, ''));
+        }
+        if (tmpl.TEMPLATE_NAME || tmpl.name) {
+          bookedNames.add(String(tmpl.TEMPLATE_NAME || tmpl.name).toLowerCase().trim());
+        }
+      });
+
+      // 3. From bill test list
+      const billList = patient?.testList || patient?.billing?.testList;
+      if (Array.isArray(billList)) {
+        billList.forEach((b) => {
+          const n = String(b['Bill Particulars'] || b.name || '').toLowerCase().trim();
+          if (n) bookedNames.add(n);
+        });
+      }
     }
 
     return {
@@ -514,7 +526,7 @@ export default function TestSelectionView({
       bookedNames,
       coveredSubTestNames,
     };
-  }, [selectedTests, reports, templates, patient]);
+  }, [selectedTests, reports, templates, patient, removedBookedIds.length]);
 
   // Check if a catalog item is already booked or covered under a booked profile/package
   const getCatalogItemStatus = (item) => {
@@ -564,7 +576,7 @@ export default function TestSelectionView({
     };
   };
 
-  // Booked lots (official investigations already committed on AWS server)
+  // Booked lots (official investigations already committed on AWS server, excluding locally deleted ones)
   const bookedLots = useMemo(() => {
     return selectedTests.filter((t) => !t.isNew);
   }, [selectedTests]);
@@ -574,13 +586,25 @@ export default function TestSelectionView({
     return selectedTests.filter((t) => t.isNew);
   }, [selectedTests]);
 
+  // Existing booked lots staged for deletion (will trigger ADDTESTMULTIPLEREFRESH on Save)
+  const removedBookedLots = useMemo(() => {
+    if (removedBookedIdSet.size === 0) return [];
+    return existingLots.filter((lot) => removedBookedIdSet.has(lot.id));
+  }, [existingLots, removedBookedIdSet]);
+
+  const hasOrderChanges = pendingLots.length > 0 || removedBookedLots.length > 0;
+
   const pendingAmount = useMemo(() => {
     return pendingLots.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
   }, [pendingLots]);
 
-  // Financial calculations based on OFFICIAL AWS booked lots ONLY (avoids visual confusion before saving!)
+  const removedAmount = useMemo(() => {
+    return removedBookedLots.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+  }, [removedBookedLots]);
+
+  // Financial calculations based on active booked lots (recalculated when booked lots are kept/removed)
   const subtotal = useMemo(() => {
-    if (bookedLots.length > 0) {
+    if (bookedLots.length > 0 || removedBookedLots.length > 0) {
       return bookedLots.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
     }
     const disc = Number(effectivePatient?.discount || 0);
@@ -589,7 +613,7 @@ export default function TestSelectionView({
     const ptTotal = Number(effectivePatient?.totalBill || 0);
     if (ptTotal > 0 && disc > 0) return ptTotal + disc;
     return ptTotal;
-  }, [bookedLots, effectivePatient]);
+  }, [bookedLots, removedBookedLots.length, effectivePatient]);
 
   const discount = Number(effectivePatient?.discount || 0);
   const totalAmount = Math.max(0, subtotal - discount);
@@ -727,11 +751,30 @@ export default function TestSelectionView({
   };
 
   const handleRemoveTest = (id) => {
+    const targetLot = selectedTests.find((t) => t.id === id);
+    if (targetLot && !targetLot.isNew) {
+      setRemovedBookedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    }
     setSelectedTests((prev) => prev.filter((t) => t.id !== id));
+    setSaveError('');
+    setSaveSuccess('');
+  };
+
+  const handleRestoreBookedLot = (id) => {
+    const lotToRestore = existingLots.find((lot) => lot.id === id);
+    setRemovedBookedIds((prev) => prev.filter((item) => item !== id));
+    if (lotToRestore) {
+      setSelectedTests((prev) => {
+        if (prev.some((t) => t.id === id)) return prev;
+        return [lotToRestore, ...prev];
+      });
+    }
+    setSaveError('');
   };
 
   const handleClear = () => {
-    setSelectedTests((prev) => prev.filter((t) => !t.isNew));
+    setRemovedBookedIds([]);
+    setSelectedTests(existingLots);
     setSearchTerm('');
     setDuplicateWarning(null);
     setSaveSuccess('');
@@ -907,9 +950,10 @@ export default function TestSelectionView({
 
   const handleSaveTests = async () => {
     const newTests = selectedTests.filter((t) => t.isNew && t.testId);
+    const useRefreshApi = removedBookedLots.length > 0;
 
-    if (newTests.length === 0) {
-      setSaveError('No new investigations selected. Search above and select from the catalog.');
+    if (!useRefreshApi && newTests.length === 0) {
+      setSaveError('No changes made. Search above to add tests or delete an existing test to update.');
       return;
     }
 
@@ -918,36 +962,42 @@ export default function TestSelectionView({
       return;
     }
 
+    const formatLotToken = (t) => {
+      let prefix = t.type || 'TEST';
+      if (prefix === 'TEMPLATE') prefix = 'TEMP';
+      let tid = t.testId;
+      if (prefix === 'TEMP' && !String(tid).toUpperCase().startsWith('T')) {
+        tid = `T${tid}`;
+      }
+      return `${prefix}|${tid}`;
+    };
+
     setSaving(true);
     setSaveError('');
     setSaveSuccess('');
 
     try {
-      // Send strictly the newly added investigations for this patient order
-      const formattedIds = newTests
-        .map((t) => {
-          let prefix = t.type || 'TEST';
-          if (prefix === 'TEMPLATE') prefix = 'TEMP';
-          let tid = t.testId;
-          if (prefix === 'TEMP' && !String(tid).toUpperCase().startsWith('T')) {
-            tid = `T${tid}`;
-          }
-          return `${prefix}|${tid}`;
-        })
-        .join(',');
+      // When booked tests were removed, ADDTESTMULTIPLEREFRESH sends ALL remaining + new tests.
+      // When only new tests were added, ADDTESTMULTIPLE sends strictly the new tests.
+      const itemsToSubmit = useRefreshApi
+        ? selectedTests.filter((t) => t.testId)
+        : newTests;
 
-      const hasRepeat = newTests.some((t) => t.isRepeat);
+      const formattedIds = itemsToSubmit.map(formatLotToken).join(',');
+      const hasRepeat = itemsToSubmit.some((t) => t.isRepeat);
 
       const res = await api.post('/patients/add-tests', {
         patientId: pid,
         selectedTestIds: formattedIds,
         allowRepeat: hasRepeat,
+        useRefreshApi,
       });
 
       if (res.data?.STATUS === 'SUCCESS' || res.data?.StatusCode === '0000') {
         const targetPid = res.data?.patientId || cleanPid || pid;
-        
-        // Immediately mark newly added items as booked so they transition without duplicate or delete trash icon
+
+        setRemovedBookedIds([]);
+        // Immediately mark newly added items as booked so they transition cleanly
         setSelectedTests((prev) =>
           prev.map((t) => (t.isNew ? { ...t, isNew: false, isRepeat: false } : t))
         );
@@ -958,10 +1008,10 @@ export default function TestSelectionView({
         // Redirect directly to Patient Overview (not to billing section)
         navigate(`/patients/${targetPid}`);
       } else {
-        setSaveError(res.data?.Message || 'Failed to order tests');
+        setSaveError(res.data?.Message || 'Failed to update tests');
       }
     } catch (err) {
-      setSaveError(err.response?.data?.Message || 'Server error while ordering tests');
+      setSaveError(err.response?.data?.Message || 'Server error while saving tests');
     } finally {
       setSaving(false);
     }
@@ -1489,8 +1539,8 @@ export default function TestSelectionView({
             </div>
           )}
 
-          {/* Staged Investigations (Pending AWS Save) - Solves visual confusion before saving */}
-          {pendingLots.length > 0 && (
+          {/* Staged Investigations / Deletions (Pending AWS Save) */}
+          {hasOrderChanges && (
             <div className="bg-amber-50/90 border-2 border-dashed border-amber-300 rounded-2xl p-4 space-y-3 shadow-xs animate-in fade-in">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -1498,16 +1548,22 @@ export default function TestSelectionView({
                     <Layers className="w-5 h-5 text-amber-800" />
                   </span>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h4 className="text-xs sm:text-sm font-extrabold text-amber-950">
-                        {pendingLots.length} Staged Investigation Lot{pendingLots.length === 1 ? '' : 's'} (Pending Save)
+                        {pendingLots.length > 0 && removedBookedLots.length > 0
+                          ? `Order Update: +${pendingLots.length} Added, -${removedBookedLots.length} Removed`
+                          : pendingLots.length > 0
+                          ? `${pendingLots.length} Staged Investigation Lot${pendingLots.length === 1 ? '' : 's'} (Pending Save)`
+                          : `${removedBookedLots.length} Booked Investigation${removedBookedLots.length === 1 ? '' : 's'} Marked for Deletion`}
                       </h4>
                       <span className="bg-amber-200/80 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full font-mono uppercase">
-                        Uncommitted
+                        {removedBookedLots.length > 0 ? 'Refresh Order' : 'Uncommitted'}
                       </span>
                     </div>
                     <p className="text-[11px] text-amber-800 mt-0.5">
-                      Items below are staged locally. Bill calculations & official billing will be generated by AWS once saved.
+                      {removedBookedLots.length > 0
+                        ? `Saving will refresh the full test order (${selectedTests.length} remaining test${selectedTests.length === 1 ? '' : 's'}) on the main server.`
+                        : 'Items below are staged locally. Bill calculations & official billing will be generated by AWS once saved.'}
                     </p>
                   </div>
                 </div>
@@ -1518,7 +1574,7 @@ export default function TestSelectionView({
                     onClick={handleClear}
                     className="px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100/60 rounded-xl transition-colors cursor-pointer"
                   >
-                    Discard Staged
+                    Discard Changes
                   </button>
                   <button
                     type="button"
@@ -1527,19 +1583,27 @@ export default function TestSelectionView({
                     className="flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-95 text-white font-extrabold text-xs py-2 px-4 rounded-xl shadow-xs transition-all cursor-pointer"
                   >
                     <Save className="w-4 h-4" />
-                    <span>{saving ? 'Saving Tests...' : 'Save Tests'}</span>
+                    <span>
+                      {saving
+                        ? 'Saving...'
+                        : removedBookedLots.length > 0
+                        ? `Save Updated Order (${selectedTests.length})`
+                        : 'Save Tests'}
+                    </span>
                   </button>
                 </div>
               </div>
 
-              {/* Staged Items Chips */}
+              {/* Staged Additions & Deletions Chips */}
               <div className="flex flex-wrap gap-2 pt-1 border-t border-amber-200/70">
                 {pendingLots.map((t) => (
                   <span
                     key={t.id}
                     className="inline-flex items-center gap-1.5 bg-white border border-amber-300 text-amber-950 px-2.5 py-1 rounded-lg text-xs font-bold shadow-2xs"
                   >
-                    <span className="text-[10px] text-amber-600 uppercase font-mono">{t.category}</span>
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded uppercase font-mono">
+                      +{t.category}
+                    </span>
                     <span>{t.name}</span>
                     <span className="font-mono text-amber-700 font-semibold">(₹{Number(t.amount || 0).toFixed(2)})</span>
                     <button
@@ -1549,6 +1613,25 @@ export default function TestSelectionView({
                       title="Remove"
                     >
                       <X className="w-3.5 h-3.5" />
+                    </button>
+                  </span>
+                ))}
+                {removedBookedLots.map((t) => (
+                  <span
+                    key={`removed_${t.id}`}
+                    className="inline-flex items-center gap-1.5 bg-rose-50 border border-rose-300 text-rose-900 px-2.5 py-1 rounded-lg text-xs font-bold shadow-2xs"
+                  >
+                    <span className="text-[10px] text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded uppercase font-mono">
+                      Deleted
+                    </span>
+                    <span className="line-through">{t.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRestoreBookedLot(t.id)}
+                      className="text-[10px] font-extrabold text-indigo-700 hover:text-indigo-900 underline ml-1 cursor-pointer"
+                      title="Restore removed booked lot"
+                    >
+                      Undo
                     </button>
                   </span>
                 ))}
@@ -1661,21 +1744,22 @@ export default function TestSelectionView({
 
                             {/* Actions / Status */}
                             <td className="py-3 px-3 text-center">
-                              {t.isNew ? (
+                              <div className="inline-flex items-center gap-1.5">
+                                {!t.isNew && (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                    <Check className="w-3 h-3 text-emerald-600" />
+                                    Booked
+                                  </span>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveTest(t.id)}
                                   className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                  title="Remove New Investigation Lot"
+                                  title={t.isNew ? 'Remove New Investigation Lot' : 'Delete Booked Investigation Lot'}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                                  <Check className="w-3 h-3 text-emerald-600" />
-                                  Booked
-                                </span>
-                              )}
+                              </div>
                             </td>
                           </tr>
 
@@ -1771,15 +1855,25 @@ export default function TestSelectionView({
                 </div>
               </div>
 
-              {/* Pending Staged Additions Notification */}
-              {pendingLots.length > 0 && (
+              {/* Pending Staged Additions / Deletions Notification */}
+              {hasOrderChanges && (
                 <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-1.5 animate-in fade-in text-xs">
-                  <div className="flex items-center justify-between text-amber-950 font-bold">
-                    <span>{pendingLots.length} Staged Addition{pendingLots.length === 1 ? '' : 's'}:</span>
-                    <span className="font-mono text-amber-800">+₹{pendingAmount.toFixed(2)} Est.</span>
-                  </div>
+                  {pendingLots.length > 0 && (
+                    <div className="flex items-center justify-between text-amber-950 font-bold">
+                      <span>{pendingLots.length} Staged Addition{pendingLots.length === 1 ? '' : 's'}:</span>
+                      <span className="font-mono text-emerald-700">+₹{pendingAmount.toFixed(2)} Est.</span>
+                    </div>
+                  )}
+                  {removedBookedLots.length > 0 && (
+                    <div className="flex items-center justify-between text-rose-900 font-bold">
+                      <span>{removedBookedLots.length} Deleted Booked Item{removedBookedLots.length === 1 ? '' : 's'}:</span>
+                      <span className="font-mono text-rose-700">-₹{removedAmount.toFixed(2)}</span>
+                    </div>
+                  )}
                   <p className="text-[11px] text-amber-700 leading-tight">
-                    Official ledger & discounts will be calculated on AWS when saved.
+                    {removedBookedLots.length > 0
+                      ? `Saving sends all ${selectedTests.length} kept/added tests via refresh API.`
+                      : 'Official ledger & discounts will be calculated on AWS when saved.'}
                   </p>
                 </div>
               )}
@@ -1789,16 +1883,18 @@ export default function TestSelectionView({
                 <button
                   type="button"
                   onClick={handleSaveTests}
-                  disabled={saving || pendingLots.length === 0}
+                  disabled={saving || !hasOrderChanges}
                   className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs py-3 px-4 rounded-xl shadow-md transition-all cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>
                     {saving
                       ? 'Saving Tests...'
+                      : removedBookedLots.length > 0
+                      ? `Save Updated Order (${selectedTests.length} Tests)`
                       : pendingLots.length > 0
                       ? `Save Tests (${pendingLots.length} New)`
-                      : 'Select Tests Above to Save'}
+                      : 'Add or Delete Tests Above to Save'}
                   </span>
                 </button>
               </div>

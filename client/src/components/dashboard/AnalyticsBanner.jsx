@@ -8,7 +8,7 @@ import {
   Cpu,
   Check,
 } from 'lucide-react';
-import { LAB_CONFIG } from '../../config/labConfig.js';
+import { useLabConfig, handleLogoError } from '../../config/labConfig.js';
 
 const getTodayStr = () => {
   const d = new Date();
@@ -33,6 +33,7 @@ export default function AnalyticsBanner({
   lastCacheTime = null,
   lastCacheDate = null,
 }) {
+  const LAB_CONFIG = useLabConfig();
   const [currentTime, setCurrentTime] = useState('');
   const [currentDateFormatted, setCurrentDateFormatted] = useState('');
   const todayStr = getTodayStr();
@@ -108,6 +109,8 @@ export default function AnalyticsBanner({
             <img
               src={LAB_CONFIG.logoUrl}
               alt={LAB_CONFIG.labName}
+              referrerPolicy="no-referrer"
+              onError={handleLogoError}
               className="w-9 h-9 rounded-full object-contain bg-white border border-slate-200/80 shadow-xs shrink-0"
             />
             <div>

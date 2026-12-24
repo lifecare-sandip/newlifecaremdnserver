@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import api, { openReportPdf, openBillingPdf } from '../services/api';
-import { LAB_CONFIG } from '../config/labConfig.js';
+import { useLabConfig } from '../config/labConfig.js';
 import { usePatientContext } from '../context/context.patient.jsx';
 import PatientProfileView from '../components/patient/PatientProfileView.jsx';
 import PatientJourneyTimeline from '../components/patient/PatientJourneyTimeline.jsx';
@@ -53,6 +53,7 @@ import {
 import { formatDisplayDate, getLocalDateString } from '../utils/dateUtils.js';
 
 export default function PatientDetailPage() {
+  const LAB_CONFIG = useLabConfig();
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();

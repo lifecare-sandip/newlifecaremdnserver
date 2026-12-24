@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from './context/context.auth.jsx';
 import { MasterProvider } from './context/context.master.jsx';
 import { PatientProvider } from './context/context.patient.jsx';
 import SmoothScrollProvider from './components/common/SmoothScrollProvider.jsx';
-import { LAB_CONFIG } from './config/labConfig.js';
+import { useLabConfig, syncLabConfigFromServer } from './config/labConfig.js';
 
 // Common UI
 import Sidebar from './components/common/Sidebar.jsx';
@@ -26,6 +26,7 @@ import TemplateReportEditPage from './pages/TemplateReportEditPage.jsx';
 
 // Protected Route Layout
 const ProtectedLayout = () => {
+  const labConfig = useLabConfig();
   const { isAuthenticated, loading, logout } = useAuth();
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const navigate = useNavigate();
@@ -46,7 +47,7 @@ const ProtectedLayout = () => {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-500">
         <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs font-semibold tracking-wide">Initializing {LAB_CONFIG.labName} Portal...</span>
+        <span className="text-xs font-semibold tracking-wide">Initializing {labConfig.labName} Portal...</span>
       </div>
     );
   }
@@ -81,6 +82,10 @@ const ProtectedLayout = () => {
 };
 
 export default function App() {
+  useEffect(() => {
+    syncLabConfigFromServer();
+  }, []);
+
   return (
     <HelmetProvider>
       <SmoothScrollProvider>

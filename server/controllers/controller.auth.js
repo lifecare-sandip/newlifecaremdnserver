@@ -53,11 +53,11 @@ export const login = async (req, res, next) => {
 
     const sid = upstreamRes.sid;
 
-    // Trigger async cache warm if any master list is cold
+    // Warm only cold or expired master lists asynchronously (never clears/overwrites existing lists on failure)
     const stats = cacheService.getCacheStats();
-    const hasUncached = Object.values(stats).some((s) => !s.isCached || s.itemCount === 0);
-    if (hasUncached) {
-      cacheService.warmAllCaches(sid).catch((err) => {
+    const hasColdOrExpired = Object.values(stats).some((s) => !s.isCached || !s.isFresh || s.itemCount === 0);
+    if (hasColdOrExpired) {
+      cacheService.warmAllCaches(sid, { onlyMissingOrExpired: true }).catch((err) => {
         console.warn('[Auth] Background cache warm notice:', err.message);
       });
     }

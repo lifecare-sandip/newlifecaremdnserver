@@ -56,7 +56,7 @@ const labHtmlMetaPlugin = () => ({
     const safeDesc = descText.replace(/"/g, '&quot;');
 
     return html
-      .replace(/href="\/logo\.jpg"/i, `href="${safeLogo}"`)
+      .replace(/<link\s+rel=["']icon["'][^>]*>/i, `<link rel="icon" href="${safeLogo}" />`)
       .replace(/<title>[\s\S]*?<\/title>/i, `<title>${titleText}</title>`)
       .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${safeDesc}" />`);
   },

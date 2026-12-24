@@ -4,7 +4,7 @@ import { useAuth } from '../../context/context.auth.jsx';
 import { usePatientContext } from '../../context/context.patient.jsx';
 import { openReportPdf, openBillingPdf } from '../../services/api.js';
 import PasswordUpdateModal from '../auth/PasswordUpdateModal.jsx';
-import { LAB_CONFIG } from '../../config/labConfig.js';
+import { useLabConfig, handleLogoError } from '../../config/labConfig.js';
 import {
   Home,
   UserPlus,
@@ -85,6 +85,7 @@ const MASTER_SIDEBAR_GROUPS = [
 ];
 
 export default function Sidebar({ onOpenNewPatient }) {
+  const LAB_CONFIG = useLabConfig();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -190,6 +191,8 @@ export default function Sidebar({ onOpenNewPatient }) {
             <img
               src={LAB_CONFIG.logoUrl}
               alt={LAB_CONFIG.labName}
+              referrerPolicy="no-referrer"
+              onError={handleLogoError}
               className="w-9 h-9 shrink-0 rounded-full object-contain bg-white border border-slate-100 shadow-2xs"
             />
             {!collapsed && (

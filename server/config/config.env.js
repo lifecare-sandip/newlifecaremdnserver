@@ -33,6 +33,20 @@ const pick = (...vals) => {
   return '';
 };
 const cleanBase = (url) => String(url || '').trim().replace(/\/+$/, '');
+const normalizeAssetUrl = (url, fallback = '/logo.jpg') => {
+  const raw = String(url || '').trim();
+  if (!raw) return fallback;
+  if (/^(https?:)?\/\//i.test(raw) || raw.startsWith('data:') || raw.startsWith('blob:') || raw.startsWith('/')) {
+    return raw;
+  }
+  return `/${raw}`;
+};
+
+const resolvedLabLocation = pick(labFile.labLocation, process.env.LAB_LOCATION, 'Midnapore');
+const resolvedLabSubtitle = pick(labFile.labSubtitle, process.env.LAB_SUBTITLE, 'Diagnostic Centre');
+const defaultTagline = resolvedLabLocation
+  ? `${resolvedLabSubtitle} • ${resolvedLabLocation}`
+  : resolvedLabSubtitle;
 
 export const config = {
   port:
@@ -50,11 +64,20 @@ export const config = {
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
   ].filter(Boolean),
 
-  // Upstream LIS AWS Server & Lab Branding configuration (driven by root lab.config.json with .env fallback)
+  // Upstream LIS AWS Server & Lab Branding configuration (driven by server/lab.config.json with .env fallback)
   lab: {
     name: pick(labFile.labName, process.env.LAB_NAME, 'New Life Care Diagnostic Centre'),
     shortName: pick(labFile.labShortName, process.env.LAB_SHORT_NAME, 'New Life Care'),
-    location: pick(labFile.labLocation, process.env.LAB_LOCATION, 'Midnapore'),
+    subtitle: resolvedLabSubtitle,
+    nativeName: pick(labFile.labNativeName, process.env.LAB_NATIVE_NAME, ''),
+    tagline: pick(labFile.labTagline, process.env.LAB_TAGLINE, defaultTagline),
+    location: resolvedLabLocation,
+    locationFull: pick(
+      labFile.labLocationFull,
+      process.env.LAB_LOCATION_FULL,
+      resolvedLabLocation,
+      'Keranitola, Midnapore Town'
+    ),
     address: pick(
       labFile.labAddress,
       process.env.LAB_ADDRESS,
@@ -63,7 +86,11 @@ export const config = {
     phone: pick(labFile.labPhone, process.env.LAB_PHONE, '9733525031, 9647393949'),
     email: pick(labFile.labEmail, process.env.LAB_EMAIL, 'noreply@labexperts.in'),
     brandingWebsite: cleanBase(pick(labFile.labWebsite, process.env.LAB_BRANDING_WEBSITE, 'https://newlifecare.labexperts.in')),
-    logoUrl: pick(labFile.logoUrl, process.env.LAB_LOGO_URL, '/logo.jpg'),
+    logoUrl: normalizeAssetUrl(pick(labFile.logoUrl, process.env.LAB_LOGO_URL, '/logo.jpg'), '/logo.jpg'),
+    loginBgUrl: normalizeAssetUrl(
+      pick(labFile.loginBgUrl, process.env.LAB_LOGIN_BG_URL, '/images/clinical-reception-bg.jpg'),
+      '/images/clinical-reception-bg.jpg'
+    ),
     path: pick(labFile.upstreamPath, process.env.LAB_PATH, 'lifecare').replace(/^\/+|\/+$/g, ''),
     databaseInit: pick(labFile.upstreamPath, process.env.LAB_DATABASE_INIT, 'lifecare').replace(/^\/+|\/+$/g, ''),
     domain: cleanBase(pick(labFile.upstreamDomain, process.env.LAB_DOMAIN, 'https://lis.newlifecaremidnapore.com')),

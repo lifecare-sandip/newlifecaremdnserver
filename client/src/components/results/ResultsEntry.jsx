@@ -476,8 +476,8 @@ export default function ResultsEntry({
         comment: commentToSave,
         color: normalizeHex6(report.color),
         profileName: report.profileName || '',
-        deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
-        deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
+        deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+        deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
       });
 
       if (res.data?.STATUS === 'FAILED' || (res.data?.StatusCode && res.data.StatusCode !== '0000')) {
@@ -562,8 +562,8 @@ export default function ResultsEntry({
           comment: commentToSave,
           color: normalizeHex6(report.color),
           profileName: report.profileName || '',
-          deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
-          deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
+          deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+          deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
         });
 
         if (res.data?.STATUS === 'FAILED' || (res.data?.StatusCode && res.data.StatusCode !== '0000')) {
@@ -694,8 +694,8 @@ export default function ResultsEntry({
             comment: current.comment !== undefined ? current.comment : (report.comment || ''),
             color: normalizeHex6(report.color),
             profileName: report.profileName || '',
-            deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
-            deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
+            deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+            deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
           });
         }
       }
@@ -979,7 +979,7 @@ export default function ResultsEntry({
             reportId: report.reportId,
             testName: report.testName,
             profileName: report.profileName || '',
-            deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
+            deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
             sampleId: report.sampleId || '',
             rate: report.rate || '',
             sampletype: report.sampleType || '',
@@ -1025,7 +1025,7 @@ export default function ResultsEntry({
         reportId: report.reportId,
         testName: report.testName,
         profileName: report.profileName || '',
-        deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
+        deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
         sampleId: report.sampleId || '',
         rate: report.rate || '',
         sampletype: report.sampleType || '',

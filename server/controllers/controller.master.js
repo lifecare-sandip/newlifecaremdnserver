@@ -80,6 +80,7 @@ export const getAllMasterData = async (req, res, next) => {
     const forceRefresh = req.query.refresh === 'true';
     const keys = Object.values(CACHE_KEYS);
     const results = {};
+    const refreshStatus = {};
     const nextIds = {};
     let globalSignList = [];
     let globalAccessLevels = [];
@@ -89,6 +90,10 @@ export const getAllMasterData = async (req, res, next) => {
         try {
           const result = await cacheService.getList(key, forceRefresh, req.user?.upstreamSid);
           results[key] = result.data;
+          refreshStatus[key] = {
+            refreshFailed: Boolean(result.refreshFailed),
+            fromCache: Boolean(result.fromCache),
+          };
           const nId =
             result.nextId !== undefined && result.nextId !== null
               ? result.nextId
@@ -103,7 +108,8 @@ export const getAllMasterData = async (req, res, next) => {
             globalAccessLevels = result.accessLevels;
           }
         } catch (e) {
-          results[key] = [];
+          results[key] = cacheService.lastKnownStore?.get(key)?.data || [];
+          refreshStatus[key] = { refreshFailed: true, fromCache: true };
         }
       })
     );
@@ -116,6 +122,7 @@ export const getAllMasterData = async (req, res, next) => {
       STATUS: 'SUCCESS',
       StatusCode: '0000',
       data: results,
+      refreshStatus,
       signList: globalSignList,
       accessLevels: globalAccessLevels,
       nextIds,
@@ -146,17 +153,20 @@ export const forceRefresh = async (req, res, next) => {
       return res.json({
         STATUS: 'SUCCESS',
         StatusCode: '0000',
-        Message: `Cache for ${key} refreshed successfully`,
+        Message: refreshed.refreshFailed
+          ? `Upstream refresh failed for ${key}; existing master list preserved`
+          : `Cache for ${key} refreshed successfully`,
+        refreshFailed: Boolean(refreshed.refreshFailed),
         data: refreshed,
       });
     }
 
-    cacheService.clearAll();
-    await cacheService.warmAllCaches(req.user?.upstreamSid);
+    // Refresh without wiping existing lists so any failed upstream call keeps its last-known list intact
+    await cacheService.warmAllCaches(req.user?.upstreamSid, { onlyMissingOrExpired: false });
     return res.json({
       STATUS: 'SUCCESS',
       StatusCode: '0000',
-      Message: 'All master caches cleared and refreshed from upstream',
+      Message: 'Master caches synchronized from upstream',
       stats: cacheService.getCacheStats(),
     });
   } catch (err) {
@@ -540,7 +550,6 @@ export const updateInterpretation = async (req, res, next) => {
       });
     }
     await cacheService.invalidate(CACHE_KEYS.INTERPRETATION_LIST);
-    await cacheService.invalidate(CACHE_KEYS.TEMPLATE_LIST);
     return res.json({ STATUS: 'SUCCESS', Message: upstreamRes?.Message || 'Interpretation updated successfully', upstream: upstreamRes });
   } catch (err) {
     next(err);
@@ -669,14 +678,13 @@ export const updateTemplate = async (req, res, next) => {
             Status: params.status || list[idx].Status,
             sign: params.sign !== undefined ? params.sign : (list[idx].sign || ''),
           };
-          cacheService.cache.set(CACHE_KEYS.TEMPLATE_LIST, list, 3600);
+          cacheService.cache.set(CACHE_KEYS.TEMPLATE_LIST, list, 0);
         }
       }
     } catch (cacheErr) {
       console.warn('[updateTemplate] Cache update warning:', cacheErr.message);
     }
 
-    await cacheService.invalidate(CACHE_KEYS.INTERPRETATION_LIST);
     await cacheService.invalidate(CACHE_KEYS.TEMPLATE_LIST);
     return res.json({
       STATUS: 'SUCCESS',

@@ -534,7 +534,7 @@ export const updateBill = async (req, res, next) => {
             'UPDATEREPORT',
             {
               ...matchedRep,
-              deptName: resolveDepartmentId(matchedRep.deptId || matchedRep.deptName || 'D1'),
+              deptName: resolveDepartmentId(matchedRep.deptId || matchedRep.deptName || '1'),
               patientId: cleanPatientId,
               rate: String(item.amount),
               unit: finalUId || matchedRep.unitId || matchedRep.unit || '',

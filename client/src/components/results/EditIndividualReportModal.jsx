@@ -161,8 +161,8 @@ export default function EditIndividualReportModal({
         comment: formData.comment.trim(),
         color: normalizeHex6(formData.color),
         profileName: report.profileName || '',
-        deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
-        deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || 'D1', masterDepartments),
+        deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+        deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
       };
 
       const res = await api.post('/reports/update', payload);

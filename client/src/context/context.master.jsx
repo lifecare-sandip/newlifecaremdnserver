@@ -75,7 +75,20 @@ export const MasterProvider = ({ children }) => {
     try {
       const res = await api.get(`/master/all${forceRefresh ? '?refresh=true' : ''}`);
       if (res.data?.data) {
-        setMasterData((prev) => ({ ...prev, ...res.data.data }));
+        const refreshStatus = res.data?.refreshStatus || {};
+        setMasterData((prev) => {
+          const next = { ...prev };
+          Object.entries(res.data.data).forEach(([k, list]) => {
+            if (!Array.isArray(list)) return;
+            const prevList = prev[k] || [];
+            // Never overwrite an already-populated list with empty data if upstream refresh failed
+            if (refreshStatus[k]?.refreshFailed && list.length === 0 && prevList.length > 0) {
+              return;
+            }
+            next[k] = list;
+          });
+          return next;
+        });
       }
       if (res.data?.stats) {
         setCacheStats(res.data.stats);
@@ -102,11 +115,19 @@ export const MasterProvider = ({ children }) => {
     try {
       const res = await api.get(`/master/list/${cacheKey}${forceRefresh ? '?refresh=true' : ''}`);
       const listData = res.data?.data || (Array.isArray(res.data) ? res.data : []);
+      const isFailed = Boolean(res.data?.refreshFailed) || (res.data?.STATUS && res.data.STATUS !== 'SUCCESS');
       if (Array.isArray(listData)) {
-        setMasterData((prev) => ({
-          ...prev,
-          [cacheKey]: listData,
-        }));
+        setMasterData((prev) => {
+          const prevList = prev[cacheKey] || [];
+          // Keep existing master list untouched if upstream refresh failed
+          if (isFailed && listData.length === 0 && prevList.length > 0) {
+            return prev;
+          }
+          return {
+            ...prev,
+            [cacheKey]: listData,
+          };
+        });
       }
       if (res.data?.nextId !== undefined && res.data?.nextId !== null) {
         setNextIds((prev) => ({
@@ -137,8 +158,8 @@ export const MasterProvider = ({ children }) => {
     try {
       if (key) {
         const cacheKey = TYPE_TO_CACHE_KEY[key] || key;
-        await fetchSingleMasterList(cacheKey, true);
-        return { success: true };
+        const result = await fetchSingleMasterList(cacheKey, true);
+        return result;
       }
       await api.post('/master/refresh', {});
       await fetchAllMaster(true);

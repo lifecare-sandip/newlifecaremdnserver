@@ -1785,87 +1785,89 @@ const STATIC_DEPT_MAP = {
  * Canonical reverse map from department codes/names/aliases to standard Department ID ('D1', 'D2', etc.)
  */
 export const STATIC_DEPT_TO_ID_MAP = {
-  '1': 'D1',
-  'd1': 'D1',
-  'hema': 'D1',
-  'hematology': 'D1',
-  'haematology': 'D1',
-  'dept haematology tests': 'D1',
-  'dept hematology tests': 'D1',
-  '2': 'D2',
-  'd2': 'D2',
-  'bio': 'D2',
-  'biochemistry': 'D2',
-  'dept biochemistry tests': 'D2',
-  '3': 'D3',
-  'd3': 'D3',
-  'cpath': 'D3',
-  'clinical pathology': 'D3',
-  'pathology': 'D3',
-  '4': 'D4',
-  'd4': 'D4',
-  'sero': 'D4',
-  'serology': 'D4',
-  'immunology': 'D4',
-  'serology & immunology': 'D4',
-  '5': 'D5',
-  'd5': 'D5',
-  'micro': 'D5',
-  'microbiology': 'D5',
-  'culture': 'D5',
-  '6': 'D6',
-  'd6': 'D6',
-  'histo': 'D6',
-  'histopathology': 'D6',
-  '7': 'D7',
-  'd7': 'D7',
-  'cyto': 'D7',
-  'cytology': 'D7',
-  '8': 'D8',
-  'd8': 'D8',
-  'coag': 'D8',
-  'coagulation': 'D8',
-  '9': 'D9',
-  'd9': 'D9',
-  'endo': 'D9',
-  'endocrinology': 'D9',
-  'hormones': 'D9',
-  'endocrinology & hormones': 'D9',
-  '10': 'D10',
-  'd10': 'D10',
-  'mol': 'D10',
-  'molecular': 'D10',
-  'molecular biology': 'D10',
+  '1': '1',
+  'd1': '1',
+  'hema': '1',
+  'hematology': '1',
+  'haematology': '1',
+  'dept haematology tests': '1',
+  'dept hematology tests': '1',
+  '2': '2',
+  'd2': '2',
+  'bio': '2',
+  'biochemistry': '2',
+  'dept biochemistry tests': '2',
+  '3': '3',
+  'd3': '3',
+  'cpath': '3',
+  'clinical pathology': '3',
+  'pathology': '3',
+  '4': '4',
+  'd4': '4',
+  'sero': '4',
+  'serology': '4',
+  'immunology': '4',
+  'serology & immunology': '4',
+  '5': '5',
+  'd5': '5',
+  'micro': '5',
+  'microbiology': '5',
+  'culture': '5',
+  '6': '6',
+  'd6': '6',
+  'histo': '6',
+  'histopathology': '6',
+  '7': '7',
+  'd7': '7',
+  'cyto': '7',
+  'cytology': '7',
+  '8': '8',
+  'd8': '8',
+  'coag': '8',
+  'coagulation': '8',
+  '9': '9',
+  'd9': '9',
+  'endo': '9',
+  'endocrinology': '9',
+  'hormones': '9',
+  'endocrinology & hormones': '9',
+  '10': '10',
+  'd10': '10',
+  'mol': '10',
+  'molecular': '10',
+  'molecular biology': '10',
 };
 
 /**
- * Resolves any raw department string, name, or code into canonical Department ID ('D1', 'D2', etc.)
- * e.g. 'DEPT HAEMATOLOGY TESTS' -> 'D1', 'Haematology' -> 'D1', '1' -> 'D1', 'D1' -> 'D1', 'Biochemistry' -> 'D2'
+ * Resolves any raw department string, name, or code into the exact Master Department ID
+ * (as stored in GETDEPERTMENTIST, e.g. '1', '2' — never forces an artificial 'D' prefix).
  */
 export function resolveDepartmentId(rawDept, masterDepartments = []) {
-  if (!rawDept && rawDept !== 0) return 'D1';
-  const clean = String(rawDept).trim();
-  if (!clean || clean === '-') return 'D1';
+  const defaultDeptId =
+    Array.isArray(masterDepartments) && masterDepartments.length > 0
+      ? String(masterDepartments[0]['Dept Id'] || masterDepartments[0].id || masterDepartments[0].deptId || '1').trim()
+      : '1';
 
-  // 1. If already standard D-prefixed ID like D1, D2, D10
-  if (/^d\d+$/i.test(clean)) {
-    return clean.toUpperCase();
-  }
-  // 2. If pure number like 1, 2, 10
-  if (/^\d+$/.test(clean)) {
-    return `D${clean}`;
-  }
+  if (!rawDept && rawDept !== 0) return defaultDeptId;
+  const clean = String(rawDept).trim();
+  if (!clean || clean === '-') return defaultDeptId;
 
   const lower = clean.toLowerCase();
+  const cleanNoD = lower.replace(/^d(?=\d+$)/i, '');
 
-  // 3. Check against static inverse map
-  if (STATIC_DEPT_TO_ID_MAP[lower]) {
-    return STATIC_DEPT_TO_ID_MAP[lower];
-  }
-
-  // 4. Dynamic lookup against active masterDepartments catalog if provided
+  // 1. Dynamic lookup against active masterDepartments catalog first (preserves exact Master Dept Id format)
   if (Array.isArray(masterDepartments) && masterDepartments.length > 0) {
-    const found = masterDepartments.find((d) => {
+    const byId = masterDepartments.find((d) => {
+      const dId = String(d['Dept Id'] || d.id || d.deptId || '').trim();
+      const dLower = dId.toLowerCase();
+      const dNoD = dLower.replace(/^d(?=\d+$)/i, '');
+      return dLower === lower || (cleanNoD && dNoD && dNoD === cleanNoD);
+    });
+    if (byId) {
+      return String(byId['Dept Id'] || byId.id || byId.deptId).trim();
+    }
+
+    const byName = masterDepartments.find((d) => {
       const dName = String(d.Name || d.name || '').toLowerCase().trim();
       const dShort = String(d['Short Name'] || d.shortName || '').toLowerCase().trim();
       return (
@@ -1874,26 +1876,47 @@ export function resolveDepartmentId(rawDept, masterDepartments = []) {
         (dShort && dShort === lower)
       );
     });
-    if (found) {
-      const dId = String(found['Dept Id'] || found.id || found.deptId || '').trim();
-      if (/^d\d+$/i.test(dId)) return dId.toUpperCase();
-      if (/^\d+$/.test(dId)) return `D${dId}`;
+    if (byName) {
+      return String(byName['Dept Id'] || byName.id || byName.deptId || '').trim();
     }
   }
 
-  // 5. Keyword substring matching for common diagnostic departments
-  if (lower.includes('haem') || lower.includes('hem') || lower.includes('blood') || lower.includes('cbc')) return 'D1';
-  if (lower.includes('bio') || lower.includes('chem') || lower.includes('lft') || lower.includes('kft') || lower.includes('lipid')) return 'D2';
-  if (lower.includes('cpath') || lower.includes('path') || lower.includes('urine') || lower.includes('stool')) return 'D3';
-  if (lower.includes('sero') || lower.includes('immun') || lower.includes('widal') || lower.includes('elisa') || lower.includes('hiv') || lower.includes('hbsag')) return 'D4';
-  if (lower.includes('micro') || lower.includes('culture') || lower.includes('sensitiv')) return 'D5';
-  if (lower.includes('histo') || lower.includes('biopsy')) return 'D6';
-  if (lower.includes('cyto') || lower.includes('fnac') || lower.includes('pap')) return 'D7';
-  if (lower.includes('coag') || /\bpt\b/i.test(lower) || /\binr\b/i.test(lower) || /\baptt\b/i.test(lower)) return 'D8';
-  if (lower.includes('endo') || lower.includes('hormon') || lower.includes('thyroid') || /\b(t3|t4|tsh)\b/i.test(lower)) return 'D9';
-  if (lower.includes('mol') || /\bpcr\b/i.test(lower) || /\bdna\b/i.test(lower) || /\brna\b/i.test(lower)) return 'D10';
+  // 2. If pure number or D+digits not matched to a D-prefixed master entry, return numeric ID without 'D'
+  if (/^\d+$/.test(clean)) {
+    return clean;
+  }
+  if (/^d\d+$/i.test(clean)) {
+    return clean.replace(/^d/i, '');
+  }
 
-  return 'D1';
+  // 3. Static inverse lookup & keyword fallback
+  const matchFromNum = (numStr) => {
+    if (Array.isArray(masterDepartments) && masterDepartments.length > 0) {
+      const found = masterDepartments.find((d) => {
+        const dId = String(d['Dept Id'] || d.id || d.deptId || '').trim();
+        return dId === numStr || dId.replace(/^d/i, '') === numStr;
+      });
+      if (found) return String(found['Dept Id'] || found.id || found.deptId).trim();
+    }
+    return numStr;
+  };
+
+  if (STATIC_DEPT_TO_ID_MAP[lower]) {
+    return matchFromNum(STATIC_DEPT_TO_ID_MAP[lower]);
+  }
+
+  if (lower.includes('haem') || lower.includes('hem') || lower.includes('blood') || lower.includes('cbc')) return matchFromNum('1');
+  if (lower.includes('bio') || lower.includes('chem') || lower.includes('lft') || lower.includes('kft') || lower.includes('lipid')) return matchFromNum('2');
+  if (lower.includes('cpath') || lower.includes('path') || lower.includes('urine') || lower.includes('stool')) return matchFromNum('3');
+  if (lower.includes('sero') || lower.includes('immun') || lower.includes('widal') || lower.includes('elisa') || lower.includes('hiv') || lower.includes('hbsag')) return matchFromNum('4');
+  if (lower.includes('micro') || lower.includes('culture') || lower.includes('sensitiv')) return matchFromNum('5');
+  if (lower.includes('histo') || lower.includes('biopsy')) return matchFromNum('6');
+  if (lower.includes('cyto') || lower.includes('fnac') || lower.includes('pap')) return matchFromNum('7');
+  if (lower.includes('coag') || /\bpt\b/i.test(lower) || /\binr\b/i.test(lower) || /\baptt\b/i.test(lower)) return matchFromNum('8');
+  if (lower.includes('endo') || lower.includes('hormon') || lower.includes('thyroid') || /\b(t3|t4|tsh)\b/i.test(lower)) return matchFromNum('9');
+  if (lower.includes('mol') || /\bpcr\b/i.test(lower) || /\bdna\b/i.test(lower) || /\brna\b/i.test(lower)) return matchFromNum('10');
+
+  return defaultDeptId;
 }
 
 /**
