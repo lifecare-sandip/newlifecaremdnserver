@@ -1,16 +1,16 @@
 {
-  "labName": "JM Health Care",
-  "labShortName": "JM Health",
-  "labLocation": "Midnapore",
-  "labAddress": "Judges Court, Kamarpara, Mirzabazar, Opposite Muslim Kutir (WB) PIN - 721101",
-  "labPhone": "9332679605",
-  "labEmail": "jmhealthcare.mdn@gmail.com",
+  "labName": "Sunrise Diagonostic Center",
+  "labShortName": "Sunrise",
+  "labLocation": "Kolkata",
+  "labAddress": "112, Green Park, New Alipore, Kolkata (WB) PIN - 700053",
+  "labPhone": "9830012345",
+  "labEmail": "lis@osplmail.in",
   "labWebsite": "https://lis.getcharge.in",
-  "logoUrl": "https://i.ibb.co/WWKd11tR/Whats-App-Image-2026-12-18-at-10-37-23-AM.jpg",
+  "logoUrl": "https://i.ibb.co/hFL0kTvg/Sunrise-Diagnostics-Centre-Logo-100kb-1.jpg",
   "upstreamDomain": "https://lis.getcharge.in",
-  "upstreamPath": "lab1",
+  "upstreamPath": "lab0",
   "upstreamCookieName": "labauth",
   "localPort": 5001,
-  "bookingApiUrl": "https://new-life-care-midnapore-r28a.onrender.com/api/bookings",
-  "betterStackUrl": "https://incidents.betterstack.com"
+  "bookingApiUrl": "",
+  "betterStackUrl": ""
 }
