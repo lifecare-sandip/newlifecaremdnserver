@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api, { openBillingPdf, openReportPdf } from '../services/api';
-import { LAB_CONFIG } from '../config/labConfig.js';
+import { LAB_CONFIG, isFeatureEnabled } from '../config/labConfig.js';
 import { usePatientContext } from '../context/context.patient.jsx';
 import {
   Search,
@@ -46,6 +46,8 @@ import {
   sortPatientsByRecent,
 } from '../utils/dateUtils.js';
 import BillPreviewModal from '../components/billing/BillPreviewModal.jsx';
+import ReportPreviewModal from '../components/results/ReportPreviewModal.jsx';
+import HeaderPrintSplitButton from '../components/common/HeaderPrintSplitButton.jsx';
 import ConfirmationModal from '../components/common/ConfirmationModal.jsx';
 import PatientEditModal from '../components/patient/PatientEditModal.jsx';
 
@@ -158,7 +160,9 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
   const [fromDate, setFromDate] = useState(todayStr);
   const [toDate, setToDate] = useState(todayStr);
   const [previewBillPatient, setPreviewBillPatient] = useState(null);
-  const [openReportMenuPid, setOpenReportMenuPid] = useState(null);
+  const [previewBillAddHeader, setPreviewBillAddHeader] = useState(false);
+  const [previewReportPatient, setPreviewReportPatient] = useState(null);
+  const [previewReportAddHeader, setPreviewReportAddHeader] = useState(false);
   const [editingPatient, setEditingPatient] = useState(null);
   const [deletingPatient, setDeletingPatient] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -186,18 +190,6 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
       setSearchTerm(urlSearch);
     }
   }, [urlSearch]);
-
-  useEffect(() => {
-    const handleCloseReportMenu = () => {
-      setOpenReportMenuPid(null);
-    };
-    if (openReportMenuPid) {
-      document.addEventListener('click', handleCloseReportMenu);
-    }
-    return () => {
-      document.removeEventListener('click', handleCloseReportMenu);
-    };
-  }, [openReportMenuPid]);
 
   const fetchPatients = async () => {
     if (fetchAbortRef.current) {
@@ -1170,91 +1162,54 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
                                     <span className="truncate">Order Tests</span>
                                   </button>
 
-                                  {/* 3. View Invoice - Opens billing/invoice panel directly */}
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActivePatient(p);
-                                      navigate(`/patients/${pid}?tab=billing`);
+                                  {/* 3. Billing - Defaults Without Header + Arrow Menu */}
+                                  <HeaderPrintSplitButton
+                                    label="Billing"
+                                    icon={FileText}
+                                    modeTitle="BILL PRINT MODE"
+                                    color="amberSoft"
+                                    size="xs"
+                                    align="left"
+                                    title="View Billing PDF (Without Header - Default)"
+                                    onSelect={(withHeader) => {
+                                      setPreviewBillAddHeader(Boolean(withHeader));
+                                      setPreviewBillPatient({ ...p, billUrl: detail?.billUrl || p.billUrl });
                                     }}
-                                    className="flex items-center gap-1.5 bg-amber-50/80 hover:bg-amber-100/90 active:bg-amber-200/90 text-amber-800 border border-amber-200/90 text-[11px] font-bold py-2 px-2.5 rounded-xl shadow-2xs cursor-pointer transition-all outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-                                    title="View official Billing & Invoice panel"
-                                  >
-                                    <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                                    <span className="truncate">View Invoice</span>
-                                  </button>
+                                  />
 
-                                  {/* 4. View Report with With Header / Without Header options */}
-                                  <div className="relative">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setOpenReportMenuPid(openReportMenuPid === pid ? null : pid);
-                                      }}
-                                      className="w-full flex items-center justify-between gap-1 bg-teal-50/80 hover:bg-teal-100/90 active:bg-teal-200/90 text-teal-800 border border-teal-200/90 text-[11px] font-bold py-2 px-2.5 rounded-xl shadow-2xs cursor-pointer transition-all outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-                                      title="Choose header option and view Report panel"
-                                    >
-                                      <div className="flex items-center gap-1.5 truncate">
-                                        <Printer className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                                        <span className="truncate">View Report</span>
-                                      </div>
-                                      <ChevronDown className={`w-3 h-3 text-teal-600 shrink-0 transition-transform ${openReportMenuPid === pid ? 'rotate-180' : ''}`} />
-                                    </button>
-
-                                    {openReportMenuPid === pid && (
-                                      <div
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="absolute z-30 left-0 right-0 top-full mt-1 bg-white border border-teal-200 rounded-xl shadow-xl py-1 animate-in fade-in zoom-in-95 duration-150 min-w-[155px]"
-                                      >
-                                        <div className="px-2.5 py-1 text-[9px] font-bold text-teal-800 uppercase tracking-wider bg-teal-50 border-b border-teal-100">
-                                          Choose Header Option
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setOpenReportMenuPid(null);
-                                            setActivePatient(p);
-                                            navigate(`/patients/${pid}?tab=report&header=true`);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 text-left text-[11px] font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-900 flex items-center gap-1.5 transition-colors cursor-pointer"
-                                        >
-                                          <FileCheck className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                                          <div>
-                                            <div className="font-bold">With Header</div>
-                                            <div className="text-[9px] text-slate-400 font-normal">Header: true</div>
-                                          </div>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setOpenReportMenuPid(null);
-                                            setActivePatient(p);
-                                            navigate(`/patients/${pid}?tab=report&header=false`);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 text-left text-[11px] font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-900 flex items-center gap-1.5 transition-colors cursor-pointer"
-                                        >
-                                          <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                                          <div>
-                                            <div className="font-bold">Without Header</div>
-                                            <div className="text-[9px] text-slate-400 font-normal">Header: false</div>
-                                          </div>
-                                        </button>
-                                      </div>
-                                    )}
-                                  </div>
+                                  {/* 4. View Report - Defaults Without Header + Arrow Menu */}
+                                  <HeaderPrintSplitButton
+                                    label="View Report"
+                                    icon={Printer}
+                                    modeTitle="REPORT PRINT MODE"
+                                    color="tealSoft"
+                                    size="xs"
+                                    align="right"
+                                    title="View Report PDF (Without Header - Default)"
+                                    onSelect={(withHeader) => {
+                                      setPreviewReportAddHeader(Boolean(withHeader));
+                                      setPreviewReportPatient({
+                                        ...p,
+                                        printPDFUrl: detail?.printPDFUrl || p.printPDFUrl,
+                                        printPDFUrlWithHeader: detail?.printPDFUrlWithHeader || p.printPDFUrlWithHeader,
+                                        printPDFUrlWithoutHeader: detail?.printPDFUrlWithoutHeader || p.printPDFUrlWithoutHeader,
+                                      });
+                                    }}
+                                  />
                                 </div>
 
                                 {/* 5. Delete Patient Record Action */}
-                                <button
-                                  type="button"
-                                  onClick={() => setDeletingPatient(p)}
-                                  className="w-full flex items-center justify-center gap-1.5 bg-rose-50/60 hover:bg-rose-100 active:bg-rose-200/80 text-rose-700 border border-rose-200/70 text-[11px] font-bold py-1.5 px-3 rounded-xl shadow-2xs cursor-pointer transition-all outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-                                  title="Delete this patient record"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                                  <span>Delete Patient</span>
-                                </button>
+                                {isFeatureEnabled('deletePatient') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeletingPatient(p)}
+                                    className="w-full flex items-center justify-center gap-1.5 bg-rose-50/60 hover:bg-rose-100 active:bg-rose-200/80 text-rose-700 border border-rose-200/70 text-[11px] font-bold py-1.5 px-3 rounded-xl shadow-2xs cursor-pointer transition-all outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                                    title="Delete this patient record"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                                    <span>Delete Patient</span>
+                                  </button>
+                                )}
                               </div>
 
                             </div>
@@ -1314,14 +1269,30 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
         </div>
       </div>
 
-      {/* Bill Preview Modal Popup */}
+      {/* Bill Preview Modal Popup (Defaults to Without Header) */}
       <BillPreviewModal
         isOpen={!!previewBillPatient}
         onClose={() => setPreviewBillPatient(null)}
         patientId={previewBillPatient?.patientId || previewBillPatient?.slNo}
         patientName={previewBillPatient?.name}
         patient={previewBillPatient}
+        addHeader={previewBillAddHeader}
         directUrl={previewBillPatient?.billUrl}
+      />
+
+      {/* Report Preview Modal Popup (Defaults to Without Header) */}
+      <ReportPreviewModal
+        isOpen={!!previewReportPatient}
+        onClose={() => setPreviewReportPatient(null)}
+        patientId={previewReportPatient?.patientId || previewReportPatient?.slNo}
+        patientName={previewReportPatient?.name}
+        patient={previewReportPatient}
+        addHeader={previewReportAddHeader}
+        directUrl={
+          previewReportAddHeader
+            ? (previewReportPatient?.printPDFUrlWithHeader || previewReportPatient?.printPDFUrl)
+            : (previewReportPatient?.printPDFUrlWithoutHeader || previewReportPatient?.printPDFUrl)
+        }
       />
 
       {/* Patient Demographic Details Edit Modal */}
@@ -1338,23 +1309,25 @@ export default function PatientsPage({ onOpenNewPatient, onPatientsLoaded, refre
       )}
 
       {/* Delete Patient Confirmation Modal */}
-      <ConfirmationModal
-        isOpen={Boolean(deletingPatient)}
-        onClose={() => {
-          if (!deleteLoading) {
-            setDeletingPatient(null);
-            setDeleteError('');
-          }
-        }}
-        onConfirm={handleDeletePatient}
-        title="Delete Patient Record?"
-        message={`Are you sure you want to delete patient "${deletingPatient?.name || deletingPatient?.patientId || ''}" (ID: ${deletingPatient?.patientId || deletingPatient?.id})? This will remove the patient from active worklists and diagnostic reports.`}
-        confirmText="Delete Patient"
-        cancelText="Cancel"
-        variant="danger"
-        icon="trash"
-        loading={deleteLoading}
-      />
+      {isFeatureEnabled('deletePatient') && (
+        <ConfirmationModal
+          isOpen={Boolean(deletingPatient)}
+          onClose={() => {
+            if (!deleteLoading) {
+              setDeletingPatient(null);
+              setDeleteError('');
+            }
+          }}
+          onConfirm={handleDeletePatient}
+          title="Delete Patient Record?"
+          message={`Are you sure you want to delete patient "${deletingPatient?.name || deletingPatient?.patientId || ''}" (ID: ${deletingPatient?.patientId || deletingPatient?.id})? This will remove the patient from active worklists and diagnostic reports.`}
+          confirmText="Delete Patient"
+          cancelText="Cancel"
+          variant="danger"
+          icon="trash"
+          loading={deleteLoading}
+        />
+      )}
     </section>
   );
 }

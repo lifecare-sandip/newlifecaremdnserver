@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import Modal from '../components/common/Modal.jsx';
 import BillPreviewModal from '../components/billing/BillPreviewModal.jsx';
+import HeaderPrintSplitButton from '../components/common/HeaderPrintSplitButton.jsx';
 import EditBillModal from '../components/billing/EditBillModal.jsx';
 import FinancialDrilldownModal from '../components/billing/FinancialDrilldownModal.jsx';
 import { useMaster } from '../context/context.master.jsx';
@@ -73,6 +74,7 @@ export default function BillingPage() {
   const [statusFilter, setStatusFilter] = useState('ALL'); // ALL, PAID, DUE
   const [depositPatient, setDepositPatient] = useState(null);
   const [previewPatient, setPreviewPatient] = useState(null);
+  const [previewAddHeader, setPreviewAddHeader] = useState(false);
   const [drilldownType, setDrilldownType] = useState(null); // 'discount' | 'roundoff' | 'cash' | 'offline_upi' | 'card' | 'online_upi' | 'others' | 'due' | 'upi'
   const [amount, setAmount] = useState('500');
   const [paymentMode, setPaymentMode] = useState('CASH');
@@ -1247,14 +1249,18 @@ export default function BillingPage() {
                           >
                             <PlusCircle className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setPreviewPatient(p)}
-                            className="p-1.5 bg-amber-50 hover:bg-amber-500 text-amber-600 hover:text-white border border-amber-200 hover:border-amber-500 rounded-lg shadow-2xs cursor-pointer transition-all active:scale-95"
-                            title="Preview Bill Popup"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                          </button>
+                          <HeaderPrintSplitButton
+                            icon={Printer}
+                            modeTitle="BILL PRINT MODE"
+                            color="amberSoft"
+                            size="icon"
+                            align="right"
+                            title="Preview Bill PDF (Without Header - Default)"
+                            onSelect={(withHeader) => {
+                              setPreviewAddHeader(Boolean(withHeader));
+                              setPreviewPatient(p);
+                            }}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -1286,7 +1292,10 @@ export default function BillingPage() {
           const dueVal = Number(p.totalOutstanding || 0);
           setAmount(dueVal > 0 ? String(dueVal) : (p.totalBill ? String(p.totalBill) : '500'));
         }}
-        onOpenPreview={(p) => setPreviewPatient(p)}
+        onOpenPreview={(p) => {
+          setPreviewAddHeader(false);
+          setPreviewPatient(p);
+        }}
       />
 
       {/* Deposit Modal */}
@@ -1373,13 +1382,14 @@ export default function BillingPage() {
         </div>
       </Modal>
 
-      {/* Bill Preview Modal Popup */}
+      {/* Bill Preview Modal Popup (Defaults to Without Header) */}
       <BillPreviewModal
         isOpen={!!previewPatient}
         onClose={() => setPreviewPatient(null)}
         patientId={previewPatient?.patientId}
         patientName={previewPatient?.name}
         patient={previewPatient}
+        addHeader={previewAddHeader}
         directUrl={previewPatient?.billUrl}
       />
 
@@ -1399,7 +1409,10 @@ export default function BillingPage() {
             const dueVal = Number(p.totalOutstanding || 0);
             setAmount(dueVal > 0 ? String(dueVal) : (p.totalBill ? String(p.totalBill) : '500'));
           }}
-          onOpenPrint={(p) => setPreviewPatient(p)}
+          onOpenPrint={(p) => {
+            setPreviewAddHeader(false);
+            setPreviewPatient(p);
+          }}
         />
       )}
     </section>

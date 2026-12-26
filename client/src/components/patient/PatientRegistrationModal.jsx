@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { getLocalDateString } from '../../utils/dateUtils.js';
 import { PATIENT_TITLE_OPTIONS, resolveGenderFromTitle } from '../../utils/labTestUtils.js';
+import { isFeatureEnabled } from '../../config/labConfig.js';
 
 export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdded }) {
   const navigate = useNavigate();
@@ -639,6 +640,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           {/* Online Booking Fetch Bar (Public Portal Booking ID) */}
+          {isFeatureEnabled('onlineBooking') && (
           <div
             ref={bookingsDropdownRef}
             className={`relative p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-xl space-y-2 ${
@@ -864,6 +866,7 @@ export default function PatientRegistrationModal({ isOpen, onClose, onPatientAdd
               </div>
             )}
           </div>
+          )}
 
           {/* Row 1: BarCode Serial | Collection Date */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

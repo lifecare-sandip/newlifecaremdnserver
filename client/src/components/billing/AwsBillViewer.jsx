@@ -16,7 +16,7 @@ import {
   getBillingPdfUrl,
 } from '../../services/api';
 
-export default function AwsBillViewer({ patientId, _patient, directUrl = '', onBack, title, refreshKey }) {
+export default function AwsBillViewer({ patientId, _patient, directUrl = '', addHeader = false, onBack, title, refreshKey }) {
   const cleanPid = normalizePatientId(patientId || _patient?.patientId || _patient?.slNo);
   const [billPdfUrl, setBillPdfUrl] = useState('');
   const [loading, setLoading] = useState(true);
@@ -28,7 +28,7 @@ export default function AwsBillViewer({ patientId, _patient, directUrl = '', onB
       if (!cleanPid) return;
       setError('');
       if (!forceFetch) {
-        const immediate = extractDirectBillingPdfUrl(_patient || cleanPid, { targetUrl: directUrl });
+        const immediate = extractDirectBillingPdfUrl(_patient || cleanPid, { addHeader, targetUrl: directUrl });
         if (immediate) {
           setBillPdfUrl(immediate);
           setLoading(true);
@@ -38,6 +38,7 @@ export default function AwsBillViewer({ patientId, _patient, directUrl = '', onB
       setLoading(true);
       try {
         const resolved = await resolveDirectPdfUrl('bill', _patient || cleanPid, {
+          addHeader,
           directUrl: forceFetch ? '' : directUrl,
           forceFetch,
         });
@@ -47,7 +48,7 @@ export default function AwsBillViewer({ patientId, _patient, directUrl = '', onB
         setError(err.response?.data?.Message || err.message || 'Unable to load bill PDF');
       }
     },
-    [cleanPid, _patient, directUrl]
+    [cleanPid, _patient, addHeader, directUrl]
   );
 
   useEffect(() => {
@@ -67,7 +68,7 @@ export default function AwsBillViewer({ patientId, _patient, directUrl = '', onB
     if (billPdfUrl) {
       window.open(billPdfUrl, '_blank', 'noopener,noreferrer');
     } else {
-      openBillingPdf(cleanPid, { preview: true });
+      openBillingPdf(cleanPid, { addHeader, preview: true });
     }
   };
 
@@ -80,7 +81,7 @@ export default function AwsBillViewer({ patientId, _patient, directUrl = '', onB
       return;
     }
     if (!cleanPid) return;
-    window.open(getBillingPdfUrl(cleanPid, { download: true }), '_blank', 'noopener,noreferrer');
+    window.open(getBillingPdfUrl(cleanPid, { addHeader, download: true }), '_blank', 'noopener,noreferrer');
   };
 
   const handleOpenExternal = () => {
@@ -88,7 +89,7 @@ export default function AwsBillViewer({ patientId, _patient, directUrl = '', onB
       window.open(billPdfUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    openBillingPdf(_patient || cleanPid, { targetUrl: directUrl });
+    openBillingPdf(_patient || cleanPid, { addHeader, targetUrl: directUrl });
   };
 
   return (

@@ -14,5 +14,16 @@
   "loginBgUrl": "/images/clinical-reception-bg.jpg",
   "apiBaseUrl": "https://newlifecaremdnserver.onrender.com",
   "localPort": 5001,
-  "betterStackUrl": "https://incidents.betterstack.com"
+  "betterStackUrl": "https://incidents.betterstack.com",
+  "features": {
+    "whatsappHub": true,
+    "machineStatusHub": true,
+    "onlineBooking": true,
+    "lisFeatures": true,
+    "patientEmr": true,
+    "activityLog": true,
+    "deletePatient": true,
+    "tenStageJourney": true,
+    "printBarcode": true
+  }
 }

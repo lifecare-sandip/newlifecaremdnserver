@@ -836,7 +836,7 @@ export const getInvoice = async (req, res, next) => {
  */
 export const streamInvoicePdf = async (req, res, next) => {
   try {
-    const { patientId } = req.query;
+    const { patientId, addHeader = 'false' } = req.query;
     if (!patientId) {
       return res.status(400).json({ STATUS: 'FAILED', Message: 'patientId is required' });
     }
@@ -877,8 +877,14 @@ export const streamInvoicePdf = async (req, res, next) => {
       return res.status(404).json({ STATUS: 'FAILED', Message: 'Official bill PDF not found on upstream AWS server' });
     }
 
-    // Ensure &preview=true is appended directly to AWS URL so browser previews instead of downloading
+    // Ensure &preview=true and addHeader=<true|false> are applied on AWS bill URL
+    const wantsHeader = String(addHeader).toLowerCase() === 'true';
     let targetUrl = billUrl;
+    if (/[?&]addHeader=(true|false)/i.test(targetUrl)) {
+      targetUrl = targetUrl.replace(/([?&])addHeader=(true|false)/i, `$1addHeader=${wantsHeader}`);
+    } else {
+      targetUrl = `${targetUrl}${targetUrl.includes('?') ? '&' : '?'}addHeader=${wantsHeader}`;
+    }
     if (targetUrl.includes('preview=false')) {
       targetUrl = targetUrl.replace('preview=false', 'preview=true');
     } else if (!targetUrl.includes('preview=')) {

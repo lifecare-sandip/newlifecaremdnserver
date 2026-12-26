@@ -34,6 +34,7 @@ import {
   groupReportsForEntry,
 } from '../../utils/labTestUtils.js';
 import { useMaster } from '../../context/context.master.jsx';
+import { isFeatureEnabled } from '../../config/labConfig.js';
 
 export default function ResultsCardView({
   reports = [],
@@ -355,7 +356,7 @@ export default function ResultsCardView({
                               )}
                             </button>
                           )}
-                          {permissions.possibleDownload && (
+                          {isFeatureEnabled('lisFeatures') && permissions.possibleDownload && (
                             <button
                               type="button"
                               onClick={() => onDownloadResult && onDownloadResult(report)}
@@ -463,8 +464,8 @@ export default function ResultsCardView({
                           </button>
                         )}
 
-                        {/* Upload Order to Analyzer (UPLOADORDER) - Only show if possibleUpload is true */}
-                        {permissions.possibleUpload && (
+                        {/* Upload Order to Analyzer (UPLOADORDER) - Only show if LIS features & possibleUpload are enabled */}
+                        {isFeatureEnabled('lisFeatures') && permissions.possibleUpload && (
                           <button
                             type="button"
                             onClick={() => onUploadOrder && onUploadOrder(report)}

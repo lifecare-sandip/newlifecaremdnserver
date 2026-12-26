@@ -35,6 +35,7 @@ import { usePatientContext } from '../../context/context.patient.jsx';
 import api, { getBillingPdfUrl, openBillingPdf } from '../../services/api';
 import { groupInvestigationsIntoLots, isCatalogItemActive } from '../../utils/labTestUtils.js';
 import { formatAgeDisplay } from '../../utils/dateUtils.js';
+import { isFeatureEnabled } from '../../config/labConfig.js';
 
 export default function TestSelectionView({
   patient,
@@ -1057,14 +1058,14 @@ export default function TestSelectionView({
           <div className="flex items-center gap-2 text-slate-900">
             <Plus className="w-4 h-4 text-blue-600" />
             <span className="text-sm">Diagnostic Test Catalog & Investigation Slip</span>
-            {linkedBookingId && (
+            {isFeatureEnabled('onlineBooking') && linkedBookingId && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-mono font-extrabold">
                 Booking #{linkedBookingId}
               </span>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {linkedBookingId && (
+            {isFeatureEnabled('onlineBooking') && linkedBookingId && (
               <button
                 type="button"
                 onClick={handleFetchBookedTests}
@@ -1324,10 +1325,10 @@ export default function TestSelectionView({
                             onMouseEnter={() => setHighlightedIndex(idx)}
                             className={`transition-colors ${
                               isHighlighted
-                                ? 'bg-indigo-100/90 ring-1 ring-inset ring-indigo-300'
+                                ? 'bg-red-200/90 border-l-4 border-l-red-600 ring-2 ring-inset ring-red-500 shadow-xs'
                                 : isAlreadyBooked
                                 ? 'bg-slate-50/70 hover:bg-amber-50/50'
-                                : 'hover:bg-indigo-50/70'
+                                : 'hover:bg-red-50/60'
                             }`}
                           >
                             <div
@@ -1357,10 +1358,10 @@ export default function TestSelectionView({
                                     )}
                                   </div>
 
-                                  <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400 font-mono">
+                                  <div className={`flex items-center gap-2 mt-0.5 text-[10px] font-mono ${isHighlighted ? 'text-red-900 font-semibold' : 'text-slate-400'}`}>
                                     {testCode && <span>Code: #{testCode}</span>}
                                     {hasSubTests && (
-                                      <span className="text-indigo-600 font-sans font-semibold">
+                                      <span className={`${isHighlighted ? 'text-red-800 font-bold' : 'text-indigo-600 font-semibold'} font-sans`}>
                                         • {t.subTestCount} Tests Included
                                       </span>
                                     )}
@@ -1391,7 +1392,7 @@ export default function TestSelectionView({
                                   </button>
                                 )}
 
-                                <span className="font-extrabold text-indigo-700 font-mono text-xs w-16 text-right">
+                                <span className={`font-extrabold font-mono text-xs w-16 text-right ${isHighlighted ? 'text-red-900' : 'text-indigo-700'}`}>
                                   ₹{rate}
                                 </span>
 
@@ -1400,7 +1401,13 @@ export default function TestSelectionView({
                                     In Worklist
                                   </span>
                                 ) : (
-                                  <span className="text-[10px] bg-indigo-100 hover:bg-indigo-200 text-indigo-800 px-2 py-0.5 rounded-md font-bold">
+                                  <span
+                                    className={`text-[10px] px-2 py-0.5 rounded-md font-bold transition-colors ${
+                                      isHighlighted
+                                        ? 'bg-red-600 text-white shadow-xs'
+                                        : 'bg-indigo-100 hover:bg-indigo-200 text-indigo-800'
+                                    }`}
+                                  >
                                     + Add
                                   </span>
                                 )}

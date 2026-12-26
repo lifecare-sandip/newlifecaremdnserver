@@ -1192,7 +1192,7 @@ export default function MasterDataManager() {
                           {subTestNames.length === 0 ? (
                             <span className="text-slate-400">-</span>
                           ) : (
-                            <div className="flex flex-wrap gap-1 max-h-14 overflow-y-auto">
+                            <div className="flex flex-wrap gap-1">
                               {subTestNames.map((tName, idx) => (
                                 <span
                                   key={idx}
@@ -1316,7 +1316,7 @@ export default function MasterDataManager() {
                             {subTestNames.length === 0 ? (
                               <span className="text-slate-400">-</span>
                             ) : (
-                              <div className="flex flex-wrap gap-1 max-h-14 overflow-y-auto">
+                              <div className="flex flex-wrap gap-1">
                                 {subTestNames.map((tName, idx) => (
                                   <span
                                     key={idx}
@@ -1333,7 +1333,7 @@ export default function MasterDataManager() {
                             {subProfNames.length === 0 ? (
                               <span className="text-slate-400">-</span>
                             ) : (
-                              <div className="flex flex-wrap gap-1 max-h-14 overflow-y-auto">
+                              <div className="flex flex-wrap gap-1">
                                 {subProfNames.map((pName, idx) => (
                                   <span
                                     key={idx}

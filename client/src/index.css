@@ -35,6 +35,11 @@
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', monospace;
   }
+
+  ::selection {
+    background-color: #fde047;
+    color: #020617;
+  }
 }
 
 /* Glassmorphism & Modern Card Accents */

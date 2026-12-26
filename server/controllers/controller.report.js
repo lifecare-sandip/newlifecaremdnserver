@@ -2049,7 +2049,7 @@ export const sendWhatsApp = async (req, res, next) => {
  */
 export const streamReportPdf = async (req, res, next) => {
   try {
-    const { patientId, addHeader = 'true' } = req.query;
+    const { patientId, addHeader = 'false' } = req.query;
     if (!patientId) {
       return res.status(400).json({ STATUS: 'FAILED', Message: 'patientId is required' });
     }
@@ -2103,11 +2103,11 @@ export const streamReportPdf = async (req, res, next) => {
       return res.status(404).json({ STATUS: 'FAILED', Message: 'Report PDF URL not found on upstream AWS server' });
     }
 
-    const wantsHeader = String(addHeader) !== 'false';
-    if (wantsHeader) {
-      pdfUrl = pdfUrl.replace('addHeader=false', 'addHeader=true');
+    const wantsHeader = String(addHeader).toLowerCase() === 'true';
+    if (/[?&]addHeader=(true|false)/i.test(pdfUrl)) {
+      pdfUrl = pdfUrl.replace(/([?&])addHeader=(true|false)/i, `$1addHeader=${wantsHeader}`);
     } else {
-      pdfUrl = pdfUrl.replace('addHeader=true', 'addHeader=false');
+      pdfUrl = `${pdfUrl}${pdfUrl.includes('?') ? '&' : '?'}addHeader=${wantsHeader}`;
     }
 
     // Append &preview=true so browser previews PDF directly without downloading

@@ -43,6 +43,8 @@ import { normalizeHex6 } from '../common/HexColorPicker.jsx';
 import ClinicalGuideModal from '../common/ClinicalGuideModal.jsx';
 import DoctorApprovalModal from './DoctorApprovalModal.jsx';
 import ReportPreviewModal from './ReportPreviewModal.jsx';
+import HeaderPrintSplitButton from '../common/HeaderPrintSplitButton.jsx';
+import { isFeatureEnabled } from '../../config/labConfig.js';
 import EditIndividualReportModal from './EditIndividualReportModal.jsx';
 import TemplateReportModal from './TemplateReportModal.jsx';
 import TemplateReportsEditor from './TemplateReportsEditor.jsx';
@@ -85,6 +87,7 @@ export default function ResultsEntry({
     : '';
   const [showTemplatesSection, setShowTemplatesSection] = useState(true);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [reportModalAddHeader, setReportModalAddHeader] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [deletedTemplateIds, setDeletedTemplateIds] = useState(() => new Set());
   // Helper to normalize status into one of 10 official upstream LIS statuses
@@ -943,7 +946,7 @@ export default function ResultsEntry({
 
   // Automated background polling every 25 seconds (respects cooldown, visibility & pauses during active typing)
   useEffect(() => {
-    if (!autoSyncEnabled) return;
+    if (!autoSyncEnabled || !isFeatureEnabled('lisFeatures')) return;
 
     const intervalId = setInterval(() => {
       if (!document.hidden && !isSyncing && !savingAll) {
@@ -1340,63 +1343,66 @@ export default function ResultsEntry({
             )}
           </div>
 
-          {/* Manual Analyzer Sync */}
-          <button
-            type="button"
-            onClick={() => handleSyncAnalyzer({ silent: false })}
-            disabled={isSyncing}
-            className="flex items-center gap-1 px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg text-[11px] font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-            title={lastSyncedTime ? `Manual sync with lab analyzer (Last synced: ${lastSyncedTime})` : 'Sync results from analyzer machine'}
-          >
-            <RefreshCw className={`w-3 h-3 text-sky-700 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span>{isSyncing ? 'Syncing...' : 'Sync Analyzer'}</span>
-          </button>
+          {/* Manual Analyzer Sync & Automated Sync Toggle (LIS Features) */}
+          {isFeatureEnabled('lisFeatures') && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleSyncAnalyzer({ silent: false })}
+                disabled={isSyncing}
+                className="flex items-center gap-1 px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg text-[11px] font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                title={lastSyncedTime ? `Manual sync with lab analyzer (Last synced: ${lastSyncedTime})` : 'Sync results from analyzer machine'}
+              >
+                <RefreshCw className={`w-3 h-3 text-sky-700 ${isSyncing ? 'animate-spin' : ''}`} />
+                <span>{isSyncing ? 'Syncing...' : 'Sync Analyzer'}</span>
+              </button>
 
-          {/* Automated Sync Toggle */}
-          <button
-            type="button"
-            onClick={() => {
-              const nextState = !autoSyncEnabled;
-              setAutoSyncEnabled(nextState);
-              if (nextState) {
-                setSuccessMsg('Automated analyzer sync activated (polling every 25s)');
-                handleSyncAnalyzer({ silent: true });
-              } else {
-                setSuccessMsg('Automated analyzer sync paused');
-              }
-            }}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
-              rateLimitCooldownSec > 0
-                ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs'
-                : autoSyncEnabled
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs'
-                : 'bg-slate-100 text-slate-500 border-slate-300'
-            }`}
-            title={
-              rateLimitCooldownSec > 0
-                ? `Rate limit active: cooldown in progress (${rateLimitCooldownSec}s remaining)`
-                : autoSyncEnabled
-                ? `Auto-sync active (every 25s)${lastSyncedTime ? ` • Last: ${lastSyncedTime}` : ''} — click to pause`
-                : 'Auto-sync paused — click to activate'
-            }
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                rateLimitCooldownSec > 0
-                  ? 'bg-amber-500 animate-pulse'
-                  : autoSyncEnabled
-                  ? 'bg-emerald-500 animate-pulse'
-                  : 'bg-slate-400'
-              }`}
-            />
-            <span className="hidden sm:inline">
-              {rateLimitCooldownSec > 0
-                ? `Cooldown (${rateLimitCooldownSec}s)`
-                : autoSyncEnabled
-                ? 'Auto-Sync (25s)'
-                : 'Auto-Sync: Off'}
-            </span>
-          </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextState = !autoSyncEnabled;
+                  setAutoSyncEnabled(nextState);
+                  if (nextState) {
+                    setSuccessMsg('Automated analyzer sync activated (polling every 25s)');
+                    handleSyncAnalyzer({ silent: true });
+                  } else {
+                    setSuccessMsg('Automated analyzer sync paused');
+                  }
+                }}
+                className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
+                  rateLimitCooldownSec > 0
+                    ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs'
+                    : autoSyncEnabled
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs'
+                    : 'bg-slate-100 text-slate-500 border-slate-300'
+                }`}
+                title={
+                  rateLimitCooldownSec > 0
+                    ? `Rate limit active: cooldown in progress (${rateLimitCooldownSec}s remaining)`
+                    : autoSyncEnabled
+                    ? `Auto-sync active (every 25s)${lastSyncedTime ? ` • Last: ${lastSyncedTime}` : ''} — click to pause`
+                    : 'Auto-sync paused — click to activate'
+                }
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    rateLimitCooldownSec > 0
+                      ? 'bg-amber-500 animate-pulse'
+                      : autoSyncEnabled
+                      ? 'bg-emerald-500 animate-pulse'
+                      : 'bg-slate-400'
+                  }`}
+                />
+                <span className="hidden sm:inline">
+                  {rateLimitCooldownSec > 0
+                    ? `Cooldown (${rateLimitCooldownSec}s)`
+                    : autoSyncEnabled
+                    ? 'Auto-Sync (25s)'
+                    : 'Auto-Sync: Off'}
+                </span>
+              </button>
+            </>
+          )}
 
           {/* Clinical Reference Guide */}
           <button
@@ -1409,16 +1415,20 @@ export default function ResultsEntry({
             <span className="hidden xl:inline">Guide</span>
           </button>
 
-          {/* Official Report Preview Popup Button */}
-          <button
-            type="button"
-            onClick={() => setShowReportModal(true)}
-            className="flex items-center gap-1 px-2 py-1 bg-teal-600 hover:bg-teal-700 active:scale-95 text-white rounded-lg text-[11px] font-bold shadow-2xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-            title="Preview / Print official Diagnostic Report PDF (With Header)"
-          >
-            <Printer className="w-3 h-3" />
-            <span>View Report</span>
-          </button>
+          {/* Official Report Preview Popup Split Button (Defaults Without Header + Arrow Menu) */}
+          <HeaderPrintSplitButton
+            label="View Report"
+            icon={Printer}
+            modeTitle="REPORT PRINT MODE"
+            color="teal"
+            size="sm"
+            align="right"
+            title="Preview / Print Diagnostic Report PDF (Without Header - Default)"
+            onSelect={(withHeader) => {
+              setReportModalAddHeader(Boolean(withHeader));
+              setShowReportModal(true);
+            }}
+          />
 
           {/* Receive Pending Samples Button with Confirmation */}
           <button
@@ -1880,14 +1890,19 @@ export default function ResultsEntry({
       )}
       */}
 
-      {/* Report Preview Popup Modal */}
+      {/* Report Preview Popup Modal (Defaults to Without Header) */}
       <ReportPreviewModal
         isOpen={showReportModal}
         onClose={() => setShowReportModal(false)}
         patientId={cleanPatientId}
         patientName={patient?.name}
         patient={patient}
-        directUrl={patient?.printPDFUrlWithHeader || patient?.printPDFUrl || patient?.reportUrl}
+        addHeader={reportModalAddHeader}
+        directUrl={
+          reportModalAddHeader
+            ? (patient?.printPDFUrlWithHeader || patient?.printPDFUrl || patient?.reportUrl)
+            : (patient?.printPDFUrlWithoutHeader || patient?.printPDFUrl || patient?.reportUrl)
+        }
       />
 
       {/* Universal Side-Effect Operations Confirmation Modal */}

@@ -528,7 +528,8 @@ export default function InterpretationRichEditor({
                 onChange && onChange(newHtml);
               }}
               placeholder="<p>Enter raw HTML interpretation...</p>"
-              className="w-full h-full font-mono text-xs text-slate-800 bg-slate-900 text-slate-100 p-3 rounded-lg focus:outline-none"
+              spellCheck={false}
+              className="w-full h-full font-mono text-xs bg-slate-50 text-slate-900 border border-slate-200 p-3 rounded-lg placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 leading-relaxed"
               style={{ minHeight }}
             />
           ) : (

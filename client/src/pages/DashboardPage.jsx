@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import api from '../services/api.js';
-import { LAB_CONFIG } from '../config/labConfig.js';
+import { useLabConfig } from '../config/labConfig.js';
 import StatCards from '../components/dashboard/StatCards.jsx';
 import AnalyticsBanner from '../components/dashboard/AnalyticsBanner.jsx';
 import AnalyticsSectionCard from '../components/dashboard/AnalyticsSectionCard.jsx';
@@ -341,6 +341,10 @@ export default function DashboardPage({ onOpenNewPatient }) {
     turnaroundProgress: 0,
   };
 
+  const LAB_CONFIG = useLabConfig();
+  const showMachineHub = LAB_CONFIG.features?.machineStatusHub !== false;
+  const effectiveView = showMachineHub ? activeView : 'analytics';
+
   return (
     <section className="space-y-4 pb-12 overflow-x-hidden">
       <Helmet>
@@ -362,7 +366,7 @@ export default function DashboardPage({ onOpenNewPatient }) {
         isRefreshing={isRefreshing}
         refreshSecondsLeft={refreshSecondsLeft}
         onSkipWait={handleSkipWaitAndFetch}
-        activeView={activeView}
+        activeView={effectiveView}
         onToggleView={setActiveView}
         loading={loadingAnalytics}
         lastCacheTime={
@@ -411,7 +415,7 @@ export default function DashboardPage({ onOpenNewPatient }) {
       />
 
       {/* VIEW 1: Analytics Overview (3-in-a-row responsive grid with deep-dive analysis) */}
-      {activeView === 'analytics' && (
+      {effectiveView === 'analytics' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 animate-in fade-in duration-300">
           {/* Card 1: Last 9 Days Patient Registration */}
           <AnalyticsGridCard
@@ -706,7 +710,7 @@ export default function DashboardPage({ onOpenNewPatient }) {
       )}
 
       {/* VIEW 2: Machine Status Hub & Analyzer Topology (Animated data flow & red-cross design) */}
-      {activeView === 'machines' && (
+      {showMachineHub && effectiveView === 'machines' && (
         <div className="animate-in fade-in duration-300">
           <MachineStatusHub />
         </div>

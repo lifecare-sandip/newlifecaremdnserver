@@ -21,8 +21,8 @@ import {
 } from '../../services/api';
 
 /**
- * Shared direct-URL PDF popup for both Diagnostic Reports (with Header default)
- * and Patient Bills / Invoices. Loads upstream PDF URL immediately without stale caching.
+ * Shared direct-URL PDF popup for both Diagnostic Reports and Patient Bills / Invoices.
+ * Defaults to Without Header (addHeader=false) and lets the user toggle header mode live.
  */
 export default function PdfPreviewPopup({
   isOpen,
@@ -32,20 +32,27 @@ export default function PdfPreviewPopup({
   patientName = '',
   patient = null,
   directUrl = '',
-  addHeader = true,
+  addHeader = false,
   onOpenEditBill,
 }) {
   const isReport = kind === 'report';
   const cleanPid = normalizePatientId(patientId || patient?.patientId || patient?.slNo || patient?.id);
   const displayName = patientName || patient?.name || '';
+  const [activeAddHeader, setActiveAddHeader] = useState(Boolean(addHeader));
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveAddHeader(Boolean(addHeader));
+    }
+  }, [isOpen, addHeader]);
 
   const getImmediateUrl = useCallback(() => {
     const source = patient || cleanPid;
     if (isReport) {
-      return extractDirectReportPdfUrl(source, { addHeader: addHeader !== false, targetUrl: directUrl });
+      return extractDirectReportPdfUrl(source, { addHeader: activeAddHeader, targetUrl: directUrl });
     }
-    return extractDirectBillingPdfUrl(source, { targetUrl: directUrl });
-  }, [isReport, patient, cleanPid, addHeader, directUrl]);
+    return extractDirectBillingPdfUrl(source, { addHeader: activeAddHeader, targetUrl: directUrl });
+  }, [isReport, patient, cleanPid, activeAddHeader, directUrl]);
 
   const [pdfUrl, setPdfUrl] = useState('');
   const [loading, setLoading] = useState(true);
@@ -69,7 +76,7 @@ export default function PdfPreviewPopup({
       setLoading(true);
       try {
         const url = await resolveDirectPdfUrl(isReport ? 'report' : 'bill', patient || cleanPid, {
-          addHeader: addHeader !== false,
+          addHeader: activeAddHeader,
           directUrl: forceFetch ? '' : directUrl,
           forceFetch,
         });
@@ -82,7 +89,7 @@ export default function PdfPreviewPopup({
         setError(err.response?.data?.Message || err.message || 'Unable to load PDF preview');
       }
     },
-    [isOpen, cleanPid, getImmediateUrl, isReport, patient, addHeader, directUrl]
+    [isOpen, cleanPid, getImmediateUrl, isReport, patient, activeAddHeader, directUrl]
   );
 
   useEffect(() => {
@@ -112,9 +119,9 @@ export default function PdfPreviewPopup({
       return;
     }
     if (isReport) {
-      openReportPdf(patient || cleanPid, { addHeader: addHeader !== false, targetUrl: directUrl });
+      openReportPdf(patient || cleanPid, { addHeader: activeAddHeader, targetUrl: directUrl });
     } else {
-      openBillingPdf(patient || cleanPid, { targetUrl: directUrl });
+      openBillingPdf(patient || cleanPid, { addHeader: activeAddHeader, targetUrl: directUrl });
     }
   };
 
@@ -128,8 +135,8 @@ export default function PdfPreviewPopup({
     }
     if (!cleanPid) return;
     const fallbackDl = isReport
-      ? getReportPdfUrl(cleanPid, { addHeader: addHeader !== false, download: true })
-      : getBillingPdfUrl(cleanPid, { download: true });
+      ? getReportPdfUrl(cleanPid, { addHeader: activeAddHeader, download: true })
+      : getBillingPdfUrl(cleanPid, { addHeader: activeAddHeader, download: true });
     window.open(fallbackDl, '_blank', 'noopener,noreferrer');
   };
 
@@ -188,6 +195,37 @@ export default function PdfPreviewPopup({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <div className="inline-flex items-center rounded-lg bg-slate-800 border border-slate-700 p-0.5 mr-1">
+              <button
+                type="button"
+                onClick={() => setActiveAddHeader(false)}
+                className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                  !activeAddHeader
+                    ? isReport
+                      ? 'bg-teal-600 text-white'
+                      : 'bg-amber-500 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+                title="Without Header (addHeader=false)"
+              >
+                No Header
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveAddHeader(true)}
+                className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                  activeAddHeader
+                    ? isReport
+                      ? 'bg-teal-600 text-white'
+                      : 'bg-amber-500 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+                title="With Header (addHeader=true)"
+              >
+                With Header
+              </button>
+            </div>
+
             {!isReport && onOpenEditBill && (
               <button
                 type="button"

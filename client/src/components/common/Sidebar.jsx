@@ -168,12 +168,12 @@ export default function Sidebar({ onOpenNewPatient }) {
 
   const handlePrintInvoice = () => {
     if (!cleanPid) return;
-    openBillingPdf(activePatient || cleanPid);
+    openBillingPdf(activePatient || cleanPid, { addHeader: false });
   };
 
   const handleOpenAwsPdf = () => {
     if (!cleanPid) return;
-    openReportPdf(activePatient || cleanPid, { addHeader: true });
+    openReportPdf(activePatient || cleanPid, { addHeader: false });
   };
 
   return (
@@ -377,13 +377,15 @@ export default function Sidebar({ onOpenNewPatient }) {
                   </button>
 
                   {/* 4. Barcode Label */}
-                  <button
-                    onClick={() => handleAction('barcode')}
-                    className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
-                  >
-                    <Barcode className="w-3.5 h-3.5 text-purple-500 shrink-0" />
-                    <span>Barcode Label</span>
-                  </button>
+                  {LAB_CONFIG.features?.printBarcode !== false && (
+                    <button
+                      onClick={() => handleAction('barcode')}
+                      className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                    >
+                      <Barcode className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+                      <span>Barcode Label</span>
+                    </button>
+                  )}
 
                   {/* 5. Receive Sample */}
                   <button
@@ -434,12 +436,12 @@ export default function Sidebar({ onOpenNewPatient }) {
                     <span>Fill Results</span>
                   </button>
 
-                  {/* 10. View Report (Opens directly with official header) */}
+                  {/* 10. View Report (Defaults to Without Header) */}
                   <button
                     type="button"
                     onClick={handleOpenAwsPdf}
                     className="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
-                    title="Open official Diagnostic Report PDF (With Header)"
+                    title="Open Diagnostic Report PDF (Without Header - Default)"
                   >
                     <span className="flex items-center gap-2.5">
                       <FileText className="w-3.5 h-3.5 text-rose-500 shrink-0" />
@@ -467,23 +469,27 @@ export default function Sidebar({ onOpenNewPatient }) {
                   </button>
 
                   {/* 13. WhatsApp Hub */}
-                  <button
-                    onClick={() => handleAction('whatsapp')}
-                    className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                    <span>WhatsApp Hub</span>
-                  </button>
+                  {LAB_CONFIG.features?.whatsappHub !== false && (
+                    <button
+                      onClick={() => handleAction('whatsapp')}
+                      className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors text-left cursor-pointer"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      <span>WhatsApp Hub</span>
+                    </button>
+                  )}
 
                   {/* 14. Track 10-Stage Journey */}
-                  <button
-                    onClick={() => handleAction(null, 'journey')}
-                    className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100/80 transition-colors text-left cursor-pointer"
-                    title="Track 10-Stage Diagnostic Pipeline"
-                  >
-                    <Activity className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                    <span>Track 10-Stage Journey</span>
-                  </button>
+                  {LAB_CONFIG.features?.tenStageJourney !== false && (
+                    <button
+                      onClick={() => handleAction(null, 'journey')}
+                      className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100/80 transition-colors text-left cursor-pointer"
+                      title="Track 10-Stage Diagnostic Pipeline"
+                    >
+                      <Activity className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                      <span>Track 10-Stage Journey</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>

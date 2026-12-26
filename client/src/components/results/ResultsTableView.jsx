@@ -33,6 +33,7 @@ import {
 } from '../../utils/labTestUtils.js';
 import { useMaster } from '../../context/context.master.jsx';
 import { normalizeHex6 } from '../common/HexColorPicker.jsx';
+import { isFeatureEnabled } from '../../config/labConfig.js';
 
 export default function ResultsTableView({
   reports = [],
@@ -364,7 +365,7 @@ export default function ResultsTableView({
                               )}
 
                               {/* Download button to fetch reading from analyzer equipment */}
-                              {permissions.possibleDownload && (
+                              {isFeatureEnabled('lisFeatures') && permissions.possibleDownload && (
                                 <button
                                   type="button"
                                   onClick={() => onDownloadResult && onDownloadResult(report)}
@@ -521,8 +522,8 @@ export default function ResultsTableView({
                             <Edit className="w-3 h-3" />
                           </button>
 
-                          {/* Upload Order to Analyzer (UPLOADORDER) - Only show if possibleUpload is true */}
-                          {permissions.possibleUpload && (
+                          {/* Upload Order to Analyzer (UPLOADORDER) - Only show if LIS features & possibleUpload are enabled */}
+                          {isFeatureEnabled('lisFeatures') && permissions.possibleUpload && (
                             <button
                               type="button"
                               onClick={() => onUploadOrder && onUploadOrder(report)}

@@ -166,17 +166,19 @@ export default function AnalyticsBanner({
               <Activity className="w-3.5 h-3.5 text-indigo-600" />
               <span>Analytics Overview</span>
             </button>
-            <button
-              onClick={() => onToggleView('machines')}
-              className={`px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
-                activeView === 'machines'
-                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Cpu className="w-3.5 h-3.5 text-blue-600" />
-              <span>Machine Status Hub</span>
-            </button>
+            {LAB_CONFIG.features?.machineStatusHub !== false && (
+              <button
+                onClick={() => onToggleView('machines')}
+                className={`px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
+                  activeView === 'machines'
+                    ? 'bg-white text-indigo-700 shadow-xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Cpu className="w-3.5 h-3.5 text-blue-600" />
+                <span>Machine Status Hub</span>
+              </button>
+            )}
           </div>
 
           {/* Action Button: Refresh Analytics */}

@@ -961,5 +961,92 @@
     "TEMPLATE_NAME": "FNAC -",
     "status": "SAVED",
     "templatesDate": "2026-11-14"
+  },
+  "P1R1": {
+    "resultJSON": {
+      "TEMPLATE_NAME": "URINE EXAMINATION",
+      "Exam": {
+        "Physical Examination": [
+          {
+            "Value": "",
+            "Name": "Volume"
+          },
+          {
+            "Value": "",
+            "Name": "Colour"
+          },
+          {
+            "Value": "",
+            "Name": "Specific gravity"
+          },
+          {
+            "Value": "",
+            "Name": "Sediment"
+          },
+          {
+            "Value": "",
+            "Name": "Reaction (pH)"
+          }
+        ],
+        "Chemical Examination": [
+          {
+            "Value": "",
+            "Name": "Albumin"
+          },
+          {
+            "Value": "",
+            "Name": "Sugar"
+          }
+        ],
+        "Microscopic Examination": [
+          {
+            "Value": "",
+            "Name": "Casts"
+          },
+          {
+            "Value": "",
+            "Name": "Crystals"
+          },
+          {
+            "Value": "",
+            "Name": "RBC"
+          },
+          {
+            "Value": "",
+            "Name": "PUS(WBC) Cells"
+          },
+          {
+            "Value": "",
+            "Name": "Epithelial Cells"
+          },
+          {
+            "Value": "",
+            "Name": "Bacteria"
+          },
+          {
+            "Value": "",
+            "Name": "Yeast"
+          }
+        ],
+        "Others": [
+          {
+            "Value": "",
+            "Name": "Others 1"
+          },
+          {
+            "Value": "",
+            "Name": "Others 2"
+          }
+        ]
+      }
+    },
+    "TEMPLATE_NAME": "URINE EXAMINATION",
+    "reportId": "P1R1",
+    "patientId": "P1",
+    "name": "Test EXAMINATION",
+    "sign": "5",
+    "templatesId": "T1",
+    "templatesDate": "2026-12-09",
+    "status": "SAVED"
   }
 }

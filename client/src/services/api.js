@@ -1,22 +1,21 @@
 import axios from 'axios';
 import { LAB_CONFIG } from '../config/labConfig.js';
 
-// Helper to reliably get the API base URL across localhost and production (driven by lab.config.json or VITE_API_BASE_URL)
+// Strictly resolve API base URL from client/lab.config.json (or explicit VITE_API_BASE_URL), throwing on missing config
 export const getApiBaseUrl = () => {
-  const envUrl = import.meta.env.VITE_API_BASE_URL;
+  const envUrl = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_API_BASE_URL : undefined;
   const isLocalhost =
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
   if (isLocalhost) {
-    // Allow lab.config.json localPort to switch local backend cleanly; fall back to VITE_API_BASE_URL if set
     if (LAB_CONFIG.localApiBaseUrl) {
       return LAB_CONFIG.localApiBaseUrl;
     }
     if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
       return envUrl.trim().replace(/\/+$/, '');
     }
-    return 'http://localhost:5001';
+    throw new Error('[API] Missing localApiBaseUrl / localPort in client/lab.config.json');
   }
 
   if (LAB_CONFIG.apiBaseUrl) {
@@ -25,7 +24,7 @@ export const getApiBaseUrl = () => {
   if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
     return envUrl.trim().replace(/\/+$/, '');
   }
-  return 'https://newlifecaremdnserver.onrender.com';
+  throw new Error('[API] Missing apiBaseUrl in client/lab.config.json');
 };
 
 export const API_BASE_URL = getApiBaseUrl();
@@ -64,8 +63,19 @@ export const normalizePatientId = (raw) => {
     : `P${rawPid}`;
 };
 
-export const extractDirectReportPdfUrl = (patientIdOrObj, { addHeader = true, targetUrl = '' } = {}) => {
-  const wantsHeader = addHeader !== false;
+export const applyHeaderQueryParam = (url, addHeader = false) => {
+  if (!url) return '';
+  const str = String(url).trim();
+  if (!str) return '';
+  const wantsHeader = addHeader === true || String(addHeader).toLowerCase() === 'true';
+  if (/[?&]addHeader=(true|false)/i.test(str)) {
+    return str.replace(/([?&])addHeader=(true|false)/i, `$1addHeader=${wantsHeader}`);
+  }
+  return `${str}${str.includes('?') ? '&' : '?'}addHeader=${wantsHeader}`;
+};
+
+export const extractDirectReportPdfUrl = (patientIdOrObj, { addHeader = false, targetUrl = '' } = {}) => {
+  const wantsHeader = addHeader === true || String(addHeader).toLowerCase() === 'true';
   let target = targetUrl || '';
   if (!target && patientIdOrObj && typeof patientIdOrObj === 'object') {
     target = (wantsHeader
@@ -76,16 +86,11 @@ export const extractDirectReportPdfUrl = (patientIdOrObj, { addHeader = true, ta
       || '';
   }
   if (!target) return '';
-  let directUrl = ensurePreviewUrl(target);
-  if (wantsHeader) {
-    directUrl = directUrl.replace('addHeader=false', 'addHeader=true');
-  } else {
-    directUrl = directUrl.replace('addHeader=true', 'addHeader=false');
-  }
-  return directUrl;
+  return applyHeaderQueryParam(ensurePreviewUrl(target), wantsHeader);
 };
 
-export const extractDirectBillingPdfUrl = (patientIdOrObj, { targetUrl = '' } = {}) => {
+export const extractDirectBillingPdfUrl = (patientIdOrObj, { addHeader = false, targetUrl = '' } = {}) => {
+  const wantsHeader = addHeader === true || String(addHeader).toLowerCase() === 'true';
   let target = targetUrl || '';
   if (!target && patientIdOrObj && typeof patientIdOrObj === 'object') {
     target = patientIdOrObj.billUrl
@@ -95,31 +100,35 @@ export const extractDirectBillingPdfUrl = (patientIdOrObj, { targetUrl = '' } = 
       || patientIdOrObj.url
       || '';
   }
-  return target ? ensurePreviewUrl(target) : '';
+  return target ? applyHeaderQueryParam(ensurePreviewUrl(target), wantsHeader) : '';
 };
 
 /**
  * Resolves the direct upstream PDF URL immediately when available on the patient object,
  * or fetches it via JSON without using stale cache.
  */
-export const resolveDirectPdfUrl = async (kind, patientIdOrObj, { addHeader = true, directUrl = '', forceFetch = false } = {}) => {
+export const resolveDirectPdfUrl = async (kind, patientIdOrObj, { addHeader = false, directUrl = '', forceFetch = false } = {}) => {
+  const wantsHeader = addHeader === true || String(addHeader).toLowerCase() === 'true';
   const cleanPid = typeof patientIdOrObj === 'object'
     ? normalizePatientId(patientIdOrObj?.patientId || patientIdOrObj?.slNo || patientIdOrObj?.id)
     : normalizePatientId(patientIdOrObj);
 
   if (!forceFetch) {
     const immediate = kind === 'bill'
-      ? extractDirectBillingPdfUrl(patientIdOrObj, { targetUrl: directUrl })
-      : extractDirectReportPdfUrl(patientIdOrObj, { addHeader, targetUrl: directUrl });
+      ? extractDirectBillingPdfUrl(patientIdOrObj, { addHeader: wantsHeader, targetUrl: directUrl })
+      : extractDirectReportPdfUrl(patientIdOrObj, { addHeader: wantsHeader, targetUrl: directUrl });
     if (immediate) return immediate;
   }
 
   if (!cleanPid) return '';
 
   const endpoint = kind === 'bill' ? '/billing/pdf' : '/reports/pdf';
-  const params = kind === 'bill'
-    ? { patientId: cleanPid, preview: 'true', json: 'true' }
-    : { patientId: cleanPid, addHeader: String(addHeader !== false), preview: 'true', json: 'true' };
+  const params = {
+    patientId: cleanPid,
+    addHeader: String(wantsHeader),
+    preview: 'true',
+    json: 'true',
+  };
 
   const res = await api.get(endpoint, { params });
   const rawUrl = kind === 'bill'
@@ -128,26 +137,27 @@ export const resolveDirectPdfUrl = async (kind, patientIdOrObj, { addHeader = tr
 
   if (rawUrl) {
     return kind === 'bill'
-      ? ensurePreviewUrl(rawUrl)
-      : extractDirectReportPdfUrl(rawUrl, { addHeader, targetUrl: rawUrl });
+      ? extractDirectBillingPdfUrl(rawUrl, { addHeader: wantsHeader, targetUrl: rawUrl })
+      : extractDirectReportPdfUrl(rawUrl, { addHeader: wantsHeader, targetUrl: rawUrl });
   }
 
   return kind === 'bill'
-    ? getBillingPdfUrl(cleanPid, { preview: true })
-    : getReportPdfUrl(cleanPid, { addHeader: addHeader !== false, preview: true });
+    ? getBillingPdfUrl(cleanPid, { addHeader: wantsHeader, preview: true })
+    : getReportPdfUrl(cleanPid, { addHeader: wantsHeader, preview: true });
 };
 
 /**
  * Constructs the fully-qualified URL for the official diagnostic report PDF endpoint.
  */
-export const getReportPdfUrl = (patientId, { addHeader = true, download = false, preview = true } = {}) => {
+export const getReportPdfUrl = (patientId, { addHeader = false, download = false, preview = true } = {}) => {
   if (!patientId) return '';
   const cleanPid = normalizePatientId(patientId);
   const token = (typeof localStorage !== 'undefined' && (localStorage.getItem('lis_auth_token') || localStorage.getItem('token'))) || '';
   const base = getApiBaseUrl();
+  const wantsHeader = addHeader === true || String(addHeader).toLowerCase() === 'true';
   const params = new URLSearchParams();
   if (cleanPid) params.append('patientId', cleanPid);
-  params.append('addHeader', String(addHeader !== false));
+  params.append('addHeader', String(wantsHeader));
   if (download) {
     params.append('download', 'true');
   } else if (preview) {
@@ -160,13 +170,15 @@ export const getReportPdfUrl = (patientId, { addHeader = true, download = false,
 /**
  * Constructs the fully-qualified URL for the official billing/invoice PDF endpoint.
  */
-export const getBillingPdfUrl = (patientId, { download = false, preview = true } = {}) => {
+export const getBillingPdfUrl = (patientId, { addHeader = false, download = false, preview = true } = {}) => {
   if (!patientId) return '';
   const cleanPid = normalizePatientId(patientId);
   const token = (typeof localStorage !== 'undefined' && (localStorage.getItem('lis_auth_token') || localStorage.getItem('token'))) || '';
   const base = getApiBaseUrl();
+  const wantsHeader = addHeader === true || String(addHeader).toLowerCase() === 'true';
   const params = new URLSearchParams();
   if (cleanPid) params.append('patientId', cleanPid);
+  params.append('addHeader', String(wantsHeader));
   if (download) {
     params.append('download', 'true');
   } else if (preview) {
@@ -178,11 +190,10 @@ export const getBillingPdfUrl = (patientId, { download = false, preview = true }
 
 /**
  * Opens the official AWS report PDF in a new tab directly.
- * Appends &preview=true so the browser opens and previews the PDF instantly without downloading or caching.
- * If target URL comes in the API response, redirects directly to it in a new tab.
+ * Defaults to Without Header (addHeader=false) unless explicitly requested.
  */
 export const openReportPdf = (patientIdOrObj, options = {}) => {
-  const wantsHeader = options?.addHeader !== false;
+  const wantsHeader = options?.addHeader === true || String(options?.addHeader).toLowerCase() === 'true';
   const cleanPid = typeof patientIdOrObj === 'object'
     ? normalizePatientId(patientIdOrObj?.patientId || patientIdOrObj?.slNo || patientIdOrObj?.id)
     : normalizePatientId(patientIdOrObj);
@@ -200,24 +211,25 @@ export const openReportPdf = (patientIdOrObj, options = {}) => {
   if (!cleanPid) return;
 
   const fallbackUrl = getReportPdfUrl(cleanPid, {
+    ...options,
     addHeader: wantsHeader,
     preview: true,
-    ...options,
   });
   window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
 };
 
 /**
  * Opens the official AWS billing invoice PDF in a new tab directly.
- * Appends &preview=true so the browser opens and previews the invoice instantly without downloading or caching.
- * If target URL comes in the API response, redirects directly to it in a new tab.
+ * Defaults to Without Header (addHeader=false) unless explicitly requested.
  */
 export const openBillingPdf = (patientIdOrObj, options = {}) => {
+  const wantsHeader = options?.addHeader === true || String(options?.addHeader).toLowerCase() === 'true';
   const cleanPid = typeof patientIdOrObj === 'object'
     ? normalizePatientId(patientIdOrObj?.patientId || patientIdOrObj?.slNo || patientIdOrObj?.id)
     : normalizePatientId(patientIdOrObj);
 
   const directAwsUrl = extractDirectBillingPdfUrl(patientIdOrObj, {
+    addHeader: wantsHeader,
     targetUrl: options?.targetUrl || options?.billUrl || options?.invoiceUrl || '',
   });
 
@@ -228,7 +240,11 @@ export const openBillingPdf = (patientIdOrObj, options = {}) => {
 
   if (!cleanPid) return;
 
-  const fallbackUrl = getBillingPdfUrl(cleanPid, { preview: true, ...options });
+  const fallbackUrl = getBillingPdfUrl(cleanPid, {
+    ...options,
+    addHeader: wantsHeader,
+    preview: true,
+  });
   window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
 };
 

@@ -28,11 +28,11 @@ import {
   ExternalLink,
   Activity,
   Download,
-  FileDown,
+  Eye,
   Printer,
-  Cpu,
 } from 'lucide-react';
-import { sortSectionKeys, orderExamObject, openUpstreamTemplateEditor } from '../../utils/templateSequence.js';
+import { sortSectionKeys, orderExamObject } from '../../utils/templateSequence.js';
+import { isFeatureEnabled } from '../../config/labConfig.js';
 
 /**
  * Standard default examination result schema for full-page template reports
@@ -354,15 +354,15 @@ export default function TemplateReportsEditor({
     }
   };
 
-  // Download official diagnostic report PDF
+  // Open official diagnostic report PDF (Without Header by default)
   const handleDownloadPdf = () => {
     const rawPid = patient?.patientId || patient?.slNo;
     const cleanPid = rawPid
       ? (String(rawPid).toUpperCase().startsWith('P') ? `P${String(rawPid).replace(/^P+/i, '')}` : `P${rawPid}`)
       : '';
-    const targetUrl = patient?.printPDFUrl || patient?.reportUrl;
+    const targetUrl = patient?.printPDFUrlWithoutHeader || patient?.printPDFUrl || patient?.reportUrl;
     if (targetUrl || cleanPid) {
-      openReportPdf(cleanPid, { addHeader: true, targetUrl });
+      openReportPdf(cleanPid, { addHeader: false, targetUrl });
     } else {
       setGlobalError('No report PDF available for this patient yet.');
     }
@@ -953,15 +953,15 @@ export default function TemplateReportsEditor({
             </div>
           )}
 
-          {/* Download Full Patient Diagnostic Report PDF */}
+          {/* View Patient Diagnostic Report */}
           <button
             type="button"
             onClick={handleDownloadPdf}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs"
-            title="Download official patient diagnostic report PDF"
+            title="View official patient diagnostic report PDF"
           >
-            <FileDown className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Download PDF</span>
+            <Eye className="w-3.5 h-3.5 text-emerald-600" />
+            <span>View Report</span>
           </button>
 
           {/* SAVE ALL BUTTON */}
@@ -1181,7 +1181,7 @@ export default function TemplateReportsEditor({
                     {/* Bottom Action Buttons */}
                     <div className="mt-5 pt-3 border-t border-slate-100 space-y-2">
                       <div className="flex items-center gap-2">
-                        {/* 1. HERO BUTTON: Dedicated My Template Editor */}
+                        {/* Single Open Button -> Opens My Editor */}
                         <button
                           type="button"
                           onClick={() => {
@@ -1190,49 +1190,18 @@ export default function TemplateReportsEditor({
                               { state: { patient } }
                             );
                           }}
-                          className="flex-1 py-2.5 px-3 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 active:scale-95 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs hover:shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
-                          title="Open full-page dedicated template findings editor (My Editor)"
+                          className="w-full py-2.5 px-3 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 active:scale-95 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs hover:shadow-md transition-all cursor-pointer text-center flex items-center justify-center gap-2"
+                          title="Open template findings editor"
                         >
                           <FileEdit className="w-4 h-4" />
-                          <span>My Editor</span>
-                        </button>
-
-                        {/* 1b. Upstream AWS Template Editor */}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openUpstreamTemplateEditor({
-                              patientId: cleanPid,
-                              reportId: rId,
-                              name: testName,
-                            })
-                          }
-                          className="py-2.5 px-3 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 border border-amber-300 font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
-                          title="Open official AWS template editor (editTemplateV2.jsp) in new window"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5 text-amber-700" />
-                          <span>AWS Editor</span>
-                        </button>
-
-                        {/* 2. Quick Inline Drawer Button */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setViewMode('editor');
-                            setCollapsedMap((prev) => ({ ...prev, [rId]: false }));
-                          }}
-                          className="py-2.5 px-3 bg-violet-50 hover:bg-violet-100 active:scale-95 text-violet-700 font-bold text-xs rounded-xl border border-violet-200 transition-all cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
-                          title="Quick inline edit directly on this page"
-                        >
-                          <FileCheck2 className="w-4 h-4" />
-                          <span>Inline</span>
+                          <span>Open</span>
                         </button>
                       </div>
 
-                      {/* Secondary Row: Machine Sync (DOWNLOADRESULT) & PDF Download */}
+                      {/* Secondary Row: Download Result (DOWNLOADRESULT) & View Report */}
                       <div className="flex items-center gap-2 pt-1 border-t border-slate-50">
-                        {/* A. Download from Machine Analyzer (DOWNLOADRESULT) */}
-                        {tmpl.possibleDownload !== false && (
+                        {/* A. Download Result from Machine Analyzer (DOWNLOADRESULT) */}
+                        {isFeatureEnabled('lisFeatures') && tmpl.possibleDownload !== false && (
                           <button
                             type="button"
                             onClick={() => handleDownload(tmpl)}
@@ -1243,21 +1212,21 @@ export default function TemplateReportsEditor({
                             {activeDownloadingId === rId ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-violet-600" />
                             ) : (
-                              <Cpu className="w-3.5 h-3.5 text-violet-600" />
+                              <Download className="w-3.5 h-3.5 text-violet-600" />
                             )}
-                            <span>From Analyzer</span>
+                            <span>Download Result</span>
                           </button>
                         )}
 
-                        {/* B. Download / Print Report PDF */}
+                        {/* B. View Report */}
                         <button
                           type="button"
                           onClick={handleDownloadPdf}
                           className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-emerald-50 active:scale-95 text-slate-700 hover:text-emerald-700 font-bold text-[11px] rounded-lg border border-slate-200 hover:border-emerald-300 transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                          title="Download / View official patient report PDF"
+                          title="View official patient report PDF"
                         >
-                          <FileDown className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>Download PDF</span>
+                          <Eye className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>View Report</span>
                         </button>
                       </div>
                     </div>
@@ -1362,7 +1331,7 @@ export default function TemplateReportsEditor({
                       <span className="hidden sm:inline">{isItemSaving ? 'Saving...' : isItemDirty ? 'Save' : 'Saved'}</span>
                     </button>
 
-                    {/* Dedicated Full-Page Template Editor Button (My Editor) */}
+                    {/* Open My Editor Button */}
                     <button
                       type="button"
                       onClick={() => {
@@ -1376,35 +1345,14 @@ export default function TemplateReportsEditor({
                         );
                       }}
                       className="p-1.5 px-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-lg transition-all cursor-pointer flex items-center gap-1 text-xs font-bold shadow-2xs active:scale-95"
-                      title="Open full-page dedicated template findings editor (My Editor)"
+                      title="Open template findings editor"
                     >
                       <FileEdit className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">My Editor</span>
+                      <span className="hidden sm:inline">Open</span>
                     </button>
 
-                    {/* Upstream AWS Template Editor Button */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const rawPid = patient?.patientId || patient?.slNo || '';
-                        const cleanPid = String(rawPid).toUpperCase().startsWith('P')
-                          ? `P${String(rawPid).replace(/^P+/i, '')}`
-                          : `P${rawPid}`;
-                        openUpstreamTemplateEditor({
-                          patientId: cleanPid,
-                          reportId: rId,
-                          name: tmpl.testName || tmpl.TEMPLATE_NAME,
-                        });
-                      }}
-                      className="p-1.5 px-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg transition-all cursor-pointer flex items-center gap-1 text-xs font-bold shadow-2xs active:scale-95"
-                      title="Open official AWS template editor (editTemplateV2.jsp) in new window"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5 text-amber-700" />
-                      <span className="hidden sm:inline">AWS Editor</span>
-                    </button>
-
-                    {/* Download Result from Analyzer (DOWNLOADRESULT) - Checking possibleDownload !== false */}
-                    {tmpl.possibleDownload !== false && (
+                    {/* Download Result from Analyzer (DOWNLOADRESULT) */}
+                    {isFeatureEnabled('lisFeatures') && tmpl.possibleDownload !== false && (
                       <button
                         type="button"
                         onClick={() => handleDownload(tmpl)}
@@ -1417,7 +1365,7 @@ export default function TemplateReportsEditor({
                         ) : (
                           <Download className="w-3.5 h-3.5 text-violet-600" />
                         )}
-                        <span className="hidden sm:inline">Download</span>
+                        <span className="hidden sm:inline">Download Result</span>
                       </button>
                     )}
 
@@ -1741,7 +1689,7 @@ export default function TemplateReportsEditor({
                       </td>
                       <td className="py-2.5 px-3 text-right">
                         <div className="inline-flex items-center gap-1.5 justify-end">
-                          {/* Dedicated Full-Page Template Editor */}
+                          {/* Single Open Button -> Opens My Editor */}
                           <button
                             type="button"
                             onClick={() => {
@@ -1755,35 +1703,14 @@ export default function TemplateReportsEditor({
                               );
                             }}
                             className="inline-flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 active:scale-95 text-white rounded-lg text-xs font-bold shadow-2xs transition-all cursor-pointer"
-                            title="Open full-page dedicated template findings editor (My Editor)"
+                            title="Open template findings editor"
                           >
                             <FileEdit className="w-3.5 h-3.5" />
-                            <span className="hidden md:inline">My Editor</span>
+                            <span className="hidden md:inline">Open</span>
                           </button>
 
-                          {/* Upstream AWS Template Editor */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const rawPid = patient?.patientId || patient?.slNo || '';
-                              const cleanPid = String(rawPid).toUpperCase().startsWith('P')
-                                ? `P${String(rawPid).replace(/^P+/i, '')}`
-                                : `P${rawPid}`;
-                              openUpstreamTemplateEditor({
-                                patientId: cleanPid,
-                                reportId: rId,
-                                name: tmpl.testName || tmpl.TEMPLATE_NAME,
-                              });
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-800 rounded-lg text-xs font-bold border border-amber-300 shadow-2xs transition-all cursor-pointer"
-                            title="Open official AWS template editor (editTemplateV2.jsp) in new window"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5 text-amber-700" />
-                            <span className="hidden md:inline">AWS Editor</span>
-                          </button>
-
-                          {/* Download Result from Analyzer (DOWNLOADRESULT) - Checking possibleDownload !== false */}
-                          {tmpl.possibleDownload !== false && (
+                          {/* Download Result from Analyzer (DOWNLOADRESULT) */}
+                          {isFeatureEnabled('lisFeatures') && tmpl.possibleDownload !== false && (
                             <button
                               type="button"
                               onClick={() => handleDownload(tmpl)}
@@ -1796,23 +1723,9 @@ export default function TemplateReportsEditor({
                               ) : (
                                 <Download className="w-3.5 h-3.5 text-violet-600" />
                               )}
-                              <span className="hidden md:inline">Download</span>
+                              <span className="hidden md:inline">Download Result</span>
                             </button>
                           )}
-
-                          <button
-                            type="button"
-                            onClick={() => toggleCollapse(rId)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-50 hover:bg-purple-100 active:scale-95 text-purple-700 rounded-lg text-xs font-bold border border-purple-200 shadow-2xs transition-all cursor-pointer"
-                            title="Toggle inline edit drawer"
-                          >
-                            <span>{isExpanded ? 'Close' : 'Inline'}</span>
-                            {isExpanded ? (
-                              <ChevronUp className="w-3.5 h-3.5" />
-                            ) : (
-                              <ChevronDown className="w-3.5 h-3.5" />
-                            )}
-                          </button>
                           {onDeleteReport && (
                             <button
                               type="button"

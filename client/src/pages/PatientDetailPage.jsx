@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import api, { openReportPdf, openBillingPdf } from '../services/api';
-import { useLabConfig } from '../config/labConfig.js';
+import { useLabConfig, isFeatureEnabled } from '../config/labConfig.js';
 import { usePatientContext } from '../context/context.patient.jsx';
 import PatientProfileView from '../components/patient/PatientProfileView.jsx';
 import PatientJourneyTimeline from '../components/patient/PatientJourneyTimeline.jsx';
@@ -88,7 +88,19 @@ export default function PatientDetailPage() {
   const [showDiscountModal, setShowDiscountModal] = useState(false);
   const [showBarcodeModal, setShowBarcodeModal] = useState(false);
   const [showBillPreviewModal, setShowBillPreviewModal] = useState(false);
+  const [billModalAddHeader, setBillModalAddHeader] = useState(false);
   const [showReportPreviewModal, setShowReportPreviewModal] = useState(false);
+  const [reportModalAddHeader, setReportModalAddHeader] = useState(false);
+
+  const openBillPreview = (withHeader = false) => {
+    setBillModalAddHeader(Boolean(withHeader));
+    setShowBillPreviewModal(true);
+  };
+
+  const openReportPreview = (withHeader = false) => {
+    setReportModalAddHeader(Boolean(withHeader));
+    setShowReportPreviewModal(true);
+  };
   const [showEditBillModal, setShowEditBillModal] = useState(false);
   const [showEditPatientModal, setShowEditPatientModal] = useState(false);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
@@ -176,20 +188,20 @@ export default function PatientDetailPage() {
   // Listen to right panel / sidebar modal triggers
   useEffect(() => {
     if (!activeModal || !patient) return;
-    if (activeModal === 'barcode') setShowBarcodeModal(true);
+    if (activeModal === 'barcode' && isFeatureEnabled('printBarcode')) setShowBarcodeModal(true);
     if (activeModal === 'deposit') handleOpenDepositModal();
     if (activeModal === 'discount') setShowDiscountModal(true);
     if (activeModal === 'edit' || activeModal === 'update') setShowEditPatientModal(true);
-    if (activeModal === 'whatsapp') {
+    if (activeModal === 'whatsapp' && isFeatureEnabled('whatsappHub')) {
       setWhatsAppDefaultType('patientReportMsg');
       setShowWhatsAppModal(true);
     }
-    if (activeModal === 'bill' || activeModal === 'invoice') setShowBillPreviewModal(true);
+    if (activeModal === 'bill' || activeModal === 'invoice') openBillPreview(false);
     if (activeModal === 'approval') setShowApproval(true);
     if (activeModal === 'receive_sample') handleReceiveSample();
     if (activeModal === 'release_report') handleReleaseReport();
     if (activeModal === 'recall_report') handleRecallReport();
-    if (activeModal === 'delete') handleDeletePatient();
+    if (activeModal === 'delete' && isFeatureEnabled('deletePatient')) handleDeletePatient();
     closeModal();
   }, [activeModal, closeModal, patient, reports]);
 
@@ -197,20 +209,20 @@ export default function PatientDetailPage() {
   useEffect(() => {
     const modalParam = searchParams.get('modal');
     if (!modalParam || !patient) return;
-    if (modalParam === 'barcode') setShowBarcodeModal(true);
+    if (modalParam === 'barcode' && isFeatureEnabled('printBarcode')) setShowBarcodeModal(true);
     else if (modalParam === 'deposit') handleOpenDepositModal();
     else if (modalParam === 'discount') setShowDiscountModal(true);
     else if (modalParam === 'edit' || modalParam === 'update') setShowEditPatientModal(true);
-    else if (modalParam === 'whatsapp') {
+    else if (modalParam === 'whatsapp' && isFeatureEnabled('whatsappHub')) {
       setWhatsAppDefaultType('patientReportMsg');
       setShowWhatsAppModal(true);
     }
-    else if (modalParam === 'bill' || modalParam === 'invoice') setShowBillPreviewModal(true);
+    else if (modalParam === 'bill' || modalParam === 'invoice') openBillPreview(false);
     else if (modalParam === 'approval') setShowApproval(true);
     else if (modalParam === 'receive_sample') handleReceiveSample();
     else if (modalParam === 'release_report') handleReleaseReport();
     else if (modalParam === 'recall_report') handleRecallReport();
-    else if (modalParam === 'delete') handleDeletePatient();
+    else if (modalParam === 'delete' && isFeatureEnabled('deletePatient')) handleDeletePatient();
 
     const newParams = new URLSearchParams(searchParams);
     newParams.delete('modal');
@@ -285,19 +297,19 @@ export default function PatientDetailPage() {
     }
   };
 
-  const handleOpenReportPdf = (withHeader = true) => {
+  const handleOpenReportPdf = (withHeader = false) => {
     const rawPid = patient?.patientId || id;
     let target = withHeader
       ? (patient?.printPDFUrlWithHeader || patient?.printPDFUrl)
       : (patient?.printPDFUrlWithoutHeader || patient?.printPDFUrl);
     if (!target) target = patient?.reportUrl || reportPdfUrl;
-    openReportPdf(rawPid, { addHeader: withHeader, targetUrl: target });
+    openReportPdf(rawPid, { addHeader: Boolean(withHeader), targetUrl: target });
   };
 
-  const handleOpenBillPdf = () => {
+  const handleOpenBillPdf = (withHeader = false) => {
     const rawPid = patient?.patientId || id;
     const target = patient?.billUrl || billPdfUrl;
-    openBillingPdf(rawPid, { targetUrl: target });
+    openBillingPdf(rawPid, { addHeader: Boolean(withHeader), targetUrl: target });
   };
 
   const handleDeletePatient = () => {
@@ -737,17 +749,19 @@ export default function PatientDetailPage() {
           >
             Overview
           </button>
-          <button
-            type="button"
-            onClick={() => setSearchParams({ tab: 'journey' })}
-            className={`py-1.5 px-3.5 rounded-lg text-xs transition-all cursor-pointer ${
-              activeTab === 'journey'
-                ? 'bg-blue-600 text-white font-bold shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium'
-            }`}
-          >
-            10-Stage Journey
-          </button>
+          {isFeatureEnabled('tenStageJourney') && (
+            <button
+              type="button"
+              onClick={() => setSearchParams({ tab: 'journey' })}
+              className={`py-1.5 px-3.5 rounded-lg text-xs transition-all cursor-pointer ${
+                activeTab === 'journey'
+                  ? 'bg-blue-600 text-white font-bold shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium'
+              }`}
+            >
+              10-Stage Journey
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setSearchParams({ tab: 'tests' })}
@@ -761,7 +775,7 @@ export default function PatientDetailPage() {
           </button>
           <button
             type="button"
-            onClick={() => setShowBillPreviewModal(true)}
+            onClick={() => openBillPreview(false)}
             className={`py-1.5 px-3.5 rounded-lg text-xs transition-all cursor-pointer ${
               showBillPreviewModal || activeTab === 'billing' || activeTab === 'invoice'
                 ? 'bg-blue-600 text-white font-bold shadow-xs'
@@ -772,7 +786,7 @@ export default function PatientDetailPage() {
           </button>
           <button
             type="button"
-            onClick={() => setShowReportPreviewModal(true)}
+            onClick={() => openReportPreview(false)}
             className={`py-1.5 px-3.5 rounded-lg text-xs transition-all cursor-pointer ${
               showReportPreviewModal || activeTab === 'report' || activeTab === 'aws-report'
                 ? 'bg-blue-600 text-white font-bold shadow-xs'
@@ -817,7 +831,7 @@ export default function PatientDetailPage() {
       )}
 
       {/* Main Tab Content */}
-      {activeTab === 'profile' && (
+      {(activeTab === 'profile' || (activeTab === 'journey' && !isFeatureEnabled('tenStageJourney'))) && (
         <PatientProfileView
           key={patient?.patientId || id}
           patient={patient}
@@ -825,28 +839,32 @@ export default function PatientDetailPage() {
           templates={templates}
           onAddTests={() => setSearchParams({ tab: 'tests' })}
           onFillResults={() => setSearchParams({ tab: 'results' })}
-          onPrintInvoice={() => setShowBillPreviewModal(true)}
-          onPrintReport={() => setShowReportPreviewModal(true)}
+          onPrintInvoice={openBillPreview}
+          onPrintReport={openReportPreview}
           onReceiveSample={handleReceiveSample}
           onReleaseReport={handleReleaseReport}
           onRecallReport={handleRecallReport}
-          onSendWhatsApp={handleSendWhatsApp}
-          onOpenWhatsAppModal={(defaultType) => {
-            setWhatsAppDefaultType(defaultType || 'patientReportMsg');
-            setShowWhatsAppModal(true);
-          }}
+          onSendWhatsApp={isFeatureEnabled('whatsappHub') ? handleSendWhatsApp : undefined}
+          onOpenWhatsAppModal={
+            isFeatureEnabled('whatsappHub')
+              ? (defaultType) => {
+                  setWhatsAppDefaultType(defaultType || 'patientReportMsg');
+                  setShowWhatsAppModal(true);
+                }
+              : undefined
+          }
           onAddDeposit={handleOpenDepositModal}
           onAddDiscount={() => setShowDiscountModal(true)}
-          onOpenSettings={() => setShowBarcodeModal(true)}
+          onOpenSettings={isFeatureEnabled('printBarcode') ? () => setShowBarcodeModal(true) : undefined}
           onEditPatient={() => setShowEditPatientModal(true)}
-          onDeletePatient={handleDeletePatient}
+          onDeletePatient={isFeatureEnabled('deletePatient') ? handleDeletePatient : undefined}
           onEditBill={() => setShowEditBillModal(true)}
-          onTrackJourney={() => setSearchParams({ tab: 'journey' })}
+          onTrackJourney={isFeatureEnabled('tenStageJourney') ? () => setSearchParams({ tab: 'journey' }) : undefined}
           onOpenApproval={() => setShowApproval(true)}
         />
       )}
 
-      {activeTab === 'journey' && (
+      {isFeatureEnabled('tenStageJourney') && activeTab === 'journey' && (
         <PatientJourneyTimeline
           key={patient?.patientId || id}
           patient={patient}
@@ -854,11 +872,15 @@ export default function PatientDetailPage() {
           onReceiveSample={handleReceiveSample}
           onReleaseReport={handleReleaseReport}
           onRecallReport={handleRecallReport}
-          onSendWhatsApp={handleSendWhatsApp}
-          onOpenWhatsAppModal={(defaultType) => {
-            setWhatsAppDefaultType(defaultType || 'patientReportMsg');
-            setShowWhatsAppModal(true);
-          }}
+          onSendWhatsApp={isFeatureEnabled('whatsappHub') ? handleSendWhatsApp : undefined}
+          onOpenWhatsAppModal={
+            isFeatureEnabled('whatsappHub')
+              ? (defaultType) => {
+                  setWhatsAppDefaultType(defaultType || 'patientReportMsg');
+                  setShowWhatsAppModal(true);
+                }
+              : undefined
+          }
           onOpenApproval={() => setShowApproval(true)}
         />
       )}
@@ -870,7 +892,7 @@ export default function PatientDetailPage() {
           reports={reports}
           templates={templates}
           onRefresh={fetchPatientData}
-          onPrintInvoice={() => setShowBillPreviewModal(true)}
+          onPrintInvoice={() => openBillPreview(false)}
           onFillResults={() => setSearchParams({ tab: 'results' })}
           onMakePayment={handleOpenDepositModal}
           onAddDiscount={() => setShowDiscountModal(true)}
@@ -897,6 +919,7 @@ export default function PatientDetailPage() {
           key={`aws-bill-${id}-${billRefreshKey}`}
           patientId={id}
           _patient={patient}
+          addHeader={searchParams.get('header') === 'true'}
           directUrl={patient?.billUrl || billPdfUrl}
           refreshKey={billRefreshKey}
           onBack={() => setSearchParams({ tab: 'profile' })}
@@ -909,19 +932,26 @@ export default function PatientDetailPage() {
           key={`aws-report-${id}`}
           patientId={id}
           _patient={patient}
-          directUrl={patient?.printPDFUrlWithHeader || patient?.printPDFUrl || reportPdfUrl}
+          addHeader={searchParams.get('header') === 'true'}
+          directUrl={
+            searchParams.get('header') === 'true'
+              ? (patient?.printPDFUrlWithHeader || patient?.printPDFUrl || reportPdfUrl)
+              : (patient?.printPDFUrlWithoutHeader || patient?.printPDFUrl || reportPdfUrl)
+          }
           onBack={() => setSearchParams({ tab: 'profile' })}
           title="Report Preview"
         />
       )}
 
       {/* Barcode Modal */}
-      <BarcodeModal
-        isOpen={showBarcodeModal}
-        onClose={() => setShowBarcodeModal(false)}
-        patient={patient}
-        barcodeUrls={barcodeUrls.length > 0 ? barcodeUrls : patient?.printBarCodeUrls}
-      />
+      {isFeatureEnabled('printBarcode') && (
+        <BarcodeModal
+          isOpen={showBarcodeModal}
+          onClose={() => setShowBarcodeModal(false)}
+          patient={patient}
+          barcodeUrls={barcodeUrls.length > 0 ? barcodeUrls : patient?.printBarCodeUrls}
+        />
+      )}
 
       {/* Discount Modal */}
       <DiscountModal
@@ -945,17 +975,19 @@ export default function PatientDetailPage() {
       />
 
       {/* WhatsApp Dispatch Hub Modal (Task 11: 4 Message Types) */}
-      <WhatsAppModal
-        isOpen={showWhatsAppModal}
-        onClose={() => setShowWhatsAppModal(false)}
-        patient={patient}
-        defaultType={whatsAppDefaultType}
-        onSuccess={(type, msg) => {
-          setNotification(msg);
-          setShowWhatsAppModal(false);
-          fetchPatientData();
-        }}
-      />
+      {isFeatureEnabled('whatsappHub') && (
+        <WhatsAppModal
+          isOpen={showWhatsAppModal}
+          onClose={() => setShowWhatsAppModal(false)}
+          patient={patient}
+          defaultType={whatsAppDefaultType}
+          onSuccess={(type, msg) => {
+            setNotification(msg);
+            setShowWhatsAppModal(false);
+            fetchPatientData();
+          }}
+        />
+      )}
 
       {/* Deposit Modal */}
       <Modal
@@ -1078,25 +1110,31 @@ export default function PatientDetailPage() {
         </div>
       </Modal>
 
-      {/* Bill Preview Modal Popup */}
+      {/* Bill Preview Modal Popup (Defaults to Without Header) */}
       <BillPreviewModal
         isOpen={showBillPreviewModal}
         onClose={() => setShowBillPreviewModal(false)}
         patientId={id}
         patientName={patient?.name}
         patient={patient}
+        addHeader={billModalAddHeader}
         directUrl={patient?.billUrl || billPdfUrl}
         onOpenEditBill={() => setShowEditBillModal(true)}
       />
 
-      {/* Report Preview Modal Popup (Defaults to With Header) */}
+      {/* Report Preview Modal Popup (Defaults to Without Header) */}
       <ReportPreviewModal
         isOpen={showReportPreviewModal}
         onClose={() => setShowReportPreviewModal(false)}
         patientId={id}
         patientName={patient?.name}
         patient={patient}
-        directUrl={patient?.printPDFUrlWithHeader || patient?.printPDFUrl || reportPdfUrl}
+        addHeader={reportModalAddHeader}
+        directUrl={
+          reportModalAddHeader
+            ? (patient?.printPDFUrlWithHeader || patient?.printPDFUrl || reportPdfUrl)
+            : (patient?.printPDFUrlWithoutHeader || patient?.printPDFUrl || reportPdfUrl)
+        }
       />
 
       {/* Patient Demographic Details Edit Modal */}
@@ -1126,7 +1164,7 @@ export default function PatientDetailPage() {
             setShowEditBillModal(false);
           }}
           onOpenDeposit={handleOpenDepositModal}
-          onOpenPrint={() => setShowBillPreviewModal(true)}
+          onOpenPrint={() => openBillPreview(false)}
         />
       )}
 
