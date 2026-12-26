@@ -40,7 +40,6 @@ const REQUIRED_CLIENT_KEYS = [
   'labEmail',
   'labWebsite',
   'logoUrl',
-  'apiBaseUrl',
   'localPort',
 ];
 

@@ -29,7 +29,6 @@ const REQUIRED_CLIENT_KEYS = [
   'labEmail',
   'labWebsite',
   'logoUrl',
-  'apiBaseUrl',
   'localPort',
 ];
 
@@ -102,14 +101,18 @@ export default defineConfig({
         target: localBackendTarget,
         changeOrigin: true,
       },
-      '/betterstack-api': {
-        target: betterStackTarget,
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/betterstack-api/, ''),
-        headers: {
-          Authorization: 'Bearer yrbEUMHrbSqwpLYoX2Mjr5Wn',
-        },
-      },
+      ...(betterStackTarget
+        ? {
+            '/betterstack-api': {
+              target: betterStackTarget,
+              changeOrigin: true,
+              rewrite: (p) => p.replace(/^\/betterstack-api/, ''),
+              headers: {
+                Authorization: 'Bearer yrbEUMHrbSqwpLYoX2Mjr5Wn',
+              },
+            },
+          }
+        : {}),
     },
   },
 });
