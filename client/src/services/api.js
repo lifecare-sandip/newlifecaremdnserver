@@ -363,21 +363,44 @@ const isSessionTimeout = (data) => {
   return false;
 };
 
+const isSessionHeartbeatRequest = (url = '') => {
+  return String(url || '').toLowerCase().includes('/session/heartbeat');
+};
+
+const didTouchUpstream = (response) => {
+  if (!response?.headers) return false;
+  const val =
+    typeof response.headers.get === 'function'
+      ? response.headers.get('x-upstream-touched')
+      : response.headers['x-upstream-touched'];
+  return String(val || '').toLowerCase() === 'true';
+};
+
 // Response interceptor: log out automatically if session ID is missing OR server/upstream returns 1140/1150/401
 api.interceptors.response.use(
   (response) => {
+    const reqUrl = response.config?.url;
     if (
-      !isPublicAuthRequest(response.config?.url) &&
+      !isPublicAuthRequest(reqUrl) &&
       (!hasStoredSessionId() || isSessionTimeout(response.data))
     ) {
       const reasonMsg = response.data?.Message || 'Session expired or not found. Please login again.';
       console.warn('[API] Missing or invalid session (1140/no session). Redirecting to login.');
       triggerForceLogout(reasonMsg);
+    } else if (
+      !isPublicAuthRequest(reqUrl) &&
+      !isSessionHeartbeatRequest(reqUrl) &&
+      didTouchUpstream(response) &&
+      typeof window !== 'undefined' &&
+      typeof window.resetAwsSessionTimer === 'function'
+    ) {
+      window.resetAwsSessionTimer();
     }
     return response;
   },
   (error) => {
-    const isPublic = isPublicAuthRequest(error.config?.url);
+    const reqUrl = error.config?.url;
+    const isPublic = isPublicAuthRequest(reqUrl);
     const isUnauthorized = error.response?.status === 401;
     const isTimeout = isSessionTimeout(error.response?.data);
 
@@ -388,6 +411,15 @@ api.interceptors.response.use(
       console.warn('[API] Missing/expired session (401/1140). Redirecting to login.');
       triggerForceLogout(reasonMsg);
     } else {
+      if (
+        !isPublic &&
+        !isSessionHeartbeatRequest(reqUrl) &&
+        didTouchUpstream(error.response) &&
+        typeof window !== 'undefined' &&
+        typeof window.resetAwsSessionTimer === 'function'
+      ) {
+        window.resetAwsSessionTimer();
+      }
       // Non-auth errors (500, 400, 404, 8887 rate limit, network error) - preserve session
       console.warn('[API] Server or network error (session preserved):', {
         status: error.response?.status,

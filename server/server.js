@@ -3,10 +3,12 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config } from './config/config.env.js';
 import { errorHandler } from './middleware/middleware.error.js';
+import { upstreamTrackerMiddleware } from './middleware/middleware.upstreamTracker.js';
 import { cacheService } from './services/service.cache.js';
 
 // Route imports
 import authRoutes from './routes/route.auth.js';
+import sessionRoutes from './routes/route.session.js';
 import patientRoutes from './routes/route.patient.js';
 import reportRoutes from './routes/route.report.js';
 import billingRoutes from './routes/route.billing.js';
@@ -28,11 +30,13 @@ app.use(cors({
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  exposedHeaders: ['X-Upstream-Touched'],
 }));
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
+app.use(upstreamTrackerMiddleware);
 
 // Health Check
 app.get('/api/health', (req, res) => {
@@ -69,6 +73,7 @@ app.get('/api/health', (req, res) => {
 
 // Mount modular API routes
 app.use('/api/auth', authRoutes);
+app.use('/api/session', sessionRoutes);
 app.use('/api/patients', patientRoutes);
 app.use('/api/patient', patientRoutes);
 app.use('/api/reports', reportRoutes);

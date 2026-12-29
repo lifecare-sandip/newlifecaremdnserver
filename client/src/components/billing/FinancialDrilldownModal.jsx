@@ -10,6 +10,7 @@ import {
   Calculator,
   AlertCircle,
   Edit,
+  Trash2,
   Printer,
   PlusCircle,
   ExternalLink,
@@ -25,6 +26,7 @@ export default function FinancialDrilldownModal({
   type, // 'discount', 'roundoff', 'cash', 'offline_upi', 'card', 'online_upi', 'others', 'upi', 'due'
   items = [],
   onOpenEditBill,
+  onDeleteBill,
   onOpenDeposit,
   onOpenPreview,
 }) {
@@ -302,6 +304,19 @@ export default function FinancialDrilldownModal({
                               >
                                 <Edit className="w-3.5 h-3.5" />
                               </button>
+                              {onDeleteBill && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onClose();
+                                    onDeleteBill(p);
+                                  }}
+                                  className="p-1 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                                  title="Delete Bill (BILLDELETE)"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => {

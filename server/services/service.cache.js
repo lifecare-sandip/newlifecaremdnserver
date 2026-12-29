@@ -180,60 +180,95 @@ export const API_MAPPING = {
   },
 };
 
-export const EXCLUDED_ACCESS_LEVELS = new Set(['doctor', 'receptionist']);
-
 /**
- * Extract unique Access Levels strictly from upstream Master Catalog (GETUSERLIST) payload,
- * excluding 'Doctor' and 'Receptionist'. No hardcoded role list is used.
+ * Extract all unique Access Levels / Roles strictly from the upstream AWS response
+ * without any hardcoded role list or hardcoded exclusions.
  */
-export const extractAccessLevelsFromUserPayload = (users = [], rawPayload = null) => {
+export const extractAccessLevelsFromUserPayload = (users = [], rawPayload = null, rawEnvelope = null) => {
   const seen = new Map();
   const addRole = (rawVal) => {
     const clean = String(rawVal ?? '').trim();
-    if (!clean) return;
+    if (!clean || clean === '{' || clean === '}' || clean.startsWith('{') || clean.startsWith('[')) return;
     const lower = clean.toLowerCase();
-    if (EXCLUDED_ACCESS_LEVELS.has(lower)) return;
     if (!seen.has(lower)) {
       seen.set(lower, clean);
     }
   };
 
-  if (rawPayload && typeof rawPayload === 'object') {
-    const candidateArrays = [
-      rawPayload.accessLevels,
-      rawPayload.accessTypes,
-      rawPayload.accessList,
-      rawPayload.roles,
-      rawPayload.roleList,
-    ];
-    candidateArrays.forEach((arr) => {
-      if (Array.isArray(arr)) {
-        arr.forEach((entry) => {
-          if (typeof entry === 'string') {
-            addRole(entry);
-          } else if (entry && typeof entry === 'object') {
-            addRole(entry.accessType || entry.access || entry.Name || entry.name || entry.role || entry.label);
-          }
-        });
+  const extractFromEntry = (entry) => {
+    if (entry === null || entry === undefined) return;
+    if (typeof entry === 'string') {
+      const trimmed = entry.trim();
+      if (!trimmed) return;
+      if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+        try {
+          extractFromEntry(JSON.parse(trimmed));
+          return;
+        } catch {
+          // Fall through if not valid JSON
+        }
       }
-    });
-  }
+      if (trimmed.includes(',')) {
+        trimmed.split(',').forEach((part) => addRole(part));
+      } else {
+        addRole(trimmed);
+      }
+      return;
+    }
+    if (Array.isArray(entry)) {
+      entry.forEach(extractFromEntry);
+      return;
+    }
+    if (typeof entry === 'object') {
+      addRole(
+        entry.accessType ??
+        entry.access ??
+        entry.accessLevel ??
+        entry.role ??
+        entry.roleName ??
+        entry.userType ??
+        entry.Name ??
+        entry.name ??
+        entry.label ??
+        entry.title ??
+        entry.value
+      );
+    }
+  };
+
+  const scanContainer = (container) => {
+    if (!container || typeof container !== 'object') return;
+    for (const [key, val] of Object.entries(container)) {
+      if (val === null || val === undefined) continue;
+      if (key === 'users' || key === 'payLoadJSON' || key === 'nextId') continue;
+      if (/(access|role|level|perm|usertype|user_type|group)/i.test(key)) {
+        extractFromEntry(val);
+      }
+    }
+  };
+
+  scanContainer(rawEnvelope);
+  scanContainer(rawPayload);
 
   if (Array.isArray(users)) {
     users.forEach((u) => {
       if (!u || typeof u !== 'object') return;
-      let access = u.accessPermissionJson;
+      const access = u.accessPermissionJson;
       if (access) {
         try {
           const parsed = typeof access === 'string' ? JSON.parse(access) : access;
-          addRole(parsed?.accessType || parsed?.access || (typeof parsed === 'string' ? parsed : ''));
-        } catch (e) {
+          if (typeof parsed === 'string') {
+            addRole(parsed);
+          } else if (parsed && typeof parsed === 'object') {
+            addRole(parsed.accessType || parsed.access || parsed.accessLevel || parsed.role);
+          }
+        } catch {
           if (typeof access === 'string' && !access.trim().startsWith('{')) {
             addRole(access);
           }
         }
       }
-      addRole(u.accessType || u.access || u.role);
+      addRole(u.accessType || u.access || u.accessLevel || u.role || u.userType);
     });
   }
 
@@ -400,7 +435,11 @@ class MasterCacheService {
           fetchSucceeded = true;
           items = extracted;
           if (cacheKey === CACHE_KEYS.USER_LIST) {
-            accessLevels = extractAccessLevelsFromUserPayload(items, rawData?.payLoadJSON);
+            const payloadKeys = rawData?.payLoadJSON && typeof rawData.payLoadJSON === 'object'
+              ? Object.keys(rawData.payLoadJSON)
+              : [];
+            accessLevels = extractAccessLevelsFromUserPayload(items, rawData?.payLoadJSON, rawData);
+            console.log(`[Cache] USER_LIST payLoadJSON keys: [${payloadKeys.join(', ')}], extracted roles: [${accessLevels.join(', ')}]`);
           }
           if (rawData?.payLoadJSON?.nextId !== undefined && rawData?.payLoadJSON?.nextId !== null) {
             nextId = String(rawData.payLoadJSON.nextId);

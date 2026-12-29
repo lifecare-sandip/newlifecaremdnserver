@@ -10,6 +10,7 @@ export const DEFAULT_FEATURES = {
   deletePatient: true,
   tenStageJourney: true,
   printBarcode: true,
+  showHeartbeatTimer: true,
 };
 
 const toFeatureBool = (val, fallback = true) => {

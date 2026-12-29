@@ -493,11 +493,11 @@ export const updateUser = async (req, res, next) => {
         : req.body.accessPermissionJson) ??
       '';
     const effectiveAccess = String(rawAccess || '').trim();
-    if (!effectiveAccess || ['doctor', 'receptionist'].includes(effectiveAccess.toLowerCase())) {
+    if (!effectiveAccess) {
       return res.status(400).json({
         STATUS: 'FAILED',
         StatusCode: '400',
-        Message: 'Please select a valid Access Level from the Master Catalog.',
+        Message: 'Please select an Access Level from the AWS Master Catalog.',
       });
     }
     const isBranchRole = effectiveAccess.toLowerCase() === 'branch';

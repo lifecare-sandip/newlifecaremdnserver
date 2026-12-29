@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { config } from '../config/config.env.js';
+import { markUpstreamTouched } from '../middleware/middleware.upstreamTracker.js';
 
 export const API_LOGIN_V2 = "LOGINV2";
 export const API_DASHBOARD_REFRESH = "DASHBOARDREFRESH";
@@ -11,6 +12,8 @@ export const API_GET_JOURNEY_STAGES = "GETJOURNEYSTAGES";
 export const API_PASSWORD_UPDATE = "PASSWORDUPDATE";
 export const API_PASSWORD_FORGET = "PASSWORDFORGET";
 export const API_PASSWORD_RESET = "PASSWORDRESET";
+export const API_BILL_DELETE = "BILLDELETE";
+export const API_GET_HEARTBEAT = "GETHEARTBEAT";
 
 export const UPSTREAM_ERROR_MAP = {
   '0001': 'API missing',
@@ -504,6 +507,9 @@ class UpstreamService {
         }
       }
 
+      if (apiName !== API_GET_HEARTBEAT) {
+        markUpstreamTouched();
+      }
       return res.data;
     } catch (err) {
       console.error(`[Upstream] GET ${apiName} failed:`, err.message);
@@ -547,6 +553,7 @@ class UpstreamService {
         };
       }
 
+      markUpstreamTouched();
       return res.data;
     } catch (err) {
       console.error(`[Upstream] GET APIServlet ${apiName} failed:`, err.message);
@@ -601,6 +608,7 @@ class UpstreamService {
         }
       }
 
+      markUpstreamTouched();
       return res.data;
     } catch (err) {
       console.error(`[Upstream] POST ${apiName} failed:`, err.message);
@@ -670,6 +678,7 @@ class UpstreamService {
         };
       }
 
+      markUpstreamTouched();
       return { STATUS: 'SUCCESS', data: res.data };
     } catch (err) {
       console.error(`[Upstream] BillingServlet failed:`, err.message);
@@ -773,6 +782,9 @@ class UpstreamService {
         timeout: 15000,
       });
       const html = res.data || '';
+      if (!this.isSessionInvalid(res, html)) {
+        markUpstreamTouched();
+      }
 
       const containerIdx = html.lastIndexOf('billing-summary-container');
       const containerHtml = containerIdx !== -1 ? html.substring(containerIdx, containerIdx + 3000) : html;
@@ -1108,6 +1120,9 @@ class UpstreamService {
       });
 
       const isOk = saveRes.status === 302 || saveRes.status === 200;
+      if (!this.isSessionInvalid(saveRes, saveRes.data)) {
+        markUpstreamTouched();
+      }
       console.log(`[Upstream] SaveTemplateData for ${cleanReportId} status: ${saveRes.status}`);
       return {
         success: isOk,
@@ -1117,6 +1132,77 @@ class UpstreamService {
     } catch (err) {
       console.warn(`[Upstream] SaveTemplateData error for ${cleanReportId}:`, err.message);
       return { success: false, message: err.message };
+    }
+  }
+
+  /**
+   * Session Heartbeat (API_GET_HEARTBEAT = "GETHEARTBEAT")
+   * Strictly forwards frontend-initiated heartbeat for the caller's exact sid.
+   * Never uses background polling or fallback sessions.
+   */
+  async sessionHeartbeat(sid) {
+    const cleanSid = String(sid || '').trim();
+    if (!cleanSid) {
+      return {
+        STATUS: 'FAILED',
+        StatusCode: '1140',
+        Message: 'No session',
+        sid: null,
+        api: API_GET_HEARTBEAT,
+        payLoadJSON: {},
+        isSessionExpired: true,
+      };
+    }
+
+    const url = `${this.baseUrl}/GetAPIServlet;jsessionid=${encodeURIComponent(cleanSid)}?api=${API_GET_HEARTBEAT}`;
+
+    try {
+      const res = await axios.get(url, {
+        headers: {
+          Cookie: `JSESSIONID=${cleanSid}`,
+        },
+        timeout: 15000,
+        validateStatus: () => true,
+      });
+
+      let data = res.data;
+      if (typeof data === 'string') {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          // Non-JSON response will be checked by isSessionInvalid below
+        }
+      }
+
+      if (this.isSessionInvalid(res, data)) {
+        const statusCode = String(data?.StatusCode || '1140');
+        return {
+          ...(typeof data === 'object' && data !== null ? data : {}),
+          STATUS: 'FAILED',
+          StatusCode: statusCode === '1150' ? '1150' : '1140',
+          Message: data?.Message || 'No Such Session Found - 1140',
+          sid: null,
+          api: API_GET_HEARTBEAT,
+          payLoadJSON: data?.payLoadJSON || {},
+          isSessionExpired: true,
+        };
+      }
+
+      return typeof data === 'object' && data !== null
+        ? data
+        : {
+            STATUS: 'FAILED',
+            StatusCode: '5002',
+            Message: 'Invalid upstream heartbeat response',
+          };
+    } catch (err) {
+      console.error(`[Upstream] ${API_GET_HEARTBEAT} failed:`, err.message);
+      return {
+        upstreamUnreachable: true,
+        STATUS: 'FAILED',
+        StatusCode: '5002',
+        Message: 'Upstream unreachable',
+      };
     }
   }
 

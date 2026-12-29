@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { config } from '../config/config.env.js';
-import { upstreamService, UPSTREAM_ERROR_MAP } from '../services/service.upstream.js';
+import { upstreamService, UPSTREAM_ERROR_MAP, API_BILL_DELETE } from '../services/service.upstream.js';
 import { invalidateReportCache, getCachedReport, resolveDepartmentId, resolveUnitId } from './controller.report.js';
 import { invalidatePatientListCache, fetchUpstreamPatientList, resolvePatientIdBySlNo } from './controller.patient.js';
 
@@ -575,6 +575,86 @@ export const updateBill = async (req, res, next) => {
         roundoff: computedRoundoff,
         netBill: computedNet,
       },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * Delete a patient's bill via upstream API_BILL_DELETE = "BILLDELETE"
+ * POST /api/billing/delete-bill (body: { patientId })
+ */
+export const deleteBill = async (req, res, next) => {
+  try {
+    const rawPid = String(req.body?.patientId || req.query?.patientId || '').trim();
+    if (!rawPid) {
+      return res.status(400).json({
+        STATUS: 'FAILED',
+        StatusCode: '400',
+        Message: 'patientId is required',
+      });
+    }
+
+    let cleanPatientId = rawPid.toUpperCase().startsWith('P')
+      ? `P${rawPid.replace(/^P+/i, '')}`
+      : `P${rawPid}`;
+
+    if (!/^P\d{1,5}$/i.test(cleanPatientId)) {
+      const resolved = await resolvePatientIdBySlNo(rawPid, req.user?.upstreamSid);
+      if (resolved) {
+        cleanPatientId = resolved;
+      }
+    }
+
+    const upstreamData = await upstreamService.post(
+      API_BILL_DELETE,
+      { patientId: cleanPatientId },
+      null,
+      req.user?.upstreamSid
+    );
+
+    if (
+      upstreamData?.isSessionExpired === true ||
+      String(upstreamData?.StatusCode || '') === '1140' ||
+      String(upstreamData?.StatusCode || '') === '1150'
+    ) {
+      return res.status(401).json({
+        STATUS: 'FAILED',
+        StatusCode: String(upstreamData?.StatusCode || '1140'),
+        Message: upstreamData?.Message || 'Session timed out. Please login again.',
+        isSessionExpired: true,
+      });
+    }
+
+    if (
+      upstreamData?.STATUS === 'FAILED' ||
+      (upstreamData?.StatusCode && String(upstreamData.StatusCode) !== '0000')
+    ) {
+      return res.status(400).json({
+        STATUS: 'FAILED',
+        StatusCode: upstreamData?.StatusCode || '400',
+        Message: upstreamData?.Message || `Failed to delete bill for patient ${cleanPatientId}`,
+        data: upstreamData,
+      });
+    }
+
+    // Clear all relevant caches so UI reflects deleted bill immediately
+    invalidateBillListCache();
+    invalidateBillJsonCache(cleanPatientId);
+    invalidateBillJsonCache(rawPid);
+    invalidateReportCache(cleanPatientId);
+    invalidateReportCache(rawPid);
+    invalidatePatientListCache();
+    upstreamService.billingCache?.delete(cleanPatientId.toUpperCase());
+    upstreamService.billingCache?.delete(cleanPatientId.replace(/^P+/i, ''));
+
+    return res.json({
+      STATUS: upstreamData?.STATUS || 'SUCCESS',
+      StatusCode: upstreamData?.StatusCode || '0000',
+      Message: upstreamData?.Message || `Bill deleted successfully for patient ${cleanPatientId}`,
+      patientId: cleanPatientId,
+      data: upstreamData,
     });
   } catch (err) {
     next(err);

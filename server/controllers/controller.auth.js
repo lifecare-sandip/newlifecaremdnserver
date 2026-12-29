@@ -193,6 +193,47 @@ export const getMe = async (req, res, next) => {
 };
 
 /**
+ * POST /api/session/heartbeat
+ * Invoked ONLY by an active browser tab after 5 minutes without an upstream AWS API call.
+ * Forwards GET /{LAB_PATH}/GetAPIServlet;jsessionid=<sid>?api=GETHEARTBEAT to keep Tomcat session alive.
+ */
+export const sessionHeartbeat = async (req, res) => {
+  const sid = req.user?.upstreamSid;
+  if (!sid) {
+    return res.status(401).json({
+      STATUS: 'FAILED',
+      StatusCode: '1140',
+      Message: 'No session',
+      isSessionExpired: true,
+    });
+  }
+
+  const upstreamRes = await upstreamService.sessionHeartbeat(sid);
+
+  if (upstreamRes?.upstreamUnreachable) {
+    return res.status(502).json({
+      STATUS: 'FAILED',
+      StatusCode: '5002',
+      Message: 'Upstream unreachable',
+    });
+  }
+
+  const code = String(upstreamRes?.StatusCode ?? '');
+  if (code === '1140' || code === '1150' || upstreamRes?.isSessionExpired === true) {
+    if (req.user?.sessionId || req.user?.loginId) {
+      try {
+        await sessionService.terminateSession(req.user.sessionId, req.user.loginId, sid);
+      } catch (cleanupErr) {
+        console.warn('[Heartbeat] Session cleanup warning:', cleanupErr.message);
+      }
+    }
+    res.clearCookie('lis_auth_token');
+  }
+
+  return res.json(upstreamRes);
+};
+
+/**
  * 1. API_PASSWORD_UPDATE = "PASSWORDUPDATE"
  * After Login only, POST API Gateway. Required Parameter: password (new password)
  */

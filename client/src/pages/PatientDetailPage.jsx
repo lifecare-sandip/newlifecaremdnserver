@@ -345,6 +345,40 @@ export default function PatientDetailPage() {
     });
   };
 
+  const handleDeleteBill = () => {
+    const rawPid = patient?.patientId || id;
+    const cleanPid = rawPid
+      ? (String(rawPid).toUpperCase().startsWith('P') ? `P${String(rawPid).replace(/^P+/i, '')}` : `P${rawPid}`)
+      : '';
+
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Delete Patient Bill?',
+      message: `Are you sure you want to delete the bill for "${patient?.name || id}" (${cleanPid || id})?`,
+      description: `This removes the billing invoice via BILLDELETE (patientId=${cleanPid || id}).`,
+      confirmText: 'Delete Bill',
+      cancelText: 'Cancel',
+      variant: 'danger',
+      icon: 'trash',
+      onConfirm: async () => {
+        setErrorMessage('');
+        setNotification('');
+        try {
+          const res = await api.post('/billing/delete-bill', { patientId: cleanPid || rawPid });
+          if (res.data?.STATUS === 'FAILED' || (res.data?.StatusCode && res.data.StatusCode !== '0000')) {
+            throw new Error(res.data?.Message || 'Failed to delete bill');
+          }
+          setNotification(res.data?.Message || 'Bill deleted successfully!');
+          setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
+          await fetchPatientData(true);
+        } catch (err) {
+          setErrorMessage(err.response?.data?.Message || err.message || 'Error deleting bill');
+          setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
+        }
+      },
+    });
+  };
+
 
   const applyFallbackPatient = () => {
     const isMatchingActive =
@@ -859,6 +893,7 @@ export default function PatientDetailPage() {
           onEditPatient={() => setShowEditPatientModal(true)}
           onDeletePatient={isFeatureEnabled('deletePatient') ? handleDeletePatient : undefined}
           onEditBill={() => setShowEditBillModal(true)}
+          onDeleteBill={handleDeleteBill}
           onTrackJourney={isFeatureEnabled('tenStageJourney') ? () => setSearchParams({ tab: 'journey' }) : undefined}
           onOpenApproval={() => setShowApproval(true)}
         />

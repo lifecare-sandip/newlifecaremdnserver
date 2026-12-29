@@ -24,6 +24,7 @@
     "activityLog": true,
     "deletePatient": true,
     "tenStageJourney": true,
-    "printBarcode": true
+    "printBarcode": true,
+    "showHeartbeatTimer": true
   }
 }

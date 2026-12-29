@@ -15,6 +15,7 @@ import {
   CreditCard,
   Building,
   Edit,
+  Trash2,
   Calendar,
   Percent,
   Calculator,
@@ -30,6 +31,7 @@ import BillPreviewModal from '../components/billing/BillPreviewModal.jsx';
 import HeaderPrintSplitButton from '../components/common/HeaderPrintSplitButton.jsx';
 import EditBillModal from '../components/billing/EditBillModal.jsx';
 import FinancialDrilldownModal from '../components/billing/FinancialDrilldownModal.jsx';
+import ConfirmationModal from '../components/common/ConfirmationModal.jsx';
 import { useMaster } from '../context/context.master.jsx';
 import {
   formatDisplayDate,
@@ -75,6 +77,8 @@ export default function BillingPage() {
   const [depositPatient, setDepositPatient] = useState(null);
   const [previewPatient, setPreviewPatient] = useState(null);
   const [previewAddHeader, setPreviewAddHeader] = useState(false);
+  const [deletingBillPatient, setDeletingBillPatient] = useState(null);
+  const [deletingBill, setDeletingBill] = useState(false);
   const [drilldownType, setDrilldownType] = useState(null); // 'discount' | 'roundoff' | 'cash' | 'offline_upi' | 'card' | 'online_upi' | 'others' | 'due' | 'upi'
   const [amount, setAmount] = useState('500');
   const [paymentMode, setPaymentMode] = useState('CASH');
@@ -340,6 +344,28 @@ export default function BillingPage() {
       alert('Failed to record payment. Please try again.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleConfirmDeleteBill = async () => {
+    if (!deletingBillPatient) return;
+    const pid = deletingBillPatient.patientId || deletingBillPatient.slNo;
+    if (!pid) return;
+    setDeletingBill(true);
+    try {
+      const res = await api.post('/billing/delete-bill', { patientId: pid });
+      if (res.data?.STATUS === 'FAILED' || (res.data?.StatusCode && res.data.StatusCode !== '0000')) {
+        throw new Error(res.data?.Message || 'Failed to delete bill');
+      }
+      const deletedName = deletingBillPatient.name || pid;
+      setDeletingBillPatient(null);
+      setNotification(res.data?.Message || `Bill deleted successfully for patient ${deletedName}`);
+      fetchBillingData();
+      setTimeout(() => setNotification(''), 4500);
+    } catch (err) {
+      alert(err.response?.data?.Message || err.message || 'Failed to delete bill. Please try again.');
+    } finally {
+      setDeletingBill(false);
     }
   };
 
@@ -1239,6 +1265,14 @@ export default function BillingPage() {
                           </button>
                           <button
                             type="button"
+                            onClick={() => setDeletingBillPatient(p)}
+                            className="p-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 rounded-lg shadow-2xs cursor-pointer transition-all active:scale-95"
+                            title="Delete Patient Bill (BILLDELETE)"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => {
                               setDepositPatient(p);
                               const dueVal = Number(p.totalOutstanding || 0);
@@ -1287,6 +1321,7 @@ export default function BillingPage() {
         type={drilldownType}
         items={activeBranchPatients}
         onOpenEditBill={(p) => setEditingBillPatient(p)}
+        onDeleteBill={(p) => setDeletingBillPatient(p)}
         onOpenDeposit={(p) => {
           setDepositPatient(p);
           const dueVal = Number(p.totalOutstanding || 0);
@@ -1415,6 +1450,20 @@ export default function BillingPage() {
           }}
         />
       )}
+      {/* Delete Bill Confirmation Modal (BILLDELETE) */}
+      <ConfirmationModal
+        isOpen={Boolean(deletingBillPatient)}
+        onClose={() => !deletingBill && setDeletingBillPatient(null)}
+        onConfirm={handleConfirmDeleteBill}
+        title="Delete Patient Bill?"
+        message={`Are you sure you want to delete the bill for "${deletingBillPatient?.name || deletingBillPatient?.patientId || ''}" (${deletingBillPatient?.billName || `Bill #${deletingBillPatient?.patientId || ''}`})?`}
+        description={`Amount: ₹${Number(deletingBillPatient?.totalBill || 0).toLocaleString('en-IN')} • This calls BILLDELETE (${deletingBillPatient?.patientId || ''}) on the main server.`}
+        confirmText="Delete Bill"
+        cancelText="Cancel"
+        variant="danger"
+        icon="trash"
+        loading={deletingBill}
+      />
     </section>
   );
 }

@@ -11,6 +11,7 @@ import { useLabConfig, syncLabConfigFromServer } from './config/labConfig.js';
 import Sidebar from './components/common/Sidebar.jsx';
 import HistoryNavBar from './components/common/HistoryNavBar.jsx';
 import PatientRegistrationModal from './components/patient/PatientRegistrationModal.jsx';
+import SessionHeartbeatTimer from './components/common/SessionHeartbeatTimer.jsx';
 
 // Pages
 import LoginPage from './pages/LoginPage.jsx';
@@ -63,6 +64,7 @@ const ProtectedLayout = () => {
         <HistoryNavBar />
         <Outlet context={{ openNewPatient: () => setIsRegisterOpen(true) }} />
       </main>
+      <SessionHeartbeatTimer />
 
       {/* Global Patient Registration Modal */}
       <PatientRegistrationModal
