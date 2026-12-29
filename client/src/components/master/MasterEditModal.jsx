@@ -24,6 +24,10 @@ import {
 export const VOWEL_OPTIONS = ['FLURD', 'CLOT', 'EDTA', 'CITRT', 'URINE', 'STOOL', '-'];
 export const DEFAULT_VOWEL = 'CITRT';
 
+const BASE_ACCESS_LEVELS = ['Super', 'Office', 'Branch', 'Technician', 'Settings'];
+const EXCLUDED_ACCESS_ROLES = new Set(['doctor', 'receptionist']);
+const isExcludedAccessRole = (val) => EXCLUDED_ACCESS_ROLES.has(String(val || '').trim().toLowerCase());
+
 function SignatureSelector({ signList = [], value = '', onChange }) {
   const selectedIds = String(value || '')
     .split(',')
@@ -282,7 +286,7 @@ export default function MasterEditModal({
   const [testSearch, setTestSearch] = useState('');
   const [profileSearch, setProfileSearch] = useState('');
 
-  // Access levels strictly from AWS Master Catalog (USER_LIST / accessLevels) with no hardcoded filtering
+  // Access levels: standard staff roles (Super, Office, Branch, Technician, Settings) + any extra roles from AWS USER_LIST, excluding Doctor & Receptionist
   const availableAccessRoles = useMemo(() => {
     const seen = new Map();
     const addRole = (rawVal) => {
@@ -299,12 +303,14 @@ export default function MasterEditModal({
         return;
       }
       const clean = String(rawVal ?? '').trim();
-      if (!clean) return;
+      if (!clean || isExcludedAccessRole(clean)) return;
       const lower = clean.toLowerCase();
       if (!seen.has(lower)) {
         seen.set(lower, clean);
       }
     };
+
+    BASE_ACCESS_LEVELS.forEach(addRole);
 
     if (Array.isArray(accessLevels)) {
       accessLevels.forEach(addRole);
@@ -564,6 +570,9 @@ export default function MasterEditModal({
       if (!currentAccess) {
         currentAccess = item?.accessType || item?.access || item?.accessLevel || item?.role || '';
       }
+      if (isExcludedAccessRole(currentAccess)) {
+        currentAccess = '';
+      }
       if (!isEditing && !currentAccess && availableAccessRoles.length > 0) {
         currentAccess = availableAccessRoles[0];
       }
@@ -709,8 +718,8 @@ export default function MasterEditModal({
 
       if (category === 'users') {
         const chosenAccess = String(formData.access || '').trim();
-        if (!chosenAccess) {
-          throw new Error('Please select a valid Access Level from the AWS Master Catalog.');
+        if (!chosenAccess || isExcludedAccessRole(chosenAccess)) {
+          throw new Error('Please select a valid Access Level (Super, Office, Branch, Technician, or Settings).');
         }
       }
 

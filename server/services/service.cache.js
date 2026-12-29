@@ -180,9 +180,12 @@ export const API_MAPPING = {
   },
 };
 
+export const BASE_ACCESS_LEVELS = ['Super', 'Office', 'Branch', 'Technician', 'Settings'];
+export const EXCLUDED_ACCESS_LEVELS = new Set(['doctor', 'receptionist']);
+
 /**
- * Extract all unique Access Levels / Roles strictly from the upstream AWS response
- * without any hardcoded role list or hardcoded exclusions.
+ * Extract all unique Access Levels / Roles from the upstream AWS GETUSERLIST response
+ * merged with the standard system staff access levels (excluding Doctor & Receptionist).
  */
 export const extractAccessLevelsFromUserPayload = (users = [], rawPayload = null, rawEnvelope = null) => {
   const seen = new Map();
@@ -190,10 +193,13 @@ export const extractAccessLevelsFromUserPayload = (users = [], rawPayload = null
     const clean = String(rawVal ?? '').trim();
     if (!clean || clean === '{' || clean === '}' || clean.startsWith('{') || clean.startsWith('[')) return;
     const lower = clean.toLowerCase();
+    if (EXCLUDED_ACCESS_LEVELS.has(lower)) return;
     if (!seen.has(lower)) {
       seen.set(lower, clean);
     }
   };
+
+  BASE_ACCESS_LEVELS.forEach(addRole);
 
   const extractFromEntry = (entry) => {
     if (entry === null || entry === undefined) return;
@@ -359,11 +365,14 @@ class MasterCacheService {
       itemCount: data.length,
       nextId: data.length > 0 ? resolvedNextId : null,
       signList: meta.signList || DEFAULT_SIGNATURES,
-      ...(meta.accessLevels
-        ? { accessLevels: meta.accessLevels }
-        : (cacheKey === CACHE_KEYS.USER_LIST && data.length > 0
-            ? { accessLevels: extractAccessLevelsFromUserPayload(data) }
-            : {})),
+      ...(cacheKey === CACHE_KEYS.USER_LIST
+        ? {
+            accessLevels: extractAccessLevelsFromUserPayload(
+              data,
+              meta.accessLevels ? { accessLevels: meta.accessLevels } : null
+            ),
+          }
+        : {}),
       ...extra,
     };
   }
