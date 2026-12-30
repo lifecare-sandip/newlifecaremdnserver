@@ -13,7 +13,26 @@ export const AuthProvider = ({ children }) => {
     }
   });
   const [token, setToken] = useState(() => localStorage.getItem('lis_auth_token') || null);
+  const [promptConfig, setPromptConfig] = useState(() => {
+    try {
+      const stored = localStorage.getItem('lis_prompt_config');
+      return stored ? JSON.parse(stored) : { endpoint: '', apiUrl: '', token: null };
+    } catch {
+      return { endpoint: '', apiUrl: '', token: null };
+    }
+  });
   const [loading, setLoading] = useState(true);
+
+  const persistPromptConfig = (cfg) => {
+    if (!cfg || typeof cfg !== 'object') return;
+    const nextCfg = {
+      endpoint: String(cfg.endpoint || '').trim().replace(/\/+$/, ''),
+      apiUrl: String(cfg.apiUrl || '').trim().replace(/\/+$/, ''),
+      token: cfg.token || null,
+    };
+    setPromptConfig(nextCfg);
+    localStorage.setItem('lis_prompt_config', JSON.stringify(nextCfg));
+  };
 
   useEffect(() => {
     // Validate session on load; only log out if no session ID exists
@@ -23,6 +42,9 @@ export const AuthProvider = ({ children }) => {
           if (res.data?.user) {
             setUser(res.data.user);
             localStorage.setItem('lis_user', JSON.stringify(res.data.user));
+          }
+          if (res.data?.promptConfig) {
+            persistPromptConfig(res.data.promptConfig);
           }
         })
         .catch((err) => {
@@ -63,6 +85,8 @@ export const AuthProvider = ({ children }) => {
     const clearInMemoryAuth = () => {
       setUser(null);
       setToken(null);
+      setPromptConfig({ endpoint: '', apiUrl: '', token: null });
+      localStorage.removeItem('lis_prompt_config');
     };
 
     const handleStorageChange = (e) => {
@@ -106,6 +130,9 @@ export const AuthProvider = ({ children }) => {
         setUser(res.data.user);
         localStorage.setItem('lis_auth_token', res.data.token);
         localStorage.setItem('lis_user', JSON.stringify(res.data.user));
+        if (res.data?.promptConfig) {
+          persistPromptConfig(res.data.promptConfig);
+        }
         return { success: true, user: res.data.user };
       }
       return { success: false, message: res.data?.Message || 'Login failed' };
@@ -132,10 +159,25 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setUser(null);
       setToken(null);
+      setPromptConfig({ endpoint: '', apiUrl: '', token: null });
       localStorage.removeItem('lis_auth_token');
       localStorage.removeItem('lis_user');
+      localStorage.removeItem('lis_prompt_config');
       logoutInProgressRef.current = false;
     }
+  };
+
+  const refreshPromptToken = async () => {
+    try {
+      const res = await api.get('/session/prompt-token');
+      if (res.data?.promptConfig) {
+        persistPromptConfig(res.data.promptConfig);
+        return res.data.promptConfig;
+      }
+    } catch {
+      // Ignore refresh failure cleanly
+    }
+    return null;
   };
 
   const role = user?.role || 'Receptionist';
@@ -244,6 +286,8 @@ export const AuthProvider = ({ children }) => {
         token,
         loading,
         isAuthenticated: !!token && !!user,
+        promptConfig,
+        refreshPromptToken,
         login,
         logout,
         hasRole,

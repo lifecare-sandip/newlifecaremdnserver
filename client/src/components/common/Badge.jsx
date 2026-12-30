@@ -30,9 +30,9 @@ export default function Badge({
   };
 
   const sizes = {
-    xs: 'text-[10px] px-1.5 py-0.5 rounded-sm font-semibold tracking-wide',
-    sm: 'text-[11px] px-2 py-0.5 rounded-md font-semibold tracking-tight',
-    md: 'text-xs px-2.5 py-1 rounded-md font-semibold',
+    xs: 'text-[11px] px-1.5 py-0.5 rounded-sm font-semibold tracking-wide',
+    sm: 'text-xs px-2 py-0.5 rounded-md font-semibold tracking-tight',
+    md: 'text-sm px-2.5 py-1 rounded-md font-semibold',
   };
 
   return (

@@ -115,25 +115,25 @@ export default function AnalyticsBanner({
             />
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-black text-slate-900 tracking-tight">
+                <h2 className="text-base font-black text-slate-900 tracking-tight">
                   {LAB_CONFIG.labName}
                 </h2>
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Live Portal
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 font-medium">
+              <p className="text-[13px] text-slate-500 font-medium">
                 {LAB_CONFIG.labLocation ? `Location: ${LAB_CONFIG.labLocation} • ` : ''}Diagnostic Laboratory Information System
               </p>
             </div>
           </div>
 
           {/* Right: Date & Cache Arrival Metadata */}
-          <div className="flex items-center gap-2 self-start sm:self-auto text-xs font-medium text-slate-600">
+          <div className="flex items-center gap-2 self-start sm:self-auto text-sm font-medium text-slate-600">
             <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-600">
               <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="text-[11px] font-semibold">{lastCacheDate || currentDateFormatted}</span>
+              <span className="text-[13px] font-semibold">{lastCacheDate || currentDateFormatted}</span>
             </div>
 
             <div
@@ -145,8 +145,8 @@ export default function AnalyticsBanner({
               }
             >
               <Clock className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span className="text-[11px] font-sans font-medium text-indigo-700">Last Synced:</span>
-              <strong className="text-xs font-bold text-indigo-900">{lastCacheTime || currentTime}</strong>
+              <span className="text-[13px] font-sans font-medium text-indigo-700">Last Synced:</span>
+              <strong className="text-sm font-bold text-indigo-900">{lastCacheTime || currentTime}</strong>
             </div>
           </div>
         </div>
@@ -154,7 +154,7 @@ export default function AnalyticsBanner({
         {/* Row 2: View Switcher Tabs (Left) and Refresh Action (Right) */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* View Mode Segmented Tabs */}
-          <div className="bg-slate-100/90 p-1 rounded-xl flex items-center text-xs font-semibold self-start sm:self-auto border border-slate-200/60 shadow-inner">
+          <div className="bg-slate-100/90 p-1 rounded-xl flex items-center text-sm font-semibold self-start sm:self-auto border border-slate-200/60 shadow-inner">
             <button
               onClick={() => onToggleView('analytics')}
               className={`px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
@@ -186,7 +186,7 @@ export default function AnalyticsBanner({
             <button
               onClick={onRefreshUpstream}
               disabled={isRefreshing || refreshSecondsLeft > 0}
-              className={`flex items-center gap-1.5 font-bold text-xs py-2 px-3.5 rounded-xl shadow-xs transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 font-bold text-sm py-2 px-3.5 rounded-xl shadow-xs transition-all cursor-pointer ${
                 refreshSecondsLeft > 0
                   ? 'bg-amber-500/15 text-amber-700 border border-amber-300 cursor-not-allowed'
                   : 'bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95'
@@ -219,19 +219,19 @@ export default function AnalyticsBanner({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-indigo-200">
+                <span className="text-sm font-bold text-indigo-200">
                   POST DASHBOARDREFRESH Successful
                 </span>
-                <span className="text-[10px] bg-amber-500/20 text-amber-300 font-mono px-2 py-0.5 rounded-full border border-amber-500/30 font-bold">
+                <span className="text-xs bg-amber-500/20 text-amber-300 font-mono px-2 py-0.5 rounded-full border border-amber-500/30 font-bold">
                   2-Minute Processing Timer
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300 mt-0.5">
+              <p className="text-[13px] text-slate-300 mt-0.5">
                 Upstream server is refreshing statistics for{' '}
                 <strong className="text-white font-mono">{fromDate}</strong> to{' '}
                 <strong className="text-white font-mono">{toDate}</strong>. Calling{' '}
                 <code className="text-emerald-400 font-mono font-bold">GETDASHBOARDJSON</code> in{' '}
-                <span className="text-amber-300 font-bold font-mono text-xs">
+                <span className="text-amber-300 font-bold font-mono text-sm">
                   {formatSeconds(refreshSecondsLeft)}
                 </span>
                 .
@@ -248,7 +248,7 @@ export default function AnalyticsBanner({
             </div>
             <button
               onClick={onSkipWait}
-              className="text-[11px] text-indigo-300 hover:text-white underline cursor-pointer px-2 py-1 rounded-lg hover:bg-white/10 transition-colors"
+              className="text-[13px] text-indigo-300 hover:text-white underline cursor-pointer px-2 py-1 rounded-lg hover:bg-white/10 transition-colors"
             >
               Skip wait & fetch now
             </button>
@@ -263,8 +263,8 @@ export default function AnalyticsBanner({
             <Calendar className="w-4 h-4 text-white" />
           </div>
           <div>
-            <h3 className="font-extrabold text-sm tracking-wide text-white">Select Date</h3>
-            <p className="text-[10px] text-emerald-100 font-medium hidden sm:block">
+            <h3 className="font-extrabold text-base tracking-wide text-white">Select Date</h3>
+            <p className="text-xs text-emerald-100 font-medium hidden sm:block">
               Always calls GETDASHBOARDJSON for real-time laboratory analytics
             </p>
           </div>
@@ -276,7 +276,7 @@ export default function AnalyticsBanner({
           <button
             type="button"
             onClick={handleTodayClick}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer outline-none ${
+            className={`px-3 py-1.5 rounded-xl text-sm font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer outline-none ${
               isTodayActive
                 ? 'bg-white text-emerald-800 shadow-sm ring-2 ring-white/60 font-black'
                 : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'
@@ -289,23 +289,23 @@ export default function AnalyticsBanner({
 
           {/* From Date */}
           <div className="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-xl border border-white/20">
-            <span className="text-[10px] font-bold text-emerald-100 uppercase tracking-wider">From:</span>
+            <span className="text-xs font-bold text-emerald-100 uppercase tracking-wider">From:</span>
             <input
               type="date"
               value={localFrom}
               onChange={(e) => setLocalFrom(e.target.value)}
-              className="bg-white text-slate-800 text-xs font-semibold px-2 py-1 rounded-lg border border-emerald-300 shadow-inner focus:outline-hidden focus:ring-2 focus:ring-emerald-400 cursor-pointer"
+              className="bg-white text-slate-800 text-sm font-semibold px-2 py-1 rounded-lg border border-emerald-300 shadow-inner focus:outline-hidden focus:ring-2 focus:ring-emerald-400 cursor-pointer"
             />
           </div>
 
           {/* To Date */}
           <div className="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-xl border border-white/20">
-            <span className="text-[10px] font-bold text-emerald-100 uppercase tracking-wider">To:</span>
+            <span className="text-xs font-bold text-emerald-100 uppercase tracking-wider">To:</span>
             <input
               type="date"
               value={localTo}
               onChange={(e) => setLocalTo(e.target.value)}
-              className="bg-white text-slate-800 text-xs font-semibold px-2 py-1 rounded-lg border border-emerald-300 shadow-inner focus:outline-hidden focus:ring-2 focus:ring-emerald-400 cursor-pointer"
+              className="bg-white text-slate-800 text-sm font-semibold px-2 py-1 rounded-lg border border-emerald-300 shadow-inner focus:outline-hidden focus:ring-2 focus:ring-emerald-400 cursor-pointer"
             />
           </div>
 
@@ -313,7 +313,7 @@ export default function AnalyticsBanner({
           <button
             type="submit"
             disabled={loading}
-            className="bg-slate-900/90 hover:bg-slate-900 active:scale-95 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1.5 border border-white/20 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="bg-slate-900/90 hover:bg-slate-900 active:scale-95 text-white font-bold text-sm px-3.5 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1.5 border border-white/20 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             title="Submit date range and load analytics"
           >
             {loading ? (

@@ -894,6 +894,7 @@ export default function PatientDetailPage() {
           onDeletePatient={isFeatureEnabled('deletePatient') ? handleDeletePatient : undefined}
           onEditBill={() => setShowEditBillModal(true)}
           onDeleteBill={handleDeleteBill}
+          onCouponUpdated={() => fetchPatientData(true)}
           onTrackJourney={isFeatureEnabled('tenStageJourney') ? () => setSearchParams({ tab: 'journey' }) : undefined}
           onOpenApproval={() => setShowApproval(true)}
         />

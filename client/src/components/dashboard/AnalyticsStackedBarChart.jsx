@@ -85,7 +85,7 @@ export default function AnalyticsStackedBarChart({ data = [] }) {
           y="15"
           transform="rotate(-90)"
           textAnchor="middle"
-          className="text-[10px] font-semibold fill-slate-400 uppercase tracking-wider"
+          className="text-xs font-semibold fill-slate-400 uppercase tracking-wider"
         >
           Patient Count
         </text>
@@ -108,7 +108,7 @@ export default function AnalyticsStackedBarChart({ data = [] }) {
                 x={marginLeft - 8}
                 y={y + 3.5}
                 textAnchor="end"
-                className="text-[10px] font-mono fill-slate-400 font-medium"
+                className="text-xs font-mono fill-slate-400 font-medium"
               >
                 {val}
               </text>
@@ -185,7 +185,7 @@ export default function AnalyticsStackedBarChart({ data = [] }) {
                 y={marginTop + plotHeight + 14}
                 transform={`rotate(-45, ${barCenterX}, ${marginTop + plotHeight + 14})`}
                 textAnchor="end"
-                className={`text-[9.5px] font-semibold transition-colors duration-200 ${
+                className={`text-xs font-semibold transition-colors duration-200 ${
                   isHovered ? 'fill-blue-600 font-bold' : 'fill-slate-600'
                 }`}
               >
@@ -197,23 +197,23 @@ export default function AnalyticsStackedBarChart({ data = [] }) {
       </svg>
 
       {/* Legend at bottom matching screenshot: Red = Without Number, Blue = With Number */}
-      <div className="flex items-center justify-center gap-6 mt-3 pt-2 border-t border-slate-100 text-xs">
+      <div className="flex items-center justify-center gap-6 mt-3 pt-2 border-t border-slate-100 text-sm">
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-red-500 shadow-xs" />
-          <span className="font-semibold text-slate-700 text-[11px]">Without Number</span>
+          <span className="font-semibold text-slate-700 text-[13px]">Without Number</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shadow-xs" />
-          <span className="font-semibold text-slate-700 text-[11px]">With Number</span>
+          <span className="font-semibold text-slate-700 text-[13px]">With Number</span>
         </div>
       </div>
 
       {/* Hover Tooltip */}
       {hoveredDay && (
-        <div className="absolute top-1 right-2 bg-slate-900/95 backdrop-blur-xs text-white text-xs p-2.5 rounded-xl shadow-xl z-20 border border-slate-700 pointer-events-none min-w-[150px]">
+        <div className="absolute top-1 right-2 bg-slate-900/95 backdrop-blur-xs text-white text-sm p-2.5 rounded-xl shadow-xl z-20 border border-slate-700 pointer-events-none min-w-[150px]">
           <div className="font-bold text-slate-200 border-b border-slate-800 pb-1 mb-1.5 flex justify-between items-center">
             <span>{hoveredDay.dayLabel}</span>
-            <span className="text-[10px] text-slate-400 font-mono">{hoveredDay.date}</span>
+            <span className="text-xs text-slate-400 font-mono">{hoveredDay.date}</span>
           </div>
           <div className="space-y-1">
             <div className="flex justify-between items-center">
@@ -235,7 +235,7 @@ export default function AnalyticsStackedBarChart({ data = [] }) {
               <span className="text-amber-400">{hoveredDay.totalCount || ((hoveredDay.withNumber || 0) + (hoveredDay.withoutNumber || 0))}</span>
             </div>
             {hoveredDay.billedAmount !== undefined && (
-              <div className="text-[10px] text-emerald-400 pt-0.5 flex justify-between">
+              <div className="text-xs text-emerald-400 pt-0.5 flex justify-between">
                 <span>Billed:</span>
                 <span>₹{Number(hoveredDay.billedAmount).toLocaleString('en-IN')}</span>
               </div>

@@ -33,6 +33,26 @@ export default function FinancialDrilldownModal({
   if (!isOpen || !type) return null;
 
   const configs = {
+    invoiced: {
+      title: 'Total Invoiced Ledger Breakdown',
+      subtitle: 'Detailed patient-by-patient breakdown of all diagnostic invoices (Gross, Discount, Net & Balance)',
+      icon: Receipt,
+      iconColor: 'text-slate-700 bg-slate-100 border-slate-300',
+      filter: (p) => Number(p.totalBill || 0) > 0 || Number(p.grossAmount || 0) > 0,
+      badgeText: 'Total Invoiced',
+      badgeColor: 'bg-slate-100 text-slate-800 border-slate-300',
+      getTotal: (list) => list.reduce((sum, p) => sum + Number(p.totalBill || 0), 0),
+    },
+    realized: {
+      title: 'Total Realized Collections Breakdown',
+      subtitle: 'Detailed payment realization table across Cash, UPI, Card & online payment modes',
+      icon: DollarSign,
+      iconColor: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+      filter: (p) => Number(p.totalPayment || 0) > 0,
+      badgeText: 'Total Realized',
+      badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      getTotal: (list) => list.reduce((sum, p) => sum + Number(p.totalPayment || 0), 0),
+    },
     discount: {
       title: 'Discount Ledger Breakdown',
       subtitle: 'List of all patient bills with diagnostic discounts applied',
@@ -129,9 +149,28 @@ export default function FinancialDrilldownModal({
   const filteredList = items.filter(currentConfig.filter);
   const totalAmount = currentConfig.getTotal(filteredList);
   const IconComponent = currentConfig.icon;
+  const isWideDetail = type === 'invoiced' || type === 'realized';
+
+  const summaryTotals = filteredList.reduce(
+    (acc, p) => {
+      const disc = Number(p.discountAmount || 0);
+      const ro = Number(p.roundOff || 0);
+      const gross = Number(p.grossAmount ?? (p.totalBill && disc > 0 ? Number(p.totalBill) + disc : Number(p.totalBill || 0)));
+      const net = Number(p.totalBill ?? Math.max(0, gross - disc - ro));
+      const paid = Number(p.totalPayment ?? 0);
+      const due = Number(p.totalOutstanding ?? 0);
+      acc.gross += gross;
+      acc.disc += disc;
+      acc.net += net;
+      acc.paid += paid;
+      acc.due += due;
+      return acc;
+    },
+    { gross: 0, disc: 0, net: 0, paid: 0, due: 0 }
+  );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} maxWidth="max-w-4xl" overflow="overflow-visible">
+    <Modal isOpen={isOpen} onClose={onClose} maxWidth={isWideDetail ? 'max-w-5xl' : 'max-w-4xl'} overflow="overflow-visible">
       <div className="space-y-4">
         {/* Header Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
@@ -173,7 +212,13 @@ export default function FinancialDrilldownModal({
                   <th className="py-2.5 px-3 w-28">Barcode / SL No</th>
                   <th className="py-2.5 px-3">Patient Name</th>
                   <th className="py-2.5 px-3 text-slate-500">Date</th>
+                  {isWideDetail && <th className="py-2.5 px-3 text-slate-500">Tests / Modes</th>}
                   <th className="py-2.5 px-3 text-right">Gross Bill</th>
+                  {type === 'invoiced' && <th className="py-2.5 px-3 text-right text-purple-700">Discount</th>}
+                  {type === 'invoiced' && <th className="py-2.5 px-3 text-right text-emerald-700">Collected</th>}
+                  {type === 'invoiced' && <th className="py-2.5 px-3 text-right text-rose-700">Due</th>}
+                  {type === 'realized' && <th className="py-2.5 px-3 text-right text-emerald-700">Realized</th>}
+                  {type === 'realized' && <th className="py-2.5 px-3 text-right text-rose-700">Due</th>}
                   {type === 'discount' && <th className="py-2.5 px-3 text-right text-purple-700">Discount</th>}
                   {type === 'roundoff' && <th className="py-2.5 px-3 text-right text-teal-700">Round Off</th>}
                   {type === 'cash' && <th className="py-2.5 px-3 text-right text-emerald-700">CASH Paid</th>}
@@ -192,7 +237,11 @@ export default function FinancialDrilldownModal({
                   const disc = Number(p.discountAmount || 0);
                   const gross = Number(p.grossAmount ?? (p.totalBill && disc > 0 ? Number(p.totalBill) + disc : Number(p.totalBill || 0)));
                   const net = Number(p.totalBill ?? Math.max(0, gross - disc - Number(p.roundOff || 0)));
+                  const paid = Number(p.totalPayment ?? 0);
                   const due = Number(p.totalOutstanding ?? 0);
+                  const testsSummary = Array.isArray(p.testList)
+                    ? p.testList.map((t) => t['Bill Particulars'] || t.testName || t.name).filter(Boolean).join(', ')
+                    : '';
 
                   return (
                     <tr key={idx} className="hover:bg-blue-100/70 transition-colors">
@@ -218,12 +267,73 @@ export default function FinancialDrilldownModal({
                         {formatDisplayDate(p.regDate || p.collectionDate)}
                       </td>
 
+                      {isWideDetail && (
+                        <td className="py-2.5 px-3 max-w-[200px]">
+                          {type === 'invoiced' ? (
+                            <span className="text-[11px] text-slate-600 truncate block" title={testsSummary || 'Diagnostic Services'}>
+                              {testsSummary || 'Diagnostic Services'}
+                            </span>
+                          ) : (
+                            <div className="flex flex-wrap gap-1">
+                              {Number(p.cashPayment || 0) > 0 && (
+                                <span className="text-[9.5px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.2 rounded">
+                                  CASH ₹{Number(p.cashPayment).toLocaleString('en-IN')}
+                                </span>
+                              )}
+                              {Number(p.offlineUpiPayment || 0) > 0 && (
+                                <span className="text-[9.5px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.2 rounded">
+                                  UPI ₹{Number(p.offlineUpiPayment).toLocaleString('en-IN')}
+                                </span>
+                              )}
+                              {Number(p.cardPayment || 0) > 0 && (
+                                <span className="text-[9.5px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.2 rounded">
+                                  CARD ₹{Number(p.cardPayment).toLocaleString('en-IN')}
+                                </span>
+                              )}
+                              {Number(p.onlineUpiPayment || 0) > 0 && (
+                                <span className="text-[9.5px] font-mono font-bold bg-cyan-50 text-cyan-700 border border-cyan-200 px-1.5 py-0.2 rounded">
+                                  ONLINE ₹{Number(p.onlineUpiPayment).toLocaleString('en-IN')}
+                                </span>
+                              )}
+                              {Number(p.othersPayment || 0) > 0 && (
+                                <span className="text-[9.5px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-300 px-1.5 py-0.2 rounded">
+                                  OTHER ₹{Number(p.othersPayment).toLocaleString('en-IN')}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      )}
+
                       {/* Gross Bill */}
                       <td className="py-2.5 px-3 text-right font-mono font-medium text-slate-700">
                         ₹{gross.toLocaleString('en-IN')}
                       </td>
 
                       {/* Dynamic Target Column */}
+                      {type === 'invoiced' && (
+                        <>
+                          <td className="py-2.5 px-3 text-right font-mono font-semibold text-purple-700">
+                            {disc > 0 ? `(-) ₹${disc.toLocaleString('en-IN')}` : '₹0'}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-700">
+                            ₹{paid.toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-rose-600">
+                            {due > 0 ? `₹${due.toLocaleString('en-IN')}` : '₹0'}
+                          </td>
+                        </>
+                      )}
+                      {type === 'realized' && (
+                        <>
+                          <td className="py-2.5 px-3 text-right font-mono font-extrabold text-emerald-700">
+                            ₹{paid.toLocaleString('en-IN')}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-rose-600">
+                            {due > 0 ? `₹${due.toLocaleString('en-IN')}` : '₹0'}
+                          </td>
+                        </>
+                      )}
                       {type === 'discount' && (
                         <td className="py-2.5 px-3 text-right font-mono font-bold text-purple-700">
                           (-) ₹{Number(p.discountAmount || 0).toLocaleString('en-IN')}
@@ -339,6 +449,45 @@ export default function FinancialDrilldownModal({
                   );
                 })}
               </tbody>
+              {isWideDetail && (
+                <tfoot className="bg-slate-100/90 border-t-2 border-slate-200 font-extrabold text-xs sticky bottom-0">
+                  <tr>
+                    <td colSpan={5} className="py-2.5 px-3 text-right text-slate-600 uppercase tracking-wider text-[11px]">
+                      Totals ({filteredList.length} Bill{filteredList.length === 1 ? '' : 's'})
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono text-slate-800">
+                      ₹{summaryTotals.gross.toLocaleString('en-IN')}
+                    </td>
+                    {type === 'invoiced' && (
+                      <>
+                        <td className="py-2.5 px-3 text-right font-mono text-purple-700">
+                          ₹{summaryTotals.disc.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-emerald-700">
+                          ₹{summaryTotals.paid.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-rose-600">
+                          ₹{summaryTotals.due.toLocaleString('en-IN')}
+                        </td>
+                      </>
+                    )}
+                    {type === 'realized' && (
+                      <>
+                        <td className="py-2.5 px-3 text-right font-mono text-emerald-700">
+                          ₹{summaryTotals.paid.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-rose-600">
+                          ₹{summaryTotals.due.toLocaleString('en-IN')}
+                        </td>
+                      </>
+                    )}
+                    <td className="py-2.5 px-3 text-right font-mono text-slate-900">
+                      ₹{summaryTotals.net.toLocaleString('en-IN')}
+                    </td>
+                    <td />
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
         )}

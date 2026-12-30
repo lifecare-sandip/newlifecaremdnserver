@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import api from '../services/api';
 import { LAB_CONFIG } from '../config/labConfig.js';
+import { useAuth } from '../context/context.auth.jsx';
+import { prefetchSmartPrompts } from '../hooks/useSmartPrompts.js';
 import ResultsEntry from '../components/results/ResultsEntry.jsx';
 import {
   FlaskConical,
@@ -40,6 +42,7 @@ const formatGender = (raw) => {
 };
 
 export default function ResultsPage() {
+  const { promptConfig, refreshPromptToken } = useAuth();
   const todayStr = getLocalDateString();
   const yesterdayStr = shiftDateDays(todayStr, -1);
   const past7DaysStr = shiftDateDays(todayStr, -7);
@@ -143,6 +146,14 @@ export default function ResultsPage() {
 
       if (repList.length > 0 || !isRateLimited) {
         setReports(repList);
+        if (repList.length > 0) {
+          // Non-blocking prefetch during report load (shares cache with ResultsEntry)
+          prefetchSmartPrompts(
+            promptConfig,
+            repList.map((r) => r?.testName),
+            refreshPromptToken
+          );
+        }
       }
       setTemplates(res.data?.templates || []);
 
@@ -272,12 +283,6 @@ export default function ResultsPage() {
     }
   };
 
-  const handleScrollCarousel = (direction) => {
-    if (!carouselRef.current) return;
-    const offset = direction === 'left' ? -350 : 350;
-    carouselRef.current.scrollBy({ left: offset, behavior: 'smooth' });
-  };
-
   // If current patient is filtered out, select first matching patient
   useEffect(() => {
     if (filteredPatients.length > 0) {
@@ -304,28 +309,23 @@ export default function ResultsPage() {
       </Helmet>
 
       {/* Header */}
-      <div className="bg-white p-2.5 px-3 rounded-xl border border-slate-200/90 shadow-2xs flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center font-bold shadow-2xs">
-            <FlaskConical className="w-4 h-4" />
+      <div className="bg-white py-2 px-3 rounded-xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center font-bold shadow-2xs shrink-0">
+            <FlaskConical className="w-3.5 h-3.5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-sm font-bold text-slate-900 tracking-tight">
-                Laboratory Results Entry Workstation
-              </h1>
-              <span className="text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.2 rounded-full">
-                Analyzer Bench
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Input and correlate diagnostic parameters with real-time reference range evaluations
-            </p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+              Results Entry Workstation
+            </h1>
+            <span className="text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.2 rounded-full hidden sm:inline-block">
+              Analyzer Bench
+            </span>
           </div>
         </div>
 
         {/* Date Filter Presets & Controls */}
-        <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-1 rounded-xl border border-slate-200 text-xs">
+        <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-1 rounded-xl border border-slate-200 text-sm">
           <div className="flex items-center bg-white p-0.5 rounded-lg border border-slate-200 shadow-2xs font-semibold">
             <button
               type="button"
@@ -362,7 +362,7 @@ export default function ResultsPage() {
             </button>
           </div>
 
-          <div className="flex items-center gap-1 text-slate-600 text-[11px]">
+          <div className="flex items-center gap-1 text-slate-600 text-[13px]">
             <Calendar className="w-3 h-3 text-slate-400" />
             <input
               type="date"
@@ -371,7 +371,7 @@ export default function ResultsPage() {
                 setFromDate(e.target.value);
                 setDateFilterPreset('custom');
               }}
-              className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-xs text-slate-800 font-medium outline-none focus:outline-none"
+              className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-sm text-slate-800 font-medium outline-none focus:outline-none"
             />
             <span className="text-slate-400">to</span>
             <input
@@ -381,13 +381,13 @@ export default function ResultsPage() {
                 setToDate(e.target.value);
                 setDateFilterPreset('custom');
               }}
-              className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-xs text-slate-800 font-medium outline-none focus:outline-none"
+              className="bg-white border border-slate-200 rounded px-1.5 py-0.5 text-sm text-slate-800 font-medium outline-none focus:outline-none"
             />
           </div>
 
           <button
             onClick={() => setIsGuideOpen(true)}
-            className="flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 active:scale-95 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+            className="flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 active:scale-95 rounded-lg text-sm font-bold transition-all cursor-pointer shadow-2xs outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span>Guide</span>
@@ -396,7 +396,7 @@ export default function ResultsPage() {
           <button
             onClick={fetchLabWorklist}
             disabled={loading}
-            className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs disabled:opacity-50 outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+            className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-sm font-bold transition-all cursor-pointer shadow-2xs disabled:opacity-50 outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
             title="Refresh worklist"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -405,25 +405,25 @@ export default function ResultsPage() {
         </div>
       </div>
 
-      {/* 1. TOP NAME SELECTION: Horizontal Slide Bar & Quick Queue Navigator */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-2.5 space-y-2">
-        {/* Navigation & Filter Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Left: Quick Search */}
-          <div className="relative w-full sm:w-56">
+      {/* Main 2-Column Layout: Left Vertical Patient List + Right Results Bench */}
+      <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[304px_minmax(0,1fr)] gap-3 items-start">
+        {/* 1. LEFT VERTICAL PATIENT LIST */}
+        <aside className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-2.5 space-y-2 lg:sticky lg:top-1 flex flex-col max-h-[420px] lg:max-h-[calc(100vh-88px)]">
+          {/* Quick Search */}
+          <div className="relative w-full shrink-0">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search Barcode, Name, Doctor..."
+              placeholder="Search Barcode or Name..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-6 py-1 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 font-medium select-none [-webkit-tap-highlight-color:transparent]"
+              className="w-full pl-8 pr-7 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 font-medium select-none [-webkit-tap-highlight-color:transparent]"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
                 title="Clear search"
               >
                 &times;
@@ -431,8 +431,42 @@ export default function ResultsPage() {
             )}
           </div>
 
-          {/* Center: Official Pipeline Status Filter Pills (ALL, ENTRY, SAMPLE, RESULT PARTLY, RESULT FULLY, PRINTING, RELEASED) */}
-          <div className="flex items-center gap-1 overflow-x-auto text-xs font-bold scrollbar-none py-0.5">
+          {/* Easy Prev / Next Patient Switcher */}
+          <div className="flex items-center justify-between gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handlePrevPatient}
+              disabled={currentPatientIndex <= 0 || loadingReports}
+              className="flex-1 flex items-center justify-center gap-1 px-2 py-1 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-40 text-slate-700 rounded-lg text-sm font-bold transition-all cursor-pointer shadow-2xs outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+              title="Switch to previous patient"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Prev</span>
+            </button>
+
+            <div className="px-2.5 py-1 bg-indigo-50 border border-indigo-200 rounded-lg text-sm font-extrabold text-indigo-900 font-mono shadow-2xs flex items-center gap-1 shrink-0">
+              {loadingReports && <Loader2 className="w-3 h-3 animate-spin text-indigo-600" />}
+              <span>{currentPatientIndex >= 0 ? `${currentPatientIndex + 1} / ${filteredPatients.length}` : '0 / 0'}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNextPatient}
+              disabled={currentPatientIndex < 0 || currentPatientIndex >= filteredPatients.length - 1 || loadingReports}
+              className="flex-1 flex items-center justify-center gap-1 px-2 py-1 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-40 text-slate-700 rounded-lg text-sm font-bold transition-all cursor-pointer shadow-2xs outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+              title="Switch to next patient"
+            >
+              <span>Next</span>
+              {loadingReports ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+
+          {/* Pipeline Status Filter Pills */}
+          <div className="flex flex-wrap items-center gap-1 text-xs font-bold shrink-0">
             {PATIENT_STATUS_CONFIGS.map((cfg) => {
               const isActive = queuePhaseFilter === cfg.key;
               const count = statusCounts[cfg.key] ?? 0;
@@ -441,7 +475,7 @@ export default function ResultsPage() {
                   key={cfg.key}
                   type="button"
                   onClick={() => setQueuePhaseFilter(isActive && cfg.key !== 'ALL' ? 'ALL' : cfg.key)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap shadow-2xs select-none [-webkit-tap-highlight-color:transparent] ${
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap shadow-2xs select-none [-webkit-tap-highlight-color:transparent] ${
                     isActive
                       ? cfg.key === 'ALL'
                         ? 'bg-slate-900 text-white shadow-xs'
@@ -461,7 +495,7 @@ export default function ResultsPage() {
                 >
                   <span>{cfg.label}</span>
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                    className={`px-1 py-0.2 rounded-full text-xs font-mono font-bold ${
                       isActive ? 'bg-white/25 text-white' : 'bg-slate-200 text-slate-700'
                     }`}
                   >
@@ -472,176 +506,118 @@ export default function ResultsPage() {
             })}
           </div>
 
-          {/* Right: Next / Prev Step Controls */}
-          <div className="flex items-center gap-1.5 ml-auto">
-            <button
-              type="button"
-              onClick={() => handleScrollCarousel('left')}
-              className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-              title="Scroll slide bar left"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
+          {/* Vertical Scrollable Patient Cards (No Ref shown) */}
+          <div
+            ref={carouselRef}
+            data-lenis-prevent="true"
+            className="flex-1 overflow-y-auto space-y-1.5 pr-0.5 scrollbar-thin scroll-smooth select-none min-h-0"
+          >
+            {filteredPatients.length > 0 ? (
+              filteredPatients.map((p, idx) => {
+                const isSelected = (p.patientId || p.slNo) === (selectedPatient?.patientId || selectedPatient?.slNo);
+                const pId = p.patientId || p.slNo;
 
-            <button
-              type="button"
-              onClick={handlePrevPatient}
-              disabled={currentPatientIndex <= 0 || loadingReports}
-              className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-40 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-              title="Switch to previous patient"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Prev</span>
-            </button>
+                return (
+                  <div
+                    key={pId || idx}
+                    data-patient-id={pId}
+                    onClick={() => handleSelectPatient(p)}
+                    className={`w-full rounded-xl p-2.5 cursor-pointer transition-all outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
+                      isSelected
+                        ? 'bg-gradient-to-br from-indigo-600 via-indigo-600 to-indigo-700 text-white shadow-md ring-2 ring-indigo-400/60 border border-indigo-500'
+                        : 'bg-slate-50/90 hover:bg-indigo-50/90 text-slate-800 border border-slate-200/90 hover:border-indigo-300 hover:shadow-xs'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-sm mb-1 gap-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`font-mono text-xs font-bold shrink-0 ${isSelected ? 'text-indigo-200' : 'text-slate-400'}`}>
+                          #{idx + 1}
+                        </span>
+                        <span
+                          className={`font-mono font-bold text-[13px] px-1.5 py-0.2 rounded border truncate ${
+                            isSelected
+                              ? 'bg-white/20 text-white border-white/30'
+                              : 'bg-blue-50 text-blue-700 border-blue-200/70'
+                          }`}
+                        >
+                          {p.slNo || p.barcode || '-'}
+                        </span>
+                        {isSelected && loadingReports && (
+                          <Loader2 className="w-3 h-3 animate-spin text-white shrink-0" />
+                        )}
+                      </div>
+                      <StatusBadge status={p.status || 'SAMPLE'} />
+                    </div>
 
-            <div className="px-2.5 py-1 bg-indigo-50 border border-indigo-200 rounded-lg text-xs font-extrabold text-indigo-900 font-mono shadow-2xs flex items-center gap-1.5">
-              {loadingReports && <Loader2 className="w-3 h-3 animate-spin text-indigo-600" />}
-              <span>{currentPatientIndex >= 0 ? `${currentPatientIndex + 1} / ${filteredPatients.length}` : '0 / 0'}</span>
-            </div>
+                    <div className={`font-bold text-sm truncate ${isSelected ? 'text-white' : 'text-slate-900'}`} title={p.name}>
+                      {p.name}
+                    </div>
 
-            <button
-              type="button"
-              onClick={handleNextPatient}
-              disabled={currentPatientIndex < 0 || currentPatientIndex >= filteredPatients.length - 1 || loadingReports}
-              className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-40 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-              title="Switch to next patient"
-            >
-              <span>Next</span>
-              {loadingReports ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
-              ) : (
-                <ChevronRight className="w-3.5 h-3.5" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleScrollCarousel('right')}
-              className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
-              title="Scroll slide bar right"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+                    <div className={`text-xs flex items-center justify-between mt-1 ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
+                      <span>{formatGender(p.gender)} • {p.age || '-'}Y</span>
+                      <span className="font-mono">{formatDisplayDate(p.regDate)}</span>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="w-full py-6 text-center text-slate-400 text-sm font-semibold">
+                No patients match current filters.
+              </div>
+            )}
           </div>
-        </div>
+        </aside>
 
-        {/* Horizontal Patient Carousel Track */}
-        <div
-          ref={carouselRef}
-          data-lenis-prevent="true"
-          className="flex items-stretch gap-2 overflow-x-auto pb-1 pt-0.5 scrollbar-thin scroll-smooth select-none"
-        >
-          {filteredPatients.length > 0 ? (
-            filteredPatients.map((p, idx) => {
-              const isSelected = (p.patientId || p.slNo) === (selectedPatient?.patientId || selectedPatient?.slNo);
-              const pId = p.patientId || p.slNo;
-
-              return (
-                <div
-                  key={pId || idx}
-                  data-patient-id={pId}
-                  onClick={() => handleSelectPatient(p)}
-                  className={`min-w-[190px] max-w-[220px] shrink-0 rounded-xl p-2 cursor-pointer transition-all outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
-                    isSelected
-                      ? 'bg-gradient-to-br from-indigo-600 via-indigo-600 to-indigo-700 text-white shadow-md ring-2 ring-indigo-400/60 border border-indigo-500 scale-[1.01]'
-                      : 'bg-slate-50/90 hover:bg-indigo-50/90 text-slate-800 border border-slate-200/90 hover:border-indigo-300 hover:shadow-xs'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`font-mono text-[10px] font-bold ${isSelected ? 'text-indigo-200' : 'text-slate-400'}`}>
-                        #{idx + 1}
-                      </span>
-                      <span
-                        className={`font-mono font-bold text-[11px] px-1.5 py-0.2 rounded border ${
-                          isSelected
-                            ? 'bg-white/20 text-white border-white/30'
-                            : 'bg-blue-50 text-blue-700 border-blue-200/70'
-                        }`}
-                      >
-                        {p.slNo || p.barcode || '-'}
-                      </span>
-                      {isSelected && loadingReports && (
-                        <Loader2 className="w-3 h-3 animate-spin text-white ml-0.5" />
-                      )}
-                    </div>
-                    <StatusBadge status={p.status || 'SAMPLE'} />
+        {/* 2. RIGHT RESULTS BENCH: Expanded Test Evaluation & Entry Panel */}
+        <div className="min-w-0 w-full">
+          {selectedPatient ? (
+            loadingReports ? (
+              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-12 text-center flex flex-col items-center justify-center min-h-[380px]">
+                <div className="relative mb-4">
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shadow-inner">
+                    <FlaskConical className="w-7 h-7 animate-pulse text-indigo-600" />
                   </div>
-
-                  <div className={`font-bold text-xs truncate ${isSelected ? 'text-white' : 'text-slate-900'}`} title={p.name}>
-                    {p.name}
-                  </div>
-
-                  <div className={`text-[10px] flex items-center justify-between mt-1 ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
-                    <span>{formatGender(p.gender)} • {p.age || '-'}Y</span>
-                    <span className="font-mono">{formatDisplayDate(p.regDate)}</span>
-                  </div>
-
-                  {p.referedDr && (
-                    <div className={`text-[10px] truncate mt-0.5 ${isSelected ? 'text-indigo-200' : 'text-slate-400'}`} title={`Ref: ${p.referedDr}`}>
-                      Ref: {p.referedDr}
-                    </div>
-                  )}
+                  <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-4 w-4 bg-indigo-600"></span>
+                  </span>
                 </div>
-              );
-            })
+                <div className="flex items-center gap-2 mb-1.5">
+                  <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                  <h3 className="text-base font-bold text-slate-900">
+                    Loading Patient Diagnostic Parameters...
+                  </h3>
+                </div>
+                <p className="text-sm text-slate-500 font-medium max-w-sm mb-3">
+                  Synchronizing real-time lab parameters, observed readings, and reference ranges for{' '}
+                  <span className="font-bold text-slate-800">
+                    {selectedPatient.title ? `${selectedPatient.title} ` : ''}{selectedPatient.name}
+                  </span>{' '}
+                  (#{selectedPatient.slNo || selectedPatient.barcode || selectedPatient.patientId}).
+                </p>
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-50 border border-slate-200 rounded-full text-[13px] text-slate-600 font-mono">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>Connecting with LIS Middleman Server</span>
+                </div>
+              </div>
+            ) : (
+              <ResultsEntry
+                key={selectedPatient.patientId || selectedPatient.slNo}
+                patient={selectedPatient}
+                reports={reports}
+                templates={templates}
+                onRefresh={(forceFresh = true, optimisticPatch = null) =>
+                  loadPatientReport(selectedPatient, forceFresh, optimisticPatch)
+                }
+              />
+            )
           ) : (
-            <div className="w-full py-6 text-center text-slate-400 text-xs font-semibold">
-              No patients match current filters.
+            <div className="bg-white p-16 text-center text-slate-400 rounded-2xl border border-slate-200">
+              <FlaskConical className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+              <span className="font-semibold text-sm">Select a patient from the left list to enter test values.</span>
             </div>
           )}
         </div>
-      </div>
-
-      {/* 2. RESULTS ENTRY WORKSTATION: Full-width Results Bench, Filters & Test Evaluation Panel */}
-      <div className="w-full">
-        {selectedPatient ? (
-          loadingReports ? (
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-12 text-center flex flex-col items-center justify-center min-h-[380px]">
-              <div className="relative mb-4">
-                <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shadow-inner">
-                  <FlaskConical className="w-7 h-7 animate-pulse text-indigo-600" />
-                </div>
-                <span className="absolute -top-1 -right-1 flex h-4 w-4">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-4 w-4 bg-indigo-600"></span>
-                </span>
-              </div>
-              <div className="flex items-center gap-2 mb-1.5">
-                <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
-                <h3 className="text-sm font-bold text-slate-900">
-                  Loading Patient Diagnostic Parameters...
-                </h3>
-              </div>
-              <p className="text-xs text-slate-500 font-medium max-w-sm mb-3">
-                Synchronizing real-time lab parameters, observed readings, and reference ranges for{' '}
-                <span className="font-bold text-slate-800">
-                  {selectedPatient.title ? `${selectedPatient.title} ` : ''}{selectedPatient.name}
-                </span>{' '}
-                (#{selectedPatient.slNo || selectedPatient.barcode || selectedPatient.patientId}).
-              </p>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-50 border border-slate-200 rounded-full text-[11px] text-slate-600 font-mono">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>Connecting with LIS Middleman Server</span>
-              </div>
-            </div>
-          ) : (
-            <ResultsEntry
-              key={selectedPatient.patientId || selectedPatient.slNo}
-              patient={selectedPatient}
-              reports={reports}
-              templates={templates}
-              onRefresh={(forceFresh = true, optimisticPatch = null) =>
-                loadPatientReport(selectedPatient, forceFresh, optimisticPatch)
-              }
-            />
-          )
-        ) : (
-          <div className="bg-white p-16 text-center text-slate-400 rounded-2xl border border-slate-200">
-            <FlaskConical className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-            <span className="font-semibold text-xs">Select a patient order from the top slide bar to enter test values.</span>
-          </div>
-        )}
       </div>
 
       <ClinicalGuideModal

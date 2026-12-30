@@ -180,7 +180,7 @@ export const API_MAPPING = {
   },
 };
 
-export const BASE_ACCESS_LEVELS = ['Super', 'Office', 'Branch', 'Technician', 'Settings'];
+export const BASE_ACCESS_LEVELS = ['Super', 'Office', 'Branch', 'Technician', 'Settings', 'Microbiology User'];
 export const EXCLUDED_ACCESS_LEVELS = new Set(['doctor', 'receptionist']);
 
 /**

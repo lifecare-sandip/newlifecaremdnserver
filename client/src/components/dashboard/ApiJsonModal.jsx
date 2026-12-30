@@ -168,13 +168,13 @@ export default function ApiJsonModal({ isOpen, onClose, currentData }) {
               <FileCode className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-bold text-sm tracking-tight text-white flex items-center gap-2">
+              <h3 className="font-bold text-base tracking-tight text-white flex items-center gap-2">
                 <span>API JSON Contract Specification</span>
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-mono px-2 py-0.5 rounded-full border border-emerald-500/30">
+                <span className="text-xs bg-emerald-500/20 text-emerald-300 font-mono px-2 py-0.5 rounded-full border border-emerald-500/30">
                   Ready for Server Developer
                 </span>
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-sm text-slate-400">
                 Send this specification to the backend engineer to implement the dashboard API
               </p>
             </div>
@@ -183,7 +183,7 @@ export default function ApiJsonModal({ isOpen, onClose, currentData }) {
           <div className="flex items-center gap-2">
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-1.5 px-3 rounded-xl transition-all cursor-pointer shadow-xs active:scale-95"
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-1.5 px-3 rounded-xl transition-all cursor-pointer shadow-xs active:scale-95"
             >
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Copied to Clipboard!' : 'Copy Full JSON'}</span>
@@ -198,7 +198,7 @@ export default function ApiJsonModal({ isOpen, onClose, currentData }) {
         </div>
 
         {/* Tab Switcher */}
-        <div className="px-6 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
+        <div className="px-6 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between text-sm">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveTab('json')}
@@ -232,7 +232,7 @@ export default function ApiJsonModal({ isOpen, onClose, currentData }) {
             </button>
           </div>
 
-          <span className="text-[11px] text-slate-500 font-mono">
+          <span className="text-[13px] text-slate-500 font-mono">
             {jsonString.length.toLocaleString()} characters
           </span>
         </div>
@@ -241,45 +241,45 @@ export default function ApiJsonModal({ isOpen, onClose, currentData }) {
         <div className="flex-1 overflow-y-auto p-6 font-sans">
           {activeTab === 'json' && (
             <div className="relative">
-              <pre className="bg-slate-950 text-emerald-400 p-4 rounded-2xl font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800 selection:bg-emerald-900 selection:text-white">
+              <pre className="bg-slate-950 text-emerald-400 p-4 rounded-2xl font-mono text-sm overflow-x-auto leading-relaxed border border-slate-800 selection:bg-emerald-900 selection:text-white">
                 <code>{jsonString}</code>
               </pre>
             </div>
           )}
 
           {activeTab === 'endpoint' && (
-            <div className="space-y-4 text-xs text-slate-700">
+            <div className="space-y-4 text-sm text-slate-700">
               <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4">
-                <h4 className="font-bold text-sm text-blue-900 mb-1 flex items-center gap-2">
+                <h4 className="font-bold text-base text-blue-900 mb-1 flex items-center gap-2">
                   <Server className="w-4 h-4 text-blue-600" />
                   <span>1. GET API_GET_DASHBOARD_JSON="GETDASHBOARDJSON"</span>
                 </h4>
-                <p className="text-slate-600 text-xs">
+                <p className="text-slate-600 text-sm">
                   Called constantly to render the dashboard analytics and daily statistics:
                 </p>
-                <div className="bg-white rounded-xl p-2.5 mt-2 border border-blue-200 font-mono text-xs text-blue-700 font-bold">
+                <div className="bg-white rounded-xl p-2.5 mt-2 border border-blue-200 font-mono text-sm text-blue-700 font-bold">
                   GET /GetAPIServlet?api=GETDASHBOARDJSON&fromDate=2026-10-20&toDate=2026-10-28
                 </div>
               </div>
 
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-                <h4 className="font-bold text-sm text-amber-900 mb-1 flex items-center gap-2">
+                <h4 className="font-bold text-base text-amber-900 mb-1 flex items-center gap-2">
                   <RefreshCw className="w-4 h-4 text-amber-600" />
                   <span>2. POST API_DASHBOARD_REFRESH="DASHBOARDREFRESH"</span>
                 </h4>
-                <p className="text-slate-600 text-xs">
+                <p className="text-slate-600 text-sm">
                   Triggered strictly when the user clicks the Refresh Analytics button:
                 </p>
-                <div className="bg-white rounded-xl p-2.5 mt-2 border border-amber-200 font-mono text-xs text-amber-700 font-bold">
+                <div className="bg-white rounded-xl p-2.5 mt-2 border border-amber-200 font-mono text-sm text-amber-700 font-bold">
                   POST /APIServlet?api=DASHBOARDREFRESH&fromDate=2026-10-20&toDate=2026-10-28
                 </div>
-                <div className="mt-2 text-[11px] text-amber-800 bg-amber-100/60 p-2 rounded-lg">
+                <div className="mt-2 text-[13px] text-amber-800 bg-amber-100/60 p-2 rounded-lg">
                   ⚡ <strong>Refresh Flow Protocol:</strong> Once this POST returns a success response, the client executes a <strong>2-minute default wait timer</strong> (with countdown progress) and then immediately invokes <code>GETDASHBOARDJSON</code>.
                 </div>
               </div>
 
               <div className="border border-slate-200 rounded-2xl p-4 space-y-2">
-                <h5 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
+                <h5 className="font-bold text-slate-900 text-sm uppercase tracking-wider">
                   Parameters for Both Endpoints (Strict Format):
                 </h5>
                 <ul className="list-disc list-inside space-y-1 text-slate-600">
@@ -295,47 +295,47 @@ export default function ApiJsonModal({ isOpen, onClose, currentData }) {
           )}
 
           {activeTab === 'fields' && (
-            <div className="space-y-4 text-xs text-slate-700">
+            <div className="space-y-4 text-sm text-slate-700">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                   <span className="font-bold text-indigo-700">1. last9DaysRegistration</span>
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-[13px]">
                     Array of 9 daily records with <code>withNumber</code> (patients with phone) and <code>withoutNumber</code>.
                   </p>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                   <span className="font-bold text-indigo-700">2. maleFemaleRatio</span>
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-[13px]">
                     Male vs Female ratio percentages and exact counts for the selected date.
                   </p>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                   <span className="font-bold text-indigo-700">3. patientBillStatus</span>
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-[13px]">
                     Total Paid (100%), Total Unpaid (0%), Partial Paid (&gt;0% &lt;100%), No Bill.
                   </p>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                   <span className="font-bold text-indigo-700">4. billAmountBreakup</span>
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-[13px]">
                     Monetary breakdown: Payment Received, Payment Due, Total Discount, Round Off.
                   </p>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                   <span className="font-bold text-indigo-700">5. testResultSummary</span>
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-[13px]">
                     Investigation status: RECEIVED, CALCULATED, SAVED, EDITED, DELETED, SAMPLE, Others.
                   </p>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                   <span className="font-bold text-indigo-700">6. departmentWiseReportCount</span>
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-[13px]">
                     Volume by lab bench: Biochemistry, Endocrinology, Haematology, Urine, Serology, Template.
                   </p>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 md:col-span-2">
                   <span className="font-bold text-indigo-700">7. patientReportPreparationProgress</span>
-                  <p className="text-slate-500 text-[11px]">
+                  <p className="text-slate-500 text-[13px]">
                     End-to-end report journey: ENTRY, SAMPLE, RESULT PARTLY, RESULT FULLY, PRINTING, RELEASED.
                   </p>
                 </div>
@@ -346,12 +346,12 @@ export default function ApiJsonModal({ isOpen, onClose, currentData }) {
 
         {/* Modal Footer */}
         <div className="px-6 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
-          <span className="text-xs text-slate-500">
+          <span className="text-sm text-slate-500">
             LIS System Medipath Architecture Specification • v2.0
           </span>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm rounded-xl transition-colors cursor-pointer"
           >
             Close
           </button>

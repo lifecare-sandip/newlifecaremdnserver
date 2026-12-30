@@ -12,5 +12,7 @@
   "upstreamCookieName": "labauth",
   "localPort": 5001,
   "bookingApiUrl": "",
-  "betterStackUrl": ""
+  "betterStackUrl": "",
+  "promptEndpoint": "https://lis.getcharge.in/api/prompts/batch",
+  "promptSecretKey": "na32d!93j48&gdtg56g(*kd0"
 }

@@ -15,6 +15,7 @@ import billingRoutes from './routes/route.billing.js';
 import masterRoutes from './routes/route.master.js';
 import analyticsRoutes from './routes/route.analytics.js';
 import heartbeatRoutes from './routes/route.heartbeat.js';
+import promptRoutes from './routes/route.prompt.js';
 
 const app = express();
 
@@ -81,6 +82,7 @@ app.use('/api/billing', billingRoutes);
 app.use('/api/master', masterRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/heartbeats', heartbeatRoutes);
+app.use('/api/prompts', promptRoutes);
 
 // Global Error Handler
 app.use(errorHandler);

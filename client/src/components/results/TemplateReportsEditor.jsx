@@ -1033,7 +1033,7 @@ export default function TemplateReportsEditor({
               const isDeleting = deletingId === rId;
               const testName = tmpl.testName || tmpl.TEMPLATE_NAME || 'Template Report';
               const deptName =
-                tmpl.deptName || tmpl.department || 'DEPT HAEMATOLOGY TESTS - Template';
+                tmpl.deptDisplayName || tmpl.deptName || tmpl.department || 'DEPT HAEMATOLOGY TESTS - Template';
               const pid = patient?.patientId || patient?.slNo || '';
               const rawPid = String(pid).trim();
               const cleanPid = rawPid.toUpperCase().startsWith('P')

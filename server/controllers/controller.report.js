@@ -249,11 +249,11 @@ export const resolveReadableDept = (raw, customMap = {}) => {
   const clean = String(raw).trim();
   if (!clean || clean === '-') return clean;
   const lower = clean.toLowerCase();
-  const noD = lower.replace(/^d/i, '').trim();
   if (customMap[lower]) return customMap[lower];
-  if (customMap[noD]) return customMap[noD];
   if (STATIC_DEPT_MAP[lower]) return STATIC_DEPT_MAP[lower];
-  if (STATIC_DEPT_MAP[noD]) return STATIC_DEPT_MAP[noD];
+  const noD = lower.replace(/^d/i, '').trim();
+  if (noD && customMap[noD]) return customMap[noD];
+  if (noD && STATIC_DEPT_MAP[noD]) return STATIC_DEPT_MAP[noD];
   if (!/^d\d+$/i.test(clean) && !/^\d+$/.test(clean)) return clean;
   return clean;
 };
@@ -322,25 +322,18 @@ export const resolveDepartmentId = (
     cacheService.cache?.get(CACHE_KEYS.DEPT_LIST) ||
     []
 ) => {
-  const defaultDeptId =
-    Array.isArray(masterDepartments) && masterDepartments.length > 0
-      ? String(masterDepartments[0]['Dept Id'] || masterDepartments[0].id || masterDepartments[0].deptId || '1').trim()
-      : '1';
-
-  if (!raw && raw !== 0) return defaultDeptId;
+  if (raw === undefined || raw === null) return '';
   const clean = String(raw).trim();
-  if (!clean || clean === '-') return defaultDeptId;
+  if (!clean || clean === '-') return '';
 
   const lower = clean.toLowerCase();
-  const cleanNoD = lower.replace(/^d(?=\d+$)/i, '');
 
-  // 1. Dynamic lookup against masterDepartments catalog first (preserves exact Master Dept Id format)
+  // 1. Exact ID or Name/Short Name lookup against active masterDepartments catalog
+  //    (resolves human-readable names to Master Dept Id; never adds/strips 'D' or alters raw IDs)
   if (Array.isArray(masterDepartments) && masterDepartments.length > 0) {
     const byId = masterDepartments.find((d) => {
       const dId = String(d['Dept Id'] || d.id || d.deptId || '').trim();
-      const dLower = dId.toLowerCase();
-      const dNoD = dLower.replace(/^d(?=\d+$)/i, '');
-      return dLower === lower || (cleanNoD && dNoD && dNoD === cleanNoD);
+      return dId.toLowerCase() === lower;
     });
     if (byId) {
       return String(byId['Dept Id'] || byId.id || byId.deptId).trim();
@@ -349,53 +342,15 @@ export const resolveDepartmentId = (
     const byName = masterDepartments.find((d) => {
       const dName = String(d.Name || d.name || '').toLowerCase().trim();
       const dShort = String(d['Short Name'] || d.shortName || '').toLowerCase().trim();
-      return (
-        dName === lower ||
-        (dName && (lower.includes(dName) || dName.includes(lower))) ||
-        (dShort && dShort === lower)
-      );
+      return (dName && dName === lower) || (dShort && dShort === lower);
     });
     if (byName) {
       return String(byName['Dept Id'] || byName.id || byName.deptId || '').trim();
     }
   }
 
-  // 2. If pure number or D+digits not matched to a D-prefixed master entry, return numeric ID without 'D'
-  if (/^\d+$/.test(clean)) {
-    return clean;
-  }
-  if (/^d\d+$/i.test(clean)) {
-    return clean.replace(/^d/i, '');
-  }
-
-  // 3. Static inverse lookup & keyword fallback (numeric IDs without forced 'D' prefix)
-  const matchFromNum = (numStr) => {
-    if (Array.isArray(masterDepartments) && masterDepartments.length > 0) {
-      const found = masterDepartments.find((d) => {
-        const dId = String(d['Dept Id'] || d.id || d.deptId || '').trim();
-        return dId === numStr || dId.replace(/^d/i, '') === numStr;
-      });
-      if (found) return String(found['Dept Id'] || found.id || found.deptId).trim();
-    }
-    return numStr;
-  };
-
-  if (STATIC_DEPT_TO_ID_MAP[lower]) {
-    return matchFromNum(STATIC_DEPT_TO_ID_MAP[lower]);
-  }
-
-  if (lower.includes('haem') || lower.includes('hem') || lower.includes('blood') || lower.includes('cbc')) return matchFromNum('1');
-  if (lower.includes('bio') || lower.includes('chem') || lower.includes('lft') || lower.includes('kft') || lower.includes('lipid')) return matchFromNum('2');
-  if (lower.includes('cpath') || lower.includes('path') || lower.includes('urine') || lower.includes('stool')) return matchFromNum('3');
-  if (lower.includes('sero') || lower.includes('immun') || lower.includes('widal') || lower.includes('elisa') || lower.includes('hiv') || lower.includes('hbsag')) return matchFromNum('4');
-  if (lower.includes('micro') || lower.includes('culture') || lower.includes('sensitiv')) return matchFromNum('5');
-  if (lower.includes('histo') || lower.includes('biopsy')) return matchFromNum('6');
-  if (lower.includes('cyto') || lower.includes('fnac') || lower.includes('pap')) return matchFromNum('7');
-  if (lower.includes('coag') || /\bpt\b/i.test(lower) || /\binr\b/i.test(lower) || /\baptt\b/i.test(lower)) return matchFromNum('8');
-  if (lower.includes('endo') || lower.includes('hormon') || lower.includes('thyroid') || /\b(t3|t4|tsh)\b/i.test(lower)) return matchFromNum('9');
-  if (lower.includes('mol') || /\bpcr\b/i.test(lower) || /\bdna\b/i.test(lower) || /\brna\b/i.test(lower)) return matchFromNum('10');
-
-  return defaultDeptId;
+  // 2. Preserve original department value strictly verbatim (never add/strip 'D' or invent defaults)
+  return clean;
 };
 
 export const invalidateReportCache = (patientId) => {
@@ -601,11 +556,17 @@ export const getPatientReport = async (req, res, next) => {
     const deptMap = {};
     (masterDepartments || []).forEach((d) => {
       const id = String(d['Dept Id'] || d.id || d.deptId || '').trim().toLowerCase();
-      const noD = id.replace(/^d/i, '').trim();
       const name = String(d.Name || d.name || '').trim();
       if (id && name) {
         deptMap[id] = name;
-        if (noD) deptMap[noD] = name;
+      }
+    });
+    (masterDepartments || []).forEach((d) => {
+      const id = String(d['Dept Id'] || d.id || d.deptId || '').trim().toLowerCase();
+      const noD = id.replace(/^d/i, '').trim();
+      const name = String(d.Name || d.name || '').trim();
+      if (noD && name && !deptMap[noD]) {
+        deptMap[noD] = name;
       }
     });
 
@@ -644,7 +605,7 @@ export const getPatientReport = async (req, res, next) => {
       const rawUnit = String(r.unit || '').trim();
       const resolvedUnitName = resolveReadableUnit(rawUnit, unitMap);
 
-      const rawDept = String(r.deptName || r.deptId || '').trim();
+      const rawDept = String(r.deptName ?? r.deptId ?? '').trim();
       const resolvedDeptId = resolveDepartmentId(rawDept, masterDepartments);
       const resolvedDeptName = resolveReadableDept(rawDept, deptMap);
 
@@ -654,8 +615,9 @@ export const getPatientReport = async (req, res, next) => {
         unitId: rawUnit, // Retain underlying unit ID for API sync
         unitCode: rawUnit,
         unitName: resolvedUnitName,
-        deptName: resolvedDeptName || r.deptName || 'Haematology',
+        deptName: rawDept,
         deptId: resolvedDeptId,
+        deptDisplayName: resolvedDeptName || rawDept,
         ...(statusOverride ? { status: statusOverride, isDeleted: isDel } : {}),
         possibleCalculate: (
           r.possibleCalculate !== undefined ? toBoolFlag(r.possibleCalculate, false) :
@@ -814,7 +776,7 @@ export const getPatientReport = async (req, res, next) => {
           });
         }
       }
-      const rawTmplDept = String(t.deptName || t.department || '').trim();
+      const rawTmplDept = String(t.deptName ?? t.department ?? t.deptId ?? '').trim();
       const resolvedTmplDept = resolveReadableDept(rawTmplDept, deptMap);
 
       return {
@@ -822,9 +784,10 @@ export const getPatientReport = async (req, res, next) => {
         status: statusOverride || t.status || (isDel ? 'DELETED' : 'SAVED'),
         isDeleted: isDel,
         resultJsonParsed: parsed,
-        deptName: resolvedTmplDept || t.deptName || t.department || 'DEPT HAEMATOLOGY TESTS - Template',
-        department: resolvedTmplDept || t.department || 'DEPT HAEMATOLOGY TESTS - Template',
+        deptName: rawTmplDept || t.deptName || t.department || '',
+        department: rawTmplDept || t.department || '',
         deptId: resolveDepartmentId(rawTmplDept, masterDepartments),
+        deptDisplayName: resolvedTmplDept || rawTmplDept || t.department || '',
         possibleDownload: t.possibleDownload !== undefined
           ? toBoolFlag(t.possibleDownload, true)
           : true,
@@ -907,6 +870,7 @@ export const getPatientReport = async (req, res, next) => {
           totalBill: effectiveTotal > 0 ? effectiveTotal : patientTotal,
           discount: discountVal,
           roundoff: roundoffVal,
+          coupon: billing?.coupon || String(patient?.Coupon ?? patient?.coupon ?? '').trim(),
           paidBill: isPaid && paidAmount === 0 && effectiveTotal > 0 ? effectiveTotal : paidAmount,
           balance: effectiveDue,
           dueAmount: effectiveDue,
@@ -1190,7 +1154,8 @@ export const updateReport = async (req, res, next) => {
 
     // Resolve Master IDs for method, department, and clinical unit using cached master catalogs
     let finalMethodId = String(method || '').trim();
-    const hasExplicitDept = Boolean(String(req.body.deptId || deptName || '').trim());
+    const rawDeptInput = deptName ?? req.body.deptId ?? '';
+    const hasExplicitDept = Boolean(String(rawDeptInput).trim());
 
     let masterDepts =
       cacheService.lastKnownStore?.get(CACHE_KEYS.DEPT_LIST)?.data ||
@@ -1212,10 +1177,9 @@ export const updateReport = async (req, res, next) => {
       cacheService.cache?.get(CACHE_KEYS.UNIT_LIST) ||
       [];
 
-    let finalDeptId = resolveDepartmentId(req.body.deptId || deptName, masterDepts);
+    let finalDeptId = resolveDepartmentId(rawDeptInput, masterDepts);
 
     try {
-      finalDeptId = resolveDepartmentId(req.body.deptId || deptName, masterDepts);
 
       if (finalMethodId && masterMethods.length > 0) {
         const cleanM = finalMethodId.toLowerCase();
@@ -1258,8 +1222,8 @@ export const updateReport = async (req, res, next) => {
           if (!finalResultData) {
             finalResultData = String(existingRep.resultData || existingRep.ResultData || '').trim();
           }
-          if (!hasExplicitDept && (existingRep.deptId || existingRep.deptName)) {
-            finalDeptId = resolveDepartmentId(existingRep.deptId || existingRep.deptName, masterDepts);
+          if (!hasExplicitDept && (existingRep.deptName || existingRep.deptId)) {
+            finalDeptId = resolveDepartmentId(existingRep.deptName ?? existingRep.deptId, masterDepts);
           }
           if (!finalUnitId) {
             finalUnitId = resolveUnitId(existingRep.unitId || existingRep.unitCode || existingRep.unitref || existingRep.unit || existingRep.unitName || '', masterUnits);

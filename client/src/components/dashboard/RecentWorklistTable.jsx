@@ -102,14 +102,14 @@ export default function RecentWorklistTable({
         <div className="p-4 sm:p-5 bg-slate-50/70 border-b border-slate-200/90 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-bold text-sm text-slate-900 tracking-tight">
+              <h2 className="font-bold text-base text-slate-900 tracking-tight">
                 Live Clinical Worklist Queue
               </h2>
-              <span className="text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">
+              <span className="text-[13px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">
                 {filteredPatients.length} Active Records
               </span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               Synchronized patient diagnostic status, analyzer queue, and billing ledgers
             </p>
           </div>
@@ -123,12 +123,12 @@ export default function RecentWorklistTable({
                 placeholder="Search by Barcode, Patient Name, Doctor, Mobile..."
                 value={tableSearch}
                 onChange={(e) => setTableSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium"
+                className="w-full pl-8 pr-3 py-1.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium"
               />
               {tableSearch && (
                 <button
                   onClick={() => setTableSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-slate-600"
                 >
                   &times;
                 </button>
@@ -136,7 +136,7 @@ export default function RecentWorklistTable({
             </div>
 
             {/* Payment filter pills */}
-            <div className="flex items-center bg-slate-200/70 p-0.5 rounded-xl text-[11px] font-semibold">
+            <div className="flex items-center bg-slate-200/70 p-0.5 rounded-xl text-[13px] font-semibold">
               <button
                 onClick={() => setPaymentFilter('ALL')}
                 className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
@@ -165,7 +165,7 @@ export default function RecentWorklistTable({
 
             <button
               onClick={() => setIsGuideOpen(true)}
-              className="p-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer"
+              className="p-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-sm font-semibold flex items-center gap-1 cursor-pointer"
               title="Open Clinical Test Guide"
             >
               <BookOpen className="w-3.5 h-3.5" />
@@ -175,7 +175,7 @@ export default function RecentWorklistTable({
             {onRefresh && (
               <button
                 onClick={onRefresh}
-                className="text-xs text-indigo-600 hover:text-indigo-800 font-bold px-2 py-1 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer"
+                className="text-sm text-indigo-600 hover:text-indigo-800 font-bold px-2 py-1 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer"
               >
                 Refresh
               </button>
@@ -185,9 +185,9 @@ export default function RecentWorklistTable({
 
         {/* Patients Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-left text-sm border-collapse">
             <thead>
-              <tr className="bg-slate-100/90 text-slate-600 font-bold border-b border-slate-200 text-[11px]">
+              <tr className="bg-slate-100/90 text-slate-600 font-bold border-b border-slate-200 text-[13px]">
                 <th className="py-3 px-4 min-w-[120px]">Barcode / SL No</th>
                 <th className="py-3 px-4">Patient Information</th>
                 <th className="py-3 px-4">Age / Sex</th>
@@ -223,7 +223,7 @@ export default function RecentWorklistTable({
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => navigate(`/patients/${pid}`)}
-                            className="bg-blue-50 border border-blue-200/70 px-2 py-0.5 rounded text-[11px] hover:underline cursor-pointer"
+                            className="bg-blue-50 border border-blue-200/70 px-2 py-0.5 rounded text-[13px] hover:underline cursor-pointer"
                           >
                             {p.slNo || p.barcode || '-'}
                           </button>
@@ -246,7 +246,7 @@ export default function RecentWorklistTable({
                       {/* Patient Name + Contact */}
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-100 to-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-100 to-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs">
                             {getInitials(p.name)}
                           </div>
                           <div>
@@ -256,7 +256,7 @@ export default function RecentWorklistTable({
                             >
                               {p.title ? `${p.title} ` : ''}{p.name || 'Unnamed Patient'}
                             </div>
-                            <div className="text-[11px] text-slate-400 flex items-center gap-1">
+                            <div className="text-[13px] text-slate-400 flex items-center gap-1">
                               <Phone className="w-3 h-3 text-slate-300" />
                               <span>{p.mobile || 'No contact'}</span>
                             </div>
@@ -266,7 +266,7 @@ export default function RecentWorklistTable({
 
                       {/* Age / Gender */}
                       <td className="py-3 px-4">
-                        <span className="inline-flex items-center text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+                        <span className="inline-flex items-center text-[13px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
                           {p.age || '-'} Y / {formatGender(p.gender)}
                         </span>
                       </td>
@@ -276,7 +276,7 @@ export default function RecentWorklistTable({
                         <div className="font-semibold text-slate-800">
                           {p.referedDr || 'Self Referral'}
                         </div>
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-xs text-slate-400">
                           Consultant Physician
                         </div>
                       </td>
@@ -333,8 +333,8 @@ export default function RecentWorklistTable({
                         <TestTube className="w-6 h-6" />
                       </div>
                       <div>
-                        <div className="font-bold text-slate-700 text-sm">No Patients in this View</div>
-                        <p className="text-xs text-slate-400 mt-0.5">
+                        <div className="font-bold text-slate-700 text-base">No Patients in this View</div>
+                        <p className="text-sm text-slate-400 mt-0.5">
                           {tableSearch
                             ? `No records matching "${tableSearch}". Try clearing the search.`
                             : 'No patients found under this filter criteria.'}
@@ -343,7 +343,7 @@ export default function RecentWorklistTable({
                       {onOpenNewPatient && (
                         <button
                           onClick={onOpenNewPatient}
-                          className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 px-3.5 rounded-lg shadow-xs cursor-pointer"
+                          className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm py-2 px-3.5 rounded-lg shadow-xs cursor-pointer"
                         >
                           + Register First Patient
                         </button>

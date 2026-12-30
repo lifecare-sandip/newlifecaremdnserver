@@ -407,15 +407,15 @@ export default function MachineStatusHub({ className = '' }) {
         <div>
           <div className="flex items-center gap-2">
             <span className="w-1.5 h-4.5 bg-blue-600 rounded-full inline-block shrink-0" />
-            <h2 className="text-sm font-bold text-slate-900 tracking-tight flex items-center gap-2">
+            <h2 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
               <span>Analyzer Machine Status & Telemetry Hub</span>
-              <span className="text-[10px] font-mono bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200 font-bold flex items-center gap-1">
+              <span className="text-xs font-mono bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200 font-bold flex items-center gap-1">
                 <Wifi className="w-3 h-3 text-emerald-600" />
                 BetterStack v2 Direct
               </span>
             </h2>
           </div>
-          <p className="text-[11px] text-slate-500 font-medium pl-3.5 mt-0.5">
+          <p className="text-[13px] text-slate-500 font-medium pl-3.5 mt-0.5">
             Real-time direct telemetry, automatic uptime tracking & serial COM packet streams
             {lastSyncTime && (
               <span className="text-slate-400 font-mono ml-2">
@@ -428,13 +428,13 @@ export default function MachineStatusHub({ className = '' }) {
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Status Badges: Active & Offline */}
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-sm shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>{onlineMachines.length} Live (Up)</span>
             </span>
 
             {offlineMachines.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 font-bold text-xs shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 font-bold text-sm shadow-2xs">
                 <span className="w-2 h-2 rounded-full bg-rose-500" />
                 <span>{offlineMachines.length} Down / Offline</span>
               </span>
@@ -445,7 +445,7 @@ export default function MachineStatusHub({ className = '' }) {
           <button
             onClick={() => syncBetterStackHeartbeats(true)}
             disabled={isFetchingHeartbeats}
-            className="flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 active:scale-95 font-bold text-xs py-1.5 px-2.5 rounded-xl shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 active:scale-95 font-bold text-sm py-1.5 px-2.5 rounded-xl shadow-2xs transition-all cursor-pointer disabled:opacity-50"
             title="Fetch fresh real-time heartbeat statuses directly from BetterStack"
           >
             <RefreshCw
@@ -455,7 +455,7 @@ export default function MachineStatusHub({ className = '' }) {
           </button>
 
           {/* View Switcher: Radial Topology vs Vertical Pipeline */}
-          <div className="bg-slate-200/70 p-0.5 rounded-xl flex items-center text-xs font-semibold">
+          <div className="bg-slate-200/70 p-0.5 rounded-xl flex items-center text-sm font-semibold">
             <button
               onClick={() => setViewMode('radial')}
               className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
@@ -607,18 +607,18 @@ export default function MachineStatusHub({ className = '' }) {
                             isCenterOnline ? 'text-blue-600 animate-pulse' : 'text-rose-600'
                           }`}
                         />
-                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-800 leading-tight">
+                        <span className="text-xs font-black uppercase tracking-wider text-slate-800 leading-tight">
                           LOCAL SERVER
                         </span>
                         <span
-                          className={`text-[8px] font-extrabold uppercase tracking-widest leading-tight ${
+                          className={`text-[11px] font-extrabold uppercase tracking-widest leading-tight ${
                             isCenterOnline ? 'text-blue-600' : 'text-rose-600'
                           }`}
                         >
                           LIS ENGINE
                         </span>
                         <span
-                          className={`mt-1 text-[8px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
+                          className={`mt-1 text-[11px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
                             isCenterOnline
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-rose-100 text-rose-800 border border-rose-200'
@@ -702,7 +702,7 @@ export default function MachineStatusHub({ className = '' }) {
 
                       {/* Pill Label Beneath */}
                       <div
-                        className={`mt-1.5 px-2 py-0.5 rounded-full border shadow-2xs text-[10px] font-bold whitespace-nowrap transition-colors flex items-center gap-1 ${
+                        className={`mt-1.5 px-2 py-0.5 rounded-full border shadow-2xs text-xs font-bold whitespace-nowrap transition-colors flex items-center gap-1 ${
                           isSelected
                             ? isOnline
                               ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
@@ -789,28 +789,28 @@ export default function MachineStatusHub({ className = '' }) {
                       }`}
                     >
                       <div className="min-w-0 pr-2">
-                        <div className="text-xs font-bold tracking-tight text-slate-900 flex items-center gap-2 flex-wrap">
+                        <div className="text-sm font-bold tracking-tight text-slate-900 flex items-center gap-2 flex-wrap">
                           <span className="truncate">{m.fullName || m.name}</span>
-                          <span className="text-[10px] text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded font-semibold">
+                          <span className="text-xs text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded font-semibold">
                             {m.manufacturer}
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+                        <div className="text-[13px] text-slate-500 font-medium truncate mt-0.5">
                           {m.model}
                         </div>
                         <div className="flex items-center gap-2 mt-1">
                           {isOnline ? (
-                            <span className="flex items-center gap-1 text-[10px] font-bold font-mono tracking-wider uppercase text-emerald-700">
+                            <span className="flex items-center gap-1 text-xs font-bold font-mono tracking-wider uppercase text-emerald-700">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                               CONNECTED • STREAMING
                             </span>
                           ) : (
-                            <span className="flex items-center gap-1 text-[10px] font-bold font-mono tracking-wider uppercase text-rose-700">
+                            <span className="flex items-center gap-1 text-xs font-bold font-mono tracking-wider uppercase text-rose-700">
                               <X className="w-3 h-3 stroke-[3]" />
                               DOWN ({m.timeInState})
                             </span>
                           )}
-                          <span className="text-[10px] text-slate-400 font-mono hidden md:inline">
+                          <span className="text-xs text-slate-400 font-mono hidden md:inline">
                             • {m.protocol.split(' ')[0]}
                           </span>
                         </div>
@@ -819,7 +819,7 @@ export default function MachineStatusHub({ className = '' }) {
                       <div className="flex items-center gap-2 shrink-0">
                         <div className="text-right hidden sm:block">
                           <span
-                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md block ${
+                            className={`text-xs font-mono font-bold px-2 py-0.5 rounded-md block ${
                               isOnline
                                 ? 'text-blue-600 bg-blue-100/70'
                                 : 'text-rose-700 bg-rose-100/80'
@@ -827,7 +827,7 @@ export default function MachineStatusHub({ className = '' }) {
                           >
                             {m.dataRate}
                           </span>
-                          <span className="text-[9px] text-slate-400 font-mono block mt-0.5">
+                          <span className="text-[11px] text-slate-400 font-mono block mt-0.5">
                             {m.department.split(' ')[0]}
                           </span>
                         </div>
@@ -860,27 +860,27 @@ export default function MachineStatusHub({ className = '' }) {
                     }`}
                   />
                   {selectedMachine.heartbeatStatus === 'up' ? (
-                    <span className="absolute top-2 right-2 text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shadow-2xs">
+                    <span className="absolute top-2 right-2 text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 shadow-2xs">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                       LIVE LINKED
                     </span>
                   ) : (
-                    <span className="absolute top-2 right-2 text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-300 flex items-center gap-1 shadow-2xs">
+                    <span className="absolute top-2 right-2 text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-300 flex items-center gap-1 shadow-2xs">
                       <X className="w-2.5 h-2.5 stroke-[3]" />
                       HEARTBEAT DOWN
                     </span>
                   )}
                 </div>
-                <div className="mt-2.5 flex items-center justify-between text-[11px] px-0.5">
+                <div className="mt-2.5 flex items-center justify-between text-[13px] px-0.5">
                   <div>
                     <span className="font-extrabold text-slate-900 block leading-tight">
                       {selectedMachine.name}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-medium">
+                    <span className="text-xs text-slate-500 font-medium">
                       {selectedMachine.manufacturer}
                     </span>
                   </div>
-                  <span className="bg-blue-50 text-blue-700 border border-blue-200/80 px-2 py-0.5 rounded-lg font-bold text-[10px]">
+                  <span className="bg-blue-50 text-blue-700 border border-blue-200/80 px-2 py-0.5 rounded-lg font-bold text-xs">
                     {selectedMachine.department}
                   </span>
                 </div>
@@ -893,16 +893,16 @@ export default function MachineStatusHub({ className = '' }) {
                     <selectedMachine.icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-xs text-slate-900 leading-tight">
+                    <h3 className="font-extrabold text-sm text-slate-900 leading-tight">
                       {selectedMachine.name}
                     </h3>
-                    <span className="text-[10px] text-slate-500 font-mono block">
+                    <span className="text-xs text-slate-500 font-mono block">
                       {selectedMachine.model}
                     </span>
                   </div>
                 </div>
                 <span
-                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border font-mono flex items-center gap-1 ${
+                  className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border font-mono flex items-center gap-1 ${
                     selectedMachine.heartbeatStatus === 'up'
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : 'bg-rose-50 text-rose-700 border-rose-300'
@@ -924,20 +924,20 @@ export default function MachineStatusHub({ className = '' }) {
             )}
 
             {/* Description */}
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-600 leading-relaxed">
               {selectedMachine.description}
             </p>
 
             {/* BetterStack Live Heartbeat Telemetry Card */}
             {selectedMachine.heartbeatId && (
               <div
-                className={`p-3 rounded-xl border text-xs space-y-2 ${
+                className={`p-3 rounded-xl border text-sm space-y-2 ${
                   selectedMachine.heartbeatStatus === 'up'
                     ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
                     : 'bg-rose-50/80 border-rose-200 text-rose-950'
                 }`}
               >
-                <div className="flex items-center justify-between font-bold text-[11px]">
+                <div className="flex items-center justify-between font-bold text-[13px]">
                   <div className="flex items-center gap-1.5">
                     {selectedMachine.heartbeatStatus === 'up' ? (
                       <Wifi className="w-3.5 h-3.5 text-emerald-600" />
@@ -947,7 +947,7 @@ export default function MachineStatusHub({ className = '' }) {
                     <span>BetterStack Monitor #{selectedMachine.heartbeatId}</span>
                   </div>
                   <span
-                    className={`px-2 py-0.2 rounded-full font-mono text-[10px] uppercase font-extrabold ${
+                    className={`px-2 py-0.2 rounded-full font-mono text-xs uppercase font-extrabold ${
                       selectedMachine.heartbeatStatus === 'up'
                         ? 'bg-emerald-200/80 text-emerald-900'
                         : 'bg-rose-200/80 text-rose-900'
@@ -957,42 +957,42 @@ export default function MachineStatusHub({ className = '' }) {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1.5 text-[11px] pt-1 border-t border-black/5">
+                <div className="grid grid-cols-2 gap-1.5 text-[13px] pt-1 border-t border-black/5">
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Current Duration:</span>
+                    <span className="text-slate-500 block text-xs">Current Duration:</span>
                     <strong className="font-mono text-slate-800">{selectedMachine.timeInState}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Ping Expectation:</span>
+                    <span className="text-slate-500 block text-xs">Ping Expectation:</span>
                     <strong className="font-mono text-slate-800">
                       {selectedMachine.period}s (Grace {selectedMachine.grace}s)
                     </strong>
                   </div>
                 </div>
 
-                <div className="text-[10px] text-slate-500 font-mono truncate">
+                <div className="text-xs text-slate-500 font-mono truncate">
                   Timezone: <strong>{selectedMachine.timezone}</strong> • Target: {selectedMachine.heartbeatName}
                 </div>
               </div>
             )}
 
             {/* Telemetry Metrics Grid */}
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-sm">
               <div className="p-2.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
                   Protocol Interface
                 </span>
-                <span className="font-mono font-bold text-slate-800 text-[11px] block truncate">
+                <span className="font-mono font-bold text-slate-800 text-[13px] block truncate">
                   {selectedMachine.protocol}
                 </span>
               </div>
 
               <div className="p-2.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
                   Stream Bandwidth
                 </span>
                 <span
-                  className={`font-mono font-bold text-[11px] block ${
+                  className={`font-mono font-bold text-[13px] block ${
                     selectedMachine.heartbeatStatus === 'up' ? 'text-emerald-700' : 'text-rose-700'
                   }`}
                 >
@@ -1001,19 +1001,19 @@ export default function MachineStatusHub({ className = '' }) {
               </div>
 
               <div className="p-2.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
                   Throughput / Spec
                 </span>
-                <span className="font-semibold text-slate-800 text-[11px] block truncate">
+                <span className="font-semibold text-slate-800 text-[13px] block truncate">
                   {selectedMachine.throughput}
                 </span>
               </div>
 
               <div className="p-2.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
                   Last Echo Ping
                 </span>
-                <span className="font-mono text-slate-600 text-[10px] block truncate">
+                <span className="font-mono text-slate-600 text-xs block truncate">
                   {selectedMachine.lastPing}
                 </span>
               </div>

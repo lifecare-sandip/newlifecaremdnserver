@@ -25,6 +25,7 @@
     "deletePatient": true,
     "tenStageJourney": true,
     "printBarcode": true,
-    "showHeartbeatTimer": true
+    "showHeartbeatTimer": true,
+    "enableCoupon": true
   }
 }

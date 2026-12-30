@@ -24,7 +24,7 @@ import {
 export const VOWEL_OPTIONS = ['FLURD', 'CLOT', 'EDTA', 'CITRT', 'URINE', 'STOOL', '-'];
 export const DEFAULT_VOWEL = 'CITRT';
 
-const BASE_ACCESS_LEVELS = ['Super', 'Office', 'Branch', 'Technician', 'Settings'];
+const BASE_ACCESS_LEVELS = ['Super', 'Office', 'Branch', 'Technician', 'Settings', 'Microbiology User'];
 const EXCLUDED_ACCESS_ROLES = new Set(['doctor', 'receptionist']);
 const isExcludedAccessRole = (val) => EXCLUDED_ACCESS_ROLES.has(String(val || '').trim().toLowerCase());
 
@@ -286,7 +286,7 @@ export default function MasterEditModal({
   const [testSearch, setTestSearch] = useState('');
   const [profileSearch, setProfileSearch] = useState('');
 
-  // Access levels: standard staff roles (Super, Office, Branch, Technician, Settings) + any extra roles from AWS USER_LIST, excluding Doctor & Receptionist
+  // Access levels: standard staff roles (Super, Office, Branch, Technician, Settings, Microbiology User) + any extra roles from AWS USER_LIST, excluding Doctor & Receptionist
   const availableAccessRoles = useMemo(() => {
     const seen = new Map();
     const addRole = (rawVal) => {
@@ -719,7 +719,7 @@ export default function MasterEditModal({
       if (category === 'users') {
         const chosenAccess = String(formData.access || '').trim();
         if (!chosenAccess || isExcludedAccessRole(chosenAccess)) {
-          throw new Error('Please select a valid Access Level (Super, Office, Branch, Technician, or Settings).');
+          throw new Error('Please select a valid Access Level (Super, Office, Branch, Technician, Settings, or Microbiology User).');
         }
       }
 

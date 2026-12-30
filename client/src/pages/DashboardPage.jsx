@@ -384,7 +384,7 @@ export default function DashboardPage({ onOpenNewPatient }) {
 
       {/* Error Alert if Refresh fails */}
       {refreshErrorNotice && (
-        <div className="bg-red-50 border border-red-300 text-red-800 px-4 py-2.5 rounded-2xl flex items-center justify-between gap-2.5 text-xs font-semibold shadow-xs animate-in fade-in duration-300">
+        <div className="bg-red-50 border border-red-300 text-red-800 px-4 py-2.5 rounded-2xl flex items-center justify-between gap-2.5 text-sm font-semibold shadow-xs animate-in fade-in duration-300">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
             <span>{refreshErrorNotice}</span>
@@ -400,7 +400,7 @@ export default function DashboardPage({ onOpenNewPatient }) {
 
       {/* Success Notification after Refresh & Fetch */}
       {refreshSuccessNotice && (
-        <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 px-4 py-2.5 rounded-2xl flex items-center gap-2.5 text-xs font-semibold shadow-xs animate-in fade-in duration-300">
+        <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 px-4 py-2.5 rounded-2xl flex items-center gap-2.5 text-sm font-semibold shadow-xs animate-in fade-in duration-300">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{refreshSuccessNotice}</span>
         </div>
@@ -627,16 +627,16 @@ export default function DashboardPage({ onOpenNewPatient }) {
                             hb.isUp ? 'bg-emerald-500 animate-ping' : 'bg-rose-400'
                           }`}
                         />
-                        <span className="text-xs font-bold text-slate-800 truncate" title={hb.name}>
+                        <span className="text-sm font-bold text-slate-800 truncate" title={hb.name}>
                           {hb.name}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">
+                        <span className="text-xs text-slate-400 font-mono hidden sm:inline">
                           {hb.lastPingAgo || hb.timeInState}
                         </span>
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                          className={`text-xs font-bold px-2 py-0.5 rounded-full border ${
                             hb.isUp
                               ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
                               : 'text-rose-700 bg-rose-50 border-rose-200'
@@ -648,7 +648,7 @@ export default function DashboardPage({ onOpenNewPatient }) {
                     </div>
                   ))
                 ) : (
-                  <div className="p-4 text-center text-xs text-slate-500">
+                  <div className="p-4 text-center text-sm text-slate-500">
                     {loadingHeartbeats ? 'Connecting to BetterStack API...' : 'No telemetry data available'}
                   </div>
                 )}
@@ -687,13 +687,13 @@ export default function DashboardPage({ onOpenNewPatient }) {
             chart={
               <div className="w-full flex flex-col items-center justify-center p-2 text-center">
                 <div className="w-20 h-20 rounded-full border-4 border-emerald-500/20 border-t-emerald-500 flex flex-col items-center justify-center shadow-inner mb-2">
-                  <span className="text-xl font-black font-mono text-slate-900">48m</span>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase">Avg TAT</span>
+                  <span className="text-2xl font-black font-mono text-slate-900">48m</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase">Avg TAT</span>
                 </div>
-                <div className="text-[11px] font-semibold text-slate-600 mt-1">
+                <div className="text-[13px] font-semibold text-slate-600 mt-1">
                   75.0% WhatsApp Delivery Eligibility
                 </div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-xs text-slate-400">
                   96.5% Verification SLA Compliance
                 </div>
               </div>

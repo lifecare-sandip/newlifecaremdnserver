@@ -63,6 +63,7 @@ import {
   resolveDepartmentId,
 } from '../../utils/labTestUtils.js';
 import { useMaster } from '../../context/context.master.jsx';
+import { useSmartPrompts } from '../../hooks/useSmartPrompts.js';
 import { useAuth } from '../../context/context.auth.jsx';
 
 const formatGender = (raw) => {
@@ -152,6 +153,20 @@ export default function ResultsEntry({
       }
     }, 1000);
   };
+
+  const promptTestNames = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          activeReports
+            .map((r) => String(r?.testName || '').trim())
+            .filter(Boolean)
+        )
+      ),
+    [activeReports]
+  );
+
+  const { getSuggestions } = useSmartPrompts(promptTestNames);
 
   useEffect(() => {
     return () => {
@@ -381,7 +396,7 @@ export default function ResultsEntry({
         const term = searchTerm.toLowerCase().trim();
         const testName = String(r.testName || '').toLowerCase();
         const dept = String(r.deptName || '').toLowerCase();
-        const resolvedDept = getDepartmentDisplayName(r.deptName, '', masterDepartments).toLowerCase();
+        const resolvedDept = String(r.deptDisplayName || getDepartmentDisplayName(r.deptName, '', masterDepartments)).toLowerCase();
         const samp = String(r.sampleType || '').toLowerCase();
         if (!testName.includes(term) && !dept.includes(term) && !resolvedDept.includes(term) && !samp.includes(term)) {
           return false;
@@ -479,8 +494,8 @@ export default function ResultsEntry({
         comment: commentToSave,
         color: normalizeHex6(report.color),
         profileName: report.profileName || '',
-        deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
-        deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+        deptName: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
+        deptId: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
       });
 
       if (res.data?.STATUS === 'FAILED' || (res.data?.StatusCode && res.data.StatusCode !== '0000')) {
@@ -565,8 +580,8 @@ export default function ResultsEntry({
           comment: commentToSave,
           color: normalizeHex6(report.color),
           profileName: report.profileName || '',
-          deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
-          deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+          deptName: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
+          deptId: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
         });
 
         if (res.data?.STATUS === 'FAILED' || (res.data?.StatusCode && res.data.StatusCode !== '0000')) {
@@ -697,8 +712,8 @@ export default function ResultsEntry({
             comment: current.comment !== undefined ? current.comment : (report.comment || ''),
             color: normalizeHex6(report.color),
             profileName: report.profileName || '',
-            deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
-            deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+            deptName: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
+            deptId: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
           });
         }
       }
@@ -982,7 +997,7 @@ export default function ResultsEntry({
             reportId: report.reportId,
             testName: report.testName,
             profileName: report.profileName || '',
-            deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+            deptName: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
             sampleId: report.sampleId || '',
             rate: report.rate || '',
             sampletype: report.sampleType || '',
@@ -1028,7 +1043,7 @@ export default function ResultsEntry({
         reportId: report.reportId,
         testName: report.testName,
         profileName: report.profileName || '',
-        deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+        deptName: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
         sampleId: report.sampleId || '',
         rate: report.rate || '',
         sampletype: report.sampleType || '',
@@ -1288,32 +1303,26 @@ export default function ResultsEntry({
       {/* 1. Streamlined Clinical Workstation Header & Command Bar */}
       <div className="bg-white px-2.5 py-2 rounded-xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-1.5">
         {/* Left: Patient Demographics & Test Count */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm min-w-0">
           <div className="flex items-center gap-1 font-bold text-slate-900">
             <FlaskConical className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            <span className="text-xs font-extrabold tracking-tight">Results Bench</span>
+            <span className="text-sm font-extrabold tracking-tight">Results Bench</span>
           </div>
 
-          <span className="text-[11px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.2 rounded-md">
+          <span className="text-[13px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.2 rounded-md">
             #{patient.slNo || patient.barcode || '-'}
           </span>
 
-          <span className="text-xs font-semibold text-slate-800 truncate max-w-[200px]">
+          <span className="text-sm font-semibold text-slate-800 truncate max-w-[200px]">
             {patient.name} ({formatGender(patient.gender)} / {patient.age || '-'}Y)
           </span>
 
-          <span className="text-slate-400 hidden lg:inline">•</span>
-
-          <span className="text-slate-500 text-[11px] hidden lg:inline truncate max-w-[150px]">
-            Ref: <strong className="text-slate-700">{patient.referedDr || 'Self'}</strong>
-          </span>
-
-          <span className="text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.2 rounded-full">
+          <span className="text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 px-1.5 py-0.2 rounded-full">
             {activeReports.length} Tests
           </span>
 
           {dirtyReportIds.length > 0 && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded-full animate-pulse">
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded-full animate-pulse">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
               {dirtyReportIds.length} Unsaved
             </span>
@@ -1330,13 +1339,13 @@ export default function ResultsEntry({
               placeholder="Filter tests..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-6 pr-5 py-1 text-[11px] bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium"
+              className="w-full pl-6 pr-5 py-1 text-[13px] bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
               >
                 &times;
               </button>
@@ -1350,7 +1359,7 @@ export default function ResultsEntry({
                 type="button"
                 onClick={() => handleSyncAnalyzer({ silent: false })}
                 disabled={isSyncing}
-                className="flex items-center gap-1 px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg text-[11px] font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+                className="flex items-center gap-1 px-2 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 rounded-lg text-[13px] font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
                 title={lastSyncedTime ? `Manual sync with lab analyzer (Last synced: ${lastSyncedTime})` : 'Sync results from analyzer machine'}
               >
                 <RefreshCw className={`w-3 h-3 text-sky-700 ${isSyncing ? 'animate-spin' : ''}`} />
@@ -1369,7 +1378,7 @@ export default function ResultsEntry({
                     setSuccessMsg('Automated analyzer sync paused');
                   }
                 }}
-                className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
+                className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[13px] font-bold border transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] ${
                   rateLimitCooldownSec > 0
                     ? 'bg-amber-50 text-amber-800 border-amber-300 shadow-2xs'
                     : autoSyncEnabled
@@ -1408,7 +1417,7 @@ export default function ResultsEntry({
           <button
             type="button"
             onClick={() => setGuideModalOpen(true)}
-            className="flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg text-[11px] font-semibold transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+            className="flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-lg text-[13px] font-semibold transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
             title="Open Clinical Interpretations Guide"
           >
             <BookOpen className="w-3 h-3 text-slate-500" />
@@ -1435,7 +1444,7 @@ export default function ResultsEntry({
             type="button"
             onClick={handleReceiveAllSamples}
             disabled={receivingAll}
-            className="flex items-center gap-1 px-2 py-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg text-[11px] font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+            className="flex items-center gap-1 px-2 py-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg text-[13px] font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
             title="Receive and accession all pending specimen tubes for this patient (RECEIVESAMPLE)"
           >
             <TestTube className={`w-3 h-3 ${receivingAll ? 'animate-spin' : ''}`} />
@@ -1446,7 +1455,7 @@ export default function ResultsEntry({
           <button
             type="button"
             onClick={handleReleaseReport}
-            className="flex items-center gap-1 px-2 py-1 bg-teal-700 hover:bg-teal-800 active:scale-95 text-white rounded-lg text-[11px] font-bold shadow-2xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+            className="flex items-center gap-1 px-2 py-1 bg-teal-700 hover:bg-teal-800 active:scale-95 text-white rounded-lg text-[13px] font-bold shadow-2xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
             title="Release finalized diagnostic report for collection & printing (RELEASEREPORT)"
           >
             <Send className="w-3 h-3" />
@@ -1457,7 +1466,7 @@ export default function ResultsEntry({
           <button
             type="button"
             onClick={handleRecallReport}
-            className="flex items-center gap-1 px-2 py-1 bg-rose-700 hover:bg-rose-800 active:scale-95 text-white rounded-lg text-[11px] font-bold shadow-2xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
+            className="flex items-center gap-1 px-2 py-1 bg-rose-700 hover:bg-rose-800 active:scale-95 text-white rounded-lg text-[13px] font-bold shadow-2xs transition-all cursor-pointer outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent]"
             title="Recall report back to draft status for correction (RECALLPORT)"
           >
             <Undo2 className="w-3 h-3" />
@@ -1465,7 +1474,7 @@ export default function ResultsEntry({
           </button>
 
           {/* View Mode Toggle (Table / Cards) */}
-          <div className="flex items-center border border-slate-200 rounded-lg p-0.5 bg-slate-100 text-xs">
+          <div className="flex items-center border border-slate-200 rounded-lg p-0.5 bg-slate-100 text-sm">
             <button
               type="button"
               onClick={() => setViewMode('table')}
@@ -1504,7 +1513,7 @@ export default function ResultsEntry({
       {/* Notifications */}
       {/* Rate-Limit Alert Banner when Upstream returns 8887 */}
       {rateLimitWarning && (
-        <div className="py-2.5 px-3.5 bg-amber-50/95 border border-amber-300 text-amber-900 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2 shadow-2xs animate-in fade-in">
+        <div className="py-2.5 px-3.5 bg-amber-50/95 border border-amber-300 text-amber-900 rounded-xl text-sm flex flex-wrap items-center justify-between gap-2 shadow-2xs animate-in fade-in">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 bg-amber-100 rounded-lg text-amber-700 shrink-0">
               <AlertTriangle className="w-4 h-4" />
@@ -1513,12 +1522,12 @@ export default function ResultsEntry({
               <div className="font-bold flex items-center gap-1.5 text-slate-900">
                 <span>Operation Rate Limit (Code 8887)</span>
                 {rateLimitCooldownSec > 0 && (
-                  <span className="bg-amber-200/90 text-amber-900 px-1.5 py-0.2 rounded font-mono text-[10px] font-bold">
+                  <span className="bg-amber-200/90 text-amber-900 px-1.5 py-0.2 rounded font-mono text-xs font-bold">
                     Cooldown: {rateLimitCooldownSec}s
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-amber-800">
+              <p className="text-[13px] text-amber-800">
                 {rateLimitWarning}. All existing patient test parameters, entered readings, and statuses remain preserved intact.
               </p>
             </div>
@@ -1528,14 +1537,14 @@ export default function ResultsEntry({
               type="button"
               disabled={rateLimitCooldownSec > 0 || isSyncing}
               onClick={() => handleSyncAnalyzer({ silent: false })}
-              className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-lg font-bold text-xs shadow-2xs transition-all cursor-pointer"
+              className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-lg font-bold text-sm shadow-2xs transition-all cursor-pointer"
             >
               {isSyncing ? 'Syncing...' : 'Retry Now'}
             </button>
             <button
               type="button"
               onClick={() => setRateLimitWarning(null)}
-              className="text-amber-700 hover:text-amber-900 font-bold p-1 cursor-pointer text-sm"
+              className="text-amber-700 hover:text-amber-900 font-bold p-1 cursor-pointer text-base"
               title="Dismiss warning"
             >
               &times;
@@ -1545,7 +1554,7 @@ export default function ResultsEntry({
       )}
 
       {successMsg && (
-        <div className="py-1.5 px-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs flex items-center justify-between font-medium">
+        <div className="py-1.5 px-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-sm flex items-center justify-between font-medium">
           <div className="flex items-center gap-2">
             <CheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>{successMsg}</span>
@@ -1561,7 +1570,7 @@ export default function ResultsEntry({
       )}
 
       {errorMsg && (
-        <div className="py-1.5 px-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-xs flex items-center justify-between font-medium">
+        <div className="py-1.5 px-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-lg text-sm flex items-center justify-between font-medium">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
             <span>{errorMsg}</span>
@@ -1580,7 +1589,7 @@ export default function ResultsEntry({
       {filteredReports.length === 0 ? (
         <div className="bg-white p-8 text-center rounded-xl border border-slate-200 text-slate-400 space-y-1.5">
           <FlaskConical className="w-7 h-7 mx-auto text-slate-300" />
-          <p className="text-xs font-semibold text-slate-600">
+          <p className="text-sm font-semibold text-slate-600">
             No diagnostic tests match current filter "{phaseFilter}" or search "{searchTerm}".
           </p>
           <button
@@ -1589,7 +1598,7 @@ export default function ResultsEntry({
               setSearchTerm('');
               setPhaseFilter('ALL');
             }}
-            className="text-xs font-bold text-indigo-600 hover:underline cursor-pointer"
+            className="text-sm font-bold text-indigo-600 hover:underline cursor-pointer"
           >
             Reset All Filters
           </button>
@@ -1616,6 +1625,7 @@ export default function ResultsEntry({
           onUploadOrder={handleUploadOrder}
           onDownloadResult={handleDownloadResult}
           onOpenEditReport={(rep) => setEditingReport(rep)}
+          getSuggestions={getSuggestions}
         />
       ) : (
         <ResultsCardView
@@ -1639,6 +1649,7 @@ export default function ResultsEntry({
           onUploadOrder={handleUploadOrder}
           onDownloadResult={handleDownloadResult}
           onOpenEditReport={(rep) => setEditingReport(rep)}
+          getSuggestions={getSuggestions}
         />
       )}
 
@@ -1650,26 +1661,26 @@ export default function ResultsEntry({
             className="px-4 py-3 bg-rose-50/70 border-b border-rose-200/70 flex items-center justify-between cursor-pointer hover:bg-rose-100/60 transition-colors select-none"
           >
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-xs shadow-2xs">
+              <div className="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-sm shadow-2xs">
                 <Trash2 className="w-3.5 h-3.5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-bold text-rose-950">
+                  <h3 className="text-sm font-bold text-rose-950">
                     Deleted Tests ({deletedReports.length})
                   </h3>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-200 text-rose-800">
+                  <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-rose-200 text-rose-800">
                     Excluded from Final Report
                   </span>
                 </div>
-                <p className="text-[11px] text-rose-700/80">
+                <p className="text-[13px] text-rose-700/80">
                   These test parameters were removed from reporting. You can restore any test back to the active list anytime.
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-rose-700">
+              <span className="text-[13px] font-bold text-rose-700">
                 {showDeletedSection ? 'Hide' : 'Show & Restore'}
               </span>
               {showDeletedSection ? (
@@ -1682,9 +1693,9 @@ export default function ResultsEntry({
 
           {showDeletedSection && (
             <div className="p-2 sm:p-3 overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left text-sm border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 text-[11px] font-bold">
+                  <tr className="border-b border-slate-200 text-slate-500 text-[13px] font-bold">
                     <th className="py-2 px-3 w-12">#</th>
                     <th className="py-2 px-3">Test Parameter Name</th>
                     <th className="py-2 px-3 hidden sm:table-cell">Specimen Tube</th>
@@ -1699,7 +1710,7 @@ export default function ResultsEntry({
 
                     return (
                       <tr key={report.reportId} className="hover:bg-rose-100/80 transition-colors">
-                        <td className="py-2.5 px-3 font-mono text-slate-400 text-xs">
+                        <td className="py-2.5 px-3 font-mono text-slate-400 text-sm">
                           {idx + 1}
                         </td>
                         <td className="py-2.5 px-3">
@@ -1707,18 +1718,18 @@ export default function ResultsEntry({
                             {report.testName}
                           </div>
                           {report.profileName && (
-                            <div className="text-[10px] text-slate-400 font-medium">
+                            <div className="text-xs text-slate-400 font-medium">
                               Panel: {report.profileName}
                             </div>
                           )}
                         </td>
                         <td className="py-2.5 px-3 hidden sm:table-cell">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs">{tube.icon}</span>
-                            <span className="text-slate-600 font-medium text-[11px]">{tube.tubeName}</span>
+                            <span className="text-sm">{tube.icon}</span>
+                            <span className="text-slate-600 font-medium text-[13px]">{tube.tubeName}</span>
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 hidden md:table-cell text-slate-500 font-mono text-[11px]">
+                        <td className="py-2.5 px-3 hidden md:table-cell text-slate-500 font-mono text-[13px]">
                           {report.refRange || 'Standard'} {formatUnitName(report.unit || report.unitName)}
                         </td>
                         <td className="py-2.5 px-3 text-right">
@@ -1726,7 +1737,7 @@ export default function ResultsEntry({
                             type="button"
                             onClick={() => handleRestoreReport(report)}
                             disabled={isDeleting}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-lg text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-lg text-sm font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                             title="Restore this test parameter back to active worklist"
                           >
                             {isDeleting ? (
@@ -1785,7 +1796,7 @@ export default function ResultsEntry({
         <div className="sticky bottom-3 z-30 p-2.5 px-4 bg-slate-900/95 backdrop-blur-md text-white rounded-xl shadow-xl border border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2.5 animate-in fade-in slide-in-from-bottom-2">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
-            <span className="text-xs font-bold text-amber-200">
+            <span className="text-sm font-bold text-amber-200">
               {dirtyReportIds.length} {dirtyReportIds.length === 1 ? 'test parameter has' : 'test parameters have'} unsaved modifications
             </span>
           </div>
@@ -1794,7 +1805,7 @@ export default function ResultsEntry({
             <button
               type="button"
               onClick={handleDiscardChanges}
-              className="flex items-center gap-1 px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              className="flex items-center gap-1 px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-sm font-semibold transition-all cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Discard</span>
@@ -1804,7 +1815,7 @@ export default function ResultsEntry({
               type="button"
               onClick={handleSaveAll}
               disabled={savingAll}
-              className="flex items-center gap-1.5 px-4 py-1 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white rounded-lg text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-1 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white rounded-lg text-sm font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
             >
               <Save className={`w-3.5 h-3.5 ${savingAll ? 'animate-spin' : ''}`} />
               <span>{savingAll ? 'Saving...' : `Save ${dirtyReportIds.length} Changes (Ctrl+S)`}</span>

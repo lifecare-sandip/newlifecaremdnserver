@@ -621,8 +621,7 @@ export default function MasterDataManager() {
           {activeTab === 'tests' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[6%]" />
-                <col className="w-[25%]" />
+                <col className="w-[31%]" />
                 <col className="w-[9%]" />
                 <col className="w-[13%]" />
                 <col className="w-[8%]" />
@@ -634,7 +633,6 @@ export default function MasterDataManager() {
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">ID</th>
                   <th className="py-2.5 px-3 truncate">Test Name</th>
                   <th className="py-2.5 px-3 truncate">Short Name</th>
                   <th className="py-2.5 px-3 truncate">Department</th>
@@ -665,9 +663,6 @@ export default function MasterDataManager() {
                     const resolvedUnit = unitMap.get(String(t['Unit Id'])) || formatUnitName(t['Unit Id']) || '-';
                     return (
                       <tr key={t['Test Id']} className="hover:bg-blue-100/70 transition-colors">
-                        <td className="py-2 px-3 font-mono font-bold text-indigo-600 truncate" title={t['Test Id']}>
-                          {t['Test Id']}
-                        </td>
                         <td className="py-2 px-3">
                           <span className="font-semibold text-slate-800 text-[11px] leading-tight truncate block" title={t.Name}>
                             {t.Name}
@@ -734,8 +729,7 @@ export default function MasterDataManager() {
           {activeTab === 'templates' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[9%]" />
-                <col className="w-[21%]" />
+                <col className="w-[30%]" />
                 <col className="w-[10%]" />
                 <col className="w-[7%]" />
                 <col className="w-[8%]" />
@@ -746,7 +740,6 @@ export default function MasterDataManager() {
               </colgroup>
               <thead className="bg-slate-100/90 text-slate-700 font-bold border-b border-slate-200 text-[11px] uppercase tracking-wider">
                 <tr>
-                  <th className="py-3 px-3 truncate">Report ID</th>
                   <th className="py-3 px-3 truncate">Template Report Name</th>
                   <th className="py-3 px-3 truncate">Short Name</th>
                   <th className="py-3 px-3 truncate">Vowel</th>
@@ -760,7 +753,7 @@ export default function MasterDataManager() {
               <tbody className="divide-y divide-slate-100 bg-white">
                 {templates.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="py-8 text-center text-slate-400">
+                    <td colSpan={8} className="py-8 text-center text-slate-400">
                       No master template reports loaded.
                     </td>
                   </tr>
@@ -777,14 +770,7 @@ export default function MasterDataManager() {
                     })
                     .map((tmpl, idx) => (
                       <tr key={tmpl.templatesId || tmpl.reportId || idx} className="hover:bg-blue-100/70 transition-colors">
-                        {/* 1. Report ID */}
-                        <td className="py-3 px-3 font-mono font-bold text-purple-700 truncate" title={tmpl.reportId || (tmpl.templatesId ? `P14R${String(tmpl.templatesId).replace(/^T/i, '')}` : `P14R${idx + 1}`)}>
-                          <span className="bg-purple-50 border border-purple-200/80 px-1.5 py-0.5 rounded text-[11px] truncate block">
-                            {tmpl.reportId || (tmpl.templatesId ? `P14R${String(tmpl.templatesId).replace(/^T/i, '')}` : `P14R${idx + 1}`)}
-                          </span>
-                        </td>
-
-                        {/* 2. Template Name */}
+                        {/* Template Name */}
                         <td className="py-3 px-3">
                           <div className="font-bold text-slate-900 text-xs truncate" title={tmpl.TEMPLATE_NAME || tmpl.name}>
                             {tmpl.TEMPLATE_NAME || tmpl.name}
@@ -924,16 +910,14 @@ export default function MasterDataManager() {
 
               <table className="w-full table-fixed text-left text-xs border-collapse">
                 <colgroup>
-                  <col className="w-[10%]" />
-                  <col className="w-[24%]" />
+                  <col className="w-[30%]" />
                   <col className="w-[8%]" />
-                  <col className="w-[38%]" />
+                  <col className="w-[42%]" />
                   <col className="w-[8%]" />
                   <col className="w-[12%]" />
                 </colgroup>
                 <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                   <tr>
-                    <th className="py-2.5 px-3 truncate">Target ID</th>
                     <th className="py-2.5 px-3 truncate">Target Name</th>
                     <th className="py-2.5 px-3 truncate">Type</th>
                     <th className="py-2.5 px-3 truncate">Clinical Interpretation Preview</th>
@@ -944,7 +928,7 @@ export default function MasterDataManager() {
                 <tbody className="divide-y divide-slate-100">
                   {interpretations.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-slate-400">
+                      <td colSpan={5} className="py-12 text-center text-slate-400">
                         {loadingMaster ? 'Loading clinical interpretations from AWS...' : 'No interpretations found.'}
                       </td>
                     </tr>
@@ -970,11 +954,6 @@ export default function MasterDataManager() {
 
                         return (
                           <tr key={item.ID || item.id} className="hover:bg-blue-100/70 transition-colors">
-                            {/* ID */}
-                            <td className="py-2.5 px-3 font-mono font-bold text-indigo-600 truncate" title={item.ID || item.id}>
-                              {item.ID || item.id}
-                            </td>
-
                             {/* Name */}
                             <td className="py-2.5 px-3">
                               <span className="font-semibold text-slate-800 text-[11px] leading-tight truncate block" title={item.Name || item.name}>
@@ -1049,15 +1028,13 @@ export default function MasterDataManager() {
           {activeTab === 'samples' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[12%]" />
-                <col className="w-[38%]" />
-                <col className="w-[30%]" />
+                <col className="w-[46%]" />
+                <col className="w-[34%]" />
                 <col className="w-[10%]" />
                 <col className="w-[10%]" />
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">Sample ID</th>
                   <th className="py-2.5 px-3 truncate">Sample / Specimen Name</th>
                   <th className="py-2.5 px-3 truncate">Target Application</th>
                   <th className="py-2.5 px-3 truncate">Status</th>
@@ -1067,7 +1044,7 @@ export default function MasterDataManager() {
               <tbody className="divide-y divide-slate-100">
                 {samples.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-6 text-center text-slate-400">
+                    <td colSpan={4} className="py-6 text-center text-slate-400">
                       No sample types found in master catalog.
                     </td>
                   </tr>
@@ -1082,9 +1059,6 @@ export default function MasterDataManager() {
                     })
                     .map((s, idx) => (
                       <tr key={s['Sample Id'] || s.id || idx} className="hover:bg-blue-100/70 transition-colors">
-                        <td className="py-2 px-3 font-mono font-bold text-amber-700 truncate" title={s['Sample Id'] || s.id || idx + 1}>
-                          #{s['Sample Id'] || s.id || idx + 1}
-                        </td>
                         <td className="py-2 px-3">
                           <span className="font-bold text-slate-900 text-xs truncate block" title={s.Name || s.name}>
                             {s.Name || s.name}
@@ -1120,19 +1094,17 @@ export default function MasterDataManager() {
           {activeTab === 'profiles' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[8%]" />
-                <col className="w-[20%]" />
+                <col className="w-[25%]" />
                 <col className="w-[9%]" />
                 <col className="w-[8%]" />
                 <col className="w-[12%]" />
-                <col className="w-[24%]" />
+                <col className="w-[27%]" />
                 <col className="w-[7%]" />
                 <col className="w-[5%]" />
                 <col className="w-[7%]" />
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">Profile ID</th>
                   <th className="py-2.5 px-3 truncate">Profile Name</th>
                   <th className="py-2.5 px-3 truncate">Short Name</th>
                   <th className="py-2.5 px-3 truncate">Vowel</th>
@@ -1165,9 +1137,6 @@ export default function MasterDataManager() {
 
                     return (
                       <tr key={p['Profile Id']} className="hover:bg-blue-100/70 transition-colors">
-                        <td className="py-2 px-3 font-mono font-bold text-indigo-600 truncate" title={p['Profile Id']}>
-                          {p['Profile Id']}
-                        </td>
                         <td className="py-2 px-3">
                           <span className="font-semibold text-slate-800 text-[11px] leading-tight truncate block" title={p.Name}>
                             {p.Name}
@@ -1246,10 +1215,9 @@ export default function MasterDataManager() {
           {activeTab === 'packages' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[8%]" />
-                <col className="w-[18%]" />
+                <col className="w-[23%]" />
                 <col className="w-[12%]" />
-                <col className="w-[24%]" />
+                <col className="w-[27%]" />
                 <col className="w-[20%]" />
                 <col className="w-[6%]" />
                 <col className="w-[5%]" />
@@ -1257,7 +1225,6 @@ export default function MasterDataManager() {
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">Pkg ID</th>
                   <th className="py-2.5 px-3 truncate">Package Name</th>
                   <th className="py-2.5 px-3 truncate">Department</th>
                   <th className="py-2.5 px-3 truncate">Included Tests</th>
@@ -1270,7 +1237,7 @@ export default function MasterDataManager() {
               <tbody className="divide-y divide-slate-100">
                 {packages.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-6 text-center text-slate-400">
+                    <td colSpan={7} className="py-6 text-center text-slate-400">
                       No packages found in master catalog.
                     </td>
                   </tr>
@@ -1299,9 +1266,6 @@ export default function MasterDataManager() {
 
                       return (
                         <tr key={pkg['Package Id'] || pkg.id} className="hover:bg-blue-100/70 transition-colors">
-                          <td className="py-2 px-3 font-mono font-bold text-indigo-600 truncate" title={pkg['Package Id'] || pkg.id}>
-                            {pkg['Package Id'] || pkg.id}
-                          </td>
                           <td className="py-2 px-3">
                             <span className="font-semibold text-slate-900 text-[11px] leading-tight truncate block" title={pkg.Name || pkg.name}>
                               {pkg.Name || pkg.name}
@@ -1383,16 +1347,14 @@ export default function MasterDataManager() {
           {activeTab === 'doctors' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[9%]" />
-                <col className="w-[27%]" />
-                <col className="w-[27%]" />
+                <col className="w-[32%]" />
+                <col className="w-[31%]" />
                 <col className="w-[18%]" />
                 <col className="w-[9%]" />
                 <col className="w-[10%]" />
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">Doc ID</th>
                   <th className="py-2.5 px-3 truncate">Doctor Name</th>
                   <th className="py-2.5 px-3 truncate">Degrees / Specialization</th>
                   <th className="py-2.5 px-3 truncate">Contact</th>
@@ -1413,9 +1375,6 @@ export default function MasterDataManager() {
                   })
                   .map((d) => (
                     <tr key={d['Doct Id']} className="hover:bg-blue-100/70 transition-colors">
-                      <td className="py-2 px-3 font-mono font-bold text-indigo-600 truncate" title={d['Doct Id']}>
-                        {d['Doct Id']}
-                      </td>
                       <td className="py-2 px-3">
                         <span className="font-semibold text-slate-800 text-[11px] leading-tight truncate block" title={d.Name}>
                           {d.Name}
@@ -1456,9 +1415,8 @@ export default function MasterDataManager() {
           {activeTab === 'references' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[8%]" />
-                <col className="w-[21%]" />
-                <col className="w-[21%]" />
+                <col className="w-[26%]" />
+                <col className="w-[24%]" />
                 <col className="w-[15%]" />
                 <col className="w-[13%]" />
                 <col className="w-[9%]" />
@@ -1467,7 +1425,6 @@ export default function MasterDataManager() {
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">Refer ID</th>
                   <th className="py-2.5 px-3 truncate">Referral Partner / Source</th>
                   <th className="py-2.5 px-3 truncate">Address / Location</th>
                   <th className="py-2.5 px-3 truncate">Contact</th>
@@ -1480,7 +1437,7 @@ export default function MasterDataManager() {
               <tbody className="divide-y divide-slate-100">
                 {references.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-6 text-center text-slate-400">
+                    <td colSpan={7} className="py-6 text-center text-slate-400">
                       No referral partners found in master catalog.
                     </td>
                   </tr>
@@ -1505,9 +1462,6 @@ export default function MasterDataManager() {
                       const status = r.Status || r.status || 'Active';
                       return (
                         <tr key={referId} className="hover:bg-blue-100/70 transition-colors">
-                          <td className="py-2 px-3 font-mono font-bold text-indigo-600 truncate" title={`#${referId}`}>
-                            #{referId}
-                          </td>
                           <td className="py-2 px-3">
                             <span className="font-semibold text-slate-900 text-[11px] leading-tight truncate block" title={name}>
                               {name}
@@ -1560,16 +1514,14 @@ export default function MasterDataManager() {
           {activeTab === 'departments' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[10%]" />
-                <col className="w-[30%]" />
-                <col className="w-[15%]" />
+                <col className="w-[36%]" />
+                <col className="w-[19%]" />
                 <col className="w-[25%]" />
                 <col className="w-[10%]" />
                 <col className="w-[10%]" />
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">Dept ID</th>
                   <th className="py-2.5 px-3 truncate">Department Name</th>
                   <th className="py-2.5 px-3 truncate">Short Name</th>
                   <th className="py-2.5 px-3 truncate">Signatures</th>
@@ -1589,9 +1541,6 @@ export default function MasterDataManager() {
                   })
                   .map((dept) => (
                     <tr key={dept['Dept Id']} className="hover:bg-blue-100/70 transition-colors">
-                      <td className="py-2 px-3 font-mono font-bold text-indigo-600 truncate" title={dept['Dept Id']}>
-                        {dept['Dept Id']}
-                      </td>
                       <td className="py-2 px-3">
                         <span className="font-semibold text-slate-800 text-[11px] leading-tight truncate block" title={dept.Name}>
                           {dept.Name}
@@ -1628,14 +1577,12 @@ export default function MasterDataManager() {
           {activeTab === 'units' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[15%]" />
-                <col className="w-[55%]" />
+                <col className="w-[70%]" />
                 <col className="w-[15%]" />
                 <col className="w-[15%]" />
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">Unit ID</th>
                   <th className="py-2.5 px-3 truncate">Unit Name / Symbol</th>
                   <th className="py-2.5 px-3 truncate">Status</th>
                   <th className="py-2.5 px-3 text-right truncate">Action</th>
@@ -1644,7 +1591,7 @@ export default function MasterDataManager() {
               <tbody className="divide-y divide-slate-100">
                 {units.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-6 text-center text-slate-400">
+                    <td colSpan={3} className="py-6 text-center text-slate-400">
                       No measurement units found in catalog.
                     </td>
                   </tr>
@@ -1659,9 +1606,6 @@ export default function MasterDataManager() {
                     })
                     .map((u) => (
                       <tr key={u['Unit Id'] || u.id} className="hover:bg-blue-100/70 transition-colors">
-                        <td className="py-2 px-3 font-mono font-bold text-indigo-600 truncate" title={u['Unit Id'] || u.id}>
-                          {u['Unit Id'] || u.id}
-                        </td>
                         <td className="py-2 px-3">
                           <span className="font-bold text-slate-900 text-xs truncate block" title={u.Name || u.name}>
                             {u.Name || u.name}
@@ -1693,14 +1637,12 @@ export default function MasterDataManager() {
           {activeTab === 'methods' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[15%]" />
-                <col className="w-[55%]" />
+                <col className="w-[70%]" />
                 <col className="w-[15%]" />
                 <col className="w-[15%]" />
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">Method ID</th>
                   <th className="py-2.5 px-3 truncate">Methodology / Technique</th>
                   <th className="py-2.5 px-3 truncate">Status</th>
                   <th className="py-2.5 px-3 text-right truncate">Action</th>
@@ -1709,7 +1651,7 @@ export default function MasterDataManager() {
               <tbody className="divide-y divide-slate-100">
                 {(methods || []).length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-6 text-center text-slate-400">
+                    <td colSpan={3} className="py-6 text-center text-slate-400">
                       No methodologies found in catalog.
                     </td>
                   </tr>
@@ -1724,9 +1666,6 @@ export default function MasterDataManager() {
                     })
                     .map((m) => (
                       <tr key={m['Method Id'] || m.id} className="hover:bg-blue-100/70 transition-colors">
-                        <td className="py-2 px-3 font-mono font-bold text-indigo-600 truncate" title={m['Method Id'] || m.id}>
-                          {m['Method Id'] || m.id}
-                        </td>
                         <td className="py-2 px-3">
                           <span className="font-bold text-slate-900 text-xs truncate block" title={m.Name || m.name}>
                             {m.Name || m.name}
@@ -1758,16 +1697,14 @@ export default function MasterDataManager() {
           {activeTab === 'branches' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[10%]" />
-                <col className="w-[28%]" />
-                <col className="w-[30%]" />
+                <col className="w-[34%]" />
+                <col className="w-[34%]" />
                 <col className="w-[16%]" />
                 <col className="w-[8%]" />
                 <col className="w-[8%]" />
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">Branch ID</th>
                   <th className="py-2.5 px-3 truncate">Branch Name</th>
                   <th className="py-2.5 px-3 truncate">Location / Address</th>
                   <th className="py-2.5 px-3 truncate">Contact Phone</th>
@@ -1778,7 +1715,7 @@ export default function MasterDataManager() {
               <tbody className="divide-y divide-slate-100">
                 {branches.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-slate-400">
+                    <td colSpan={5} className="py-6 text-center text-slate-400">
                       No branches found in catalog.
                     </td>
                   </tr>
@@ -1795,9 +1732,6 @@ export default function MasterDataManager() {
                     })
                     .map((b) => (
                       <tr key={b.branchId || b.id} className="hover:bg-blue-100/70 transition-colors">
-                        <td className="py-2 px-3 font-mono font-bold text-indigo-600 truncate" title={`#${b.branchId || b.id}`}>
-                          #{b.branchId || b.id}
-                        </td>
                         <td className="py-2 px-3">
                           <span className="font-bold text-slate-900 text-xs truncate block" title={b.name || b.Name}>
                             {b.name || b.Name}
@@ -1837,10 +1771,9 @@ export default function MasterDataManager() {
           {activeTab === 'users' && (
             <table className="w-full table-fixed text-left text-xs border-collapse">
               <colgroup>
-                <col className="w-[8%]" />
-                <col className="w-[14%]" />
-                <col className="w-[20%]" />
                 <col className="w-[16%]" />
+                <col className="w-[24%]" />
+                <col className="w-[18%]" />
                 <col className="w-[14%]" />
                 <col className="w-[12%]" />
                 <col className="w-[8%]" />
@@ -1848,7 +1781,6 @@ export default function MasterDataManager() {
               </colgroup>
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2.5 px-3 truncate">User ID</th>
                   <th className="py-2.5 px-3 truncate">Login ID</th>
                   <th className="py-2.5 px-3 truncate">Staff Name</th>
                   <th className="py-2.5 px-3 truncate">Access Type / Role</th>
@@ -1878,7 +1810,6 @@ export default function MasterDataManager() {
 
                     return (
                       <tr key={u.userId} className="hover:bg-blue-100/70 transition-colors">
-                        <td className="py-2 px-3 font-mono text-[11px] truncate" title={u.userId}>{u.userId}</td>
                         <td className="py-2 px-3 font-bold text-indigo-700 text-xs truncate" title={u.loginId}>{u.loginId}</td>
                         <td className="py-2 px-3">
                           <span className="font-semibold text-slate-800 text-[11px] leading-tight truncate block" title={u.name}>

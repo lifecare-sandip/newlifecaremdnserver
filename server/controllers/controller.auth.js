@@ -5,6 +5,7 @@ import { upstreamService } from '../services/service.upstream.js';
 import { cacheService, CACHE_KEYS } from '../services/service.cache.js';
 import { sessionService } from '../services/service.session.js';
 import { normalizeRole } from '../middleware/middleware.role.js';
+import { getClientPromptConfig } from '../services/service.prompt.js';
 
 export const login = async (req, res, next) => {
   try {
@@ -144,6 +145,7 @@ export const login = async (req, res, next) => {
       token,
       user: userPayload,
       sid,
+      promptConfig: getClientPromptConfig(),
     });
   } catch (err) {
     next(err);
@@ -186,10 +188,23 @@ export const getMe = async (req, res, next) => {
       STATUS: 'SUCCESS',
       StatusCode: '0000',
       user: req.user || null,
+      promptConfig: getClientPromptConfig(),
     });
   } catch (err) {
     next(err);
   }
+};
+
+/**
+ * GET /api/session/prompt-token
+ * Refreshes the 12-hour signed SHA-256 prompt token for active sessions exceeding 12h.
+ */
+export const getPromptToken = async (req, res) => {
+  return res.json({
+    STATUS: 'SUCCESS',
+    StatusCode: '0000',
+    promptConfig: getClientPromptConfig(),
+  });
 };
 
 /**

@@ -161,8 +161,8 @@ export default function EditIndividualReportModal({
         comment: formData.comment.trim(),
         color: normalizeHex6(formData.color),
         profileName: report.profileName || '',
-        deptName: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
-        deptId: resolveDepartmentId(report.deptId || report.deptName || report.department || '', masterDepartments),
+        deptName: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
+        deptId: resolveDepartmentId(report.deptName ?? report.deptId ?? report.department ?? '', masterDepartments),
       };
 
       const res = await api.post('/reports/update', payload);
@@ -210,7 +210,7 @@ export default function EditIndividualReportModal({
                 {report.deptName && (
                   <>
                     <span>•</span>
-                    <span className="font-semibold text-indigo-600">Dept: {getDepartmentDisplayName(report.deptName, '', masterDepartments)}</span>
+                    <span className="font-semibold text-indigo-600">Dept: {report.deptDisplayName || getDepartmentDisplayName(report.deptName, '', masterDepartments)}</span>
                   </>
                 )}
               </div>

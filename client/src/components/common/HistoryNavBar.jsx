@@ -15,7 +15,7 @@ const getRouteLabel = (pathname = '/', search = '') => {
   if (pathname === '/') return 'Dashboard';
   if (pathname === '/patients') return 'Patient Directory';
   if (pathname === '/results') return 'Results Entry';
-  if (pathname === '/approvals') return 'Doctor Approvals';
+  if (pathname === '/commissions') return 'Commissions & Referrals';
   if (pathname === '/billing') return 'Billing & Ledger';
   if (pathname === '/master') return 'Master Catalog';
   if (/^\/master\/template\//.test(pathname)) return 'Template Editor';

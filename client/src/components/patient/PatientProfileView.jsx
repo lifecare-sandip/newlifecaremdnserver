@@ -47,6 +47,7 @@ import HeaderPrintSplitButton from '../common/HeaderPrintSplitButton.jsx';
 import { isFeatureEnabled } from '../../config/labConfig.js';
 import ReportActivityLog from './ReportActivityLog.jsx';
 import PatientJourneyTimeline from './PatientJourneyTimeline.jsx';
+import CouponCodeControl from '../billing/CouponCodeControl.jsx';
 
 const formatGender = (raw) => {
   const s = String(raw || '').trim().toLowerCase();
@@ -76,6 +77,7 @@ export default function PatientProfileView({
   onDeletePatient,
   onEditBill,
   onDeleteBill,
+  onCouponUpdated,
   onTrackJourney,
   onOpenApproval,
 }) {
@@ -932,6 +934,15 @@ export default function PatientProfileView({
               </div>
             </div>
           </div>
+
+          {/* Coupon Code Control (toggled by enableCoupon in client/lab.config.json) */}
+          {isFeatureEnabled('enableCoupon') && (
+            <CouponCodeControl
+              patientId={pid}
+              currentCoupon={patient?.coupon || patient?.Coupon || ''}
+              onUpdated={onCouponUpdated}
+            />
+          )}
         </div>
 
         {/* Tests & Deposits Tabbed Section */}

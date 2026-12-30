@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Modal from '../common/Modal.jsx';
 import api from '../../services/api.js';
+import { isFeatureEnabled } from '../../config/labConfig.js';
+import CouponCodeControl from './CouponCodeControl.jsx';
 import {
   Receipt,
   Plus,
@@ -31,6 +33,7 @@ export default function EditBillModal({
   const [discountMode, setDiscountMode] = useState('percent'); // 'percent' | 'flat'
   const [roundoff, setRoundoff] = useState('0');
   const [isManualRoundoff, setIsManualRoundoff] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -71,12 +74,14 @@ export default function EditBillModal({
         let discAmt = '0';
         let roundoffVal = '0';
         let manualRo = false;
+        let currentCoupon = '';
 
         if (billJson) {
           billHeading = billJson['Bill Name'] || billJson['billname'] || 'TXN/RECEIPT';
           discAmt = String(billJson['Discount Amount'] || billJson['Discount'] || billJson['discamt'] || patient?.discount || '0');
           roundoffVal = String(billJson['Round Off'] || billJson['roundoff'] || '0');
           manualRo = roundoffVal !== '0' && roundoffVal !== '0.00' && Boolean(roundoffVal);
+          currentCoupon = String(billJson['Coupon'] ?? billJson.coupon ?? billJson.couponCode ?? '').trim();
 
           const rawList = billJson['Test List'] || [];
           if (Array.isArray(rawList) && rawList.length > 0) {
@@ -131,6 +136,7 @@ export default function EditBillModal({
         }
         setRoundoff(roundoffVal);
         setIsManualRoundoff(manualRo);
+        setAppliedCoupon(currentCoupon);
       } catch (err) {
         if (isMounted) setError('Failed to load bill details');
       } finally {
@@ -584,6 +590,18 @@ export default function EditBillModal({
                     ₹ {netBillAmount.toFixed(2)}
                   </span>
                 </div>
+
+                {isFeatureEnabled('enableCoupon') && (
+                  <CouponCodeControl
+                    compact
+                    patientId={patient?.patientId || patient?.id}
+                    currentCoupon={appliedCoupon}
+                    onUpdated={(nextCode) => {
+                      setAppliedCoupon(nextCode);
+                      if (onBillUpdated) onBillUpdated();
+                    }}
+                  />
+                )}
               </div>
             </div>
 

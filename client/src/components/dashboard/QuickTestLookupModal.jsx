@@ -59,12 +59,12 @@ export default function QuickTestLookupModal({ isOpen, onClose }) {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-base tracking-tight">Test Directory & Rate Calculator</h3>
-                <span className="text-[10px] uppercase font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-full">
+                <h3 className="font-bold text-lg tracking-tight">Test Directory & Rate Calculator</h3>
+                <span className="text-xs uppercase font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-full">
                   {tests.length} Master Tests
                 </span>
               </div>
-              <p className="text-xs text-slate-300">
+              <p className="text-sm text-slate-300">
                 Instant pricing, sample specimen requirements, and reporting turnaround times
               </p>
             </div>
@@ -87,12 +87,12 @@ export default function QuickTestLookupModal({ isOpen, onClose }) {
               placeholder="Search by test name (e.g. 'Thyroid', 'CBC', 'Lipid', 'Urine')..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-600 transition-all shadow-2xs"
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-600 transition-all shadow-2xs"
             />
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400 hover:text-slate-600"
               >
                 Clear
               </button>
@@ -100,13 +100,13 @@ export default function QuickTestLookupModal({ isOpen, onClose }) {
           </div>
 
           {/* Department Filter Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-sm">
+            <span className="text-[13px] font-semibold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
               Dept:
             </span>
             <button
               onClick={() => setSelectedDept('ALL')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedDept === 'ALL'
                   ? 'bg-indigo-600 text-white shadow-2xs'
                   : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
@@ -121,7 +121,7 @@ export default function QuickTestLookupModal({ isOpen, onClose }) {
                 <button
                   key={d.deptId || d.depertmentId || name + i}
                   onClick={() => setSelectedDept(name)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     selectedDept.toLowerCase() === name.toLowerCase()
                       ? 'bg-indigo-600 text-white shadow-2xs'
                       : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
@@ -137,8 +137,8 @@ export default function QuickTestLookupModal({ isOpen, onClose }) {
         {/* Test List Table */}
         <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
           {filteredTests.length > 0 ? (
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100/90 text-slate-600 sticky top-0 z-10 font-bold border-b border-slate-200 text-[11px]">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-100/90 text-slate-600 sticky top-0 z-10 font-bold border-b border-slate-200 text-[13px]">
                 <tr>
                   <th className="py-2.5 px-4 w-28">Code</th>
                   <th className="py-2.5 px-4">Test Name & Specimen</th>
@@ -169,24 +169,24 @@ export default function QuickTestLookupModal({ isOpen, onClose }) {
                         <div className="font-semibold text-slate-900 group-hover:text-indigo-900">
                           {testName}
                         </div>
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
+                        <div className="text-[13px] text-slate-500 flex items-center gap-1.5 mt-0.5">
                           <Tag className="w-3 h-3 text-slate-400" />
                           <span>Specimen: {sampleType}</span>
                         </div>
                       </td>
                       <td className="py-2.5 px-4">
-                        <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                        <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
                           {dept}
                         </span>
                       </td>
                       <td className="py-2.5 px-4 text-center text-slate-500 font-medium">
-                        <span className="inline-flex items-center gap-1 text-[11px]">
+                        <span className="inline-flex items-center gap-1 text-[13px]">
                           <Clock className="w-3 h-3 text-slate-400" />
                           {tat}
                         </span>
                       </td>
                       <td className="py-2.5 px-4 text-right">
-                        <span className="text-sm font-extrabold text-slate-900">
+                        <span className="text-base font-extrabold text-slate-900">
                           ₹{rate.toFixed(0)}
                         </span>
                       </td>
@@ -211,14 +211,14 @@ export default function QuickTestLookupModal({ isOpen, onClose }) {
           ) : (
             <div className="py-16 text-center text-slate-400 space-y-2">
               <AlertCircle className="w-8 h-8 mx-auto text-slate-300" />
-              <div className="font-medium text-xs">No matching tests found for "{searchTerm}"</div>
-              <p className="text-[11px] text-slate-400">Try searching for generic terms like CBC, Sugar, or Liver</p>
+              <div className="font-medium text-sm">No matching tests found for "{searchTerm}"</div>
+              <p className="text-[13px] text-slate-400">Try searching for generic terms like CBC, Sugar, or Liver</p>
             </div>
           )}
         </div>
 
         {/* Modal Footer */}
-        <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+        <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-sm text-slate-500">
           <span>Showing {Math.min(50, filteredTests.length)} of {filteredTests.length} tests</span>
           <button
             onClick={onClose}

@@ -76,7 +76,7 @@ export default function StatCards({
           >
             {/* Header: Title and Icon */}
             <div className="flex items-center justify-between gap-2 mb-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[13px] font-bold uppercase tracking-wider text-slate-500">
                 {card.title}
               </span>
               <div
@@ -87,12 +87,12 @@ export default function StatCards({
             </div>
 
             {/* Value */}
-            <div className="text-2xl font-extrabold text-slate-900 tracking-tight">
+            <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
               {card.value}
             </div>
 
             {/* Subtitle */}
-            <div className="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500 truncate font-medium">
+            <div className="mt-2 pt-2 border-t border-slate-100 text-[13px] text-slate-500 truncate font-medium">
               {card.subtitle}
             </div>
           </div>

@@ -407,26 +407,26 @@ export default function AnalyticsDetailModal({
         <div className="p-4 bg-gradient-to-r from-slate-50 to-blue-50/40 rounded-2xl border border-slate-200/90 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shadow-2xs ${config.iconBg}`}
+              className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-base shadow-2xs ${config.iconBg}`}
             >
               <BarChart3 className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                 {config.category}
               </span>
-              <p className="text-xs font-semibold text-slate-700 max-w-xl mt-0.5">
+              <p className="text-sm font-semibold text-slate-700 max-w-xl mt-0.5">
                 {config.description}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-mono font-bold shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-mono font-bold shadow-2xs">
               <Calendar className="w-3.5 h-3.5 text-blue-600" />
               <span>{fromDate} → {toDate}</span>
             </span>
-            <span className="px-3 py-1 bg-blue-600 text-white rounded-xl text-xs font-bold font-mono shadow-xs">
+            <span className="px-3 py-1 bg-blue-600 text-white rounded-xl text-sm font-bold font-mono shadow-xs">
               {config.badgeText}
             </span>
           </div>
@@ -438,7 +438,7 @@ export default function AnalyticsDetailModal({
             <button
               type="button"
               onClick={() => setActiveTab('overview')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'overview'
                   ? 'bg-blue-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -451,7 +451,7 @@ export default function AnalyticsDetailModal({
             <button
               type="button"
               onClick={() => setActiveTab('table')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'table'
                   ? 'bg-blue-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -464,7 +464,7 @@ export default function AnalyticsDetailModal({
             <button
               type="button"
               onClick={() => setActiveTab('insights')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'insights'
                   ? 'bg-blue-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -478,7 +478,7 @@ export default function AnalyticsDetailModal({
           <button
             type="button"
             onClick={() => window.print()}
-            className="hidden sm:inline-flex items-center gap-1 text-slate-500 hover:text-slate-800 text-xs font-semibold px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1 text-slate-500 hover:text-slate-800 text-sm font-semibold px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Print Report</span>
@@ -491,10 +491,10 @@ export default function AnalyticsDetailModal({
             {/* Left: Expanded Interactive Visual Chart */}
             <div className="lg:col-span-7 p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col items-center justify-center min-h-[300px]">
               <div className="w-full flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <span className="text-sm font-bold text-slate-500 uppercase tracking-wider">
                   High-Resolution Interactive Plot
                 </span>
-                <span className="text-[10px] font-semibold text-slate-400">
+                <span className="text-xs font-semibold text-slate-400">
                   Hover elements to inspect
                 </span>
               </div>
@@ -505,7 +505,7 @@ export default function AnalyticsDetailModal({
 
             {/* Right: Full Daily Statistics Component */}
             <div className="lg:col-span-5 p-4 bg-slate-50/70 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col justify-start">
-              <span className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3 block">
+              <span className="text-sm font-bold text-slate-600 uppercase tracking-wider mb-3 block">
                 Calculated Metrics & Daily Breakdown
               </span>
               <div className="space-y-3">
@@ -519,7 +519,7 @@ export default function AnalyticsDetailModal({
         {activeTab === 'table' && (
           <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs">
             <div className="overflow-x-auto max-h-[380px] overflow-y-auto">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left text-sm border-collapse">
                 <thead className="sticky top-0 bg-slate-100 text-slate-700 font-bold border-b border-slate-200 z-10">
                   <tr>
                     {config.tableHeaders.map((th, i) => (
@@ -535,7 +535,7 @@ export default function AnalyticsDetailModal({
                       <td className="py-2.5 px-3 font-bold text-slate-900">
                         {row.col1}
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
+                      <td className="py-2.5 px-3 font-mono text-[13px] text-slate-600">
                         {row.col2}
                       </td>
                       <td className="py-2.5 px-3 font-mono font-bold text-blue-700">
@@ -577,10 +577,10 @@ export default function AnalyticsDetailModal({
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900">
+                  <h4 className="text-sm font-bold text-slate-900">
                     {ins.title}
                   </h4>
-                  <p className="text-xs text-slate-600 leading-relaxed mt-1">
+                  <p className="text-sm text-slate-600 leading-relaxed mt-1">
                     {ins.text}
                   </p>
                 </div>
@@ -594,7 +594,7 @@ export default function AnalyticsDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+            className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
           >
             Close Breakdown
           </button>

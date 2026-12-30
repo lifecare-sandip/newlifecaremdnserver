@@ -129,7 +129,7 @@ export default function AnalyticsPieChart({
         <button
           type="button"
           onClick={() => setView3D((prev) => !prev)}
-          className="text-[9.5px] font-bold text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
+          className="text-xs font-bold text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
           title="Toggle 2D Donut / 3D Extruded view"
         >
           {view3D ? '2D Donut' : '3D View'}
@@ -216,7 +216,7 @@ export default function AnalyticsPieChart({
               x={cx}
               y={cy - 2}
               textAnchor="middle"
-              className="text-lg font-black fill-slate-900 font-mono tracking-tight"
+              className="text-xl font-black fill-slate-900 font-mono tracking-tight"
             >
               {activeSlice
                 ? `${Number(activeSlice.percentage || 0).toFixed(1)}%`
@@ -226,7 +226,7 @@ export default function AnalyticsPieChart({
               x={cx}
               y={cy + 13}
               textAnchor="middle"
-              className="text-[9.5px] font-bold fill-slate-400 uppercase tracking-wider truncate max-w-[80px]"
+              className="text-xs font-bold fill-slate-400 uppercase tracking-wider truncate max-w-[80px]"
             >
               {activeSlice ? activeSlice.label : (centerLabel || 'Total Share')}
             </text>
@@ -256,7 +256,7 @@ export default function AnalyticsPieChart({
                   x={slice.isRightSide ? slice.lineEnd.x + 4 : slice.lineEnd.x - 4}
                   y={slice.lineEnd.y + 3}
                   textAnchor={slice.isRightSide ? 'start' : 'end'}
-                  className={`text-[9.5px] font-bold ${
+                  className={`text-xs font-bold ${
                     isHovered ? 'fill-slate-950 font-black' : 'fill-slate-700'
                   }`}
                 >
@@ -278,7 +278,7 @@ export default function AnalyticsPieChart({
                 key={`legend-${slice.idx}`}
                 onMouseEnter={() => setHoveredIdx(slice.idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10.5px] font-semibold transition-all border cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold transition-all border cursor-pointer ${
                   isHovered
                     ? 'bg-slate-900 text-white border-slate-900 shadow-2xs scale-105'
                     : 'bg-slate-50/80 text-slate-700 border-slate-200/80 hover:bg-slate-100'
@@ -289,7 +289,7 @@ export default function AnalyticsPieChart({
                   style={{ backgroundColor: slice.color || '#3B82F6' }}
                 />
                 <span className="truncate max-w-[110px]">{slice.label}</span>
-                <span className={`font-mono text-[10px] font-bold ${isHovered ? 'text-blue-300' : 'text-slate-500'}`}>
+                <span className={`font-mono text-xs font-bold ${isHovered ? 'text-blue-300' : 'text-slate-500'}`}>
                   {Number(slice.percentage || 0).toFixed(1)}%
                 </span>
               </button>

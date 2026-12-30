@@ -1843,25 +1843,18 @@ export const STATIC_DEPT_TO_ID_MAP = {
  * (as stored in GETDEPERTMENTIST, e.g. '1', '2' — never forces an artificial 'D' prefix).
  */
 export function resolveDepartmentId(rawDept, masterDepartments = []) {
-  const defaultDeptId =
-    Array.isArray(masterDepartments) && masterDepartments.length > 0
-      ? String(masterDepartments[0]['Dept Id'] || masterDepartments[0].id || masterDepartments[0].deptId || '1').trim()
-      : '1';
-
-  if (!rawDept && rawDept !== 0) return defaultDeptId;
+  if (rawDept === undefined || rawDept === null) return '';
   const clean = String(rawDept).trim();
-  if (!clean || clean === '-') return defaultDeptId;
+  if (!clean || clean === '-') return '';
 
   const lower = clean.toLowerCase();
-  const cleanNoD = lower.replace(/^d(?=\d+$)/i, '');
 
-  // 1. Dynamic lookup against active masterDepartments catalog first (preserves exact Master Dept Id format)
+  // 1. Exact ID or Name/Short Name lookup against active masterDepartments catalog
+  //    (resolves human-readable names to Master Dept Id; never adds/strips 'D' or alters raw IDs)
   if (Array.isArray(masterDepartments) && masterDepartments.length > 0) {
     const byId = masterDepartments.find((d) => {
       const dId = String(d['Dept Id'] || d.id || d.deptId || '').trim();
-      const dLower = dId.toLowerCase();
-      const dNoD = dLower.replace(/^d(?=\d+$)/i, '');
-      return dLower === lower || (cleanNoD && dNoD && dNoD === cleanNoD);
+      return dId.toLowerCase() === lower;
     });
     if (byId) {
       return String(byId['Dept Id'] || byId.id || byId.deptId).trim();
@@ -1870,53 +1863,15 @@ export function resolveDepartmentId(rawDept, masterDepartments = []) {
     const byName = masterDepartments.find((d) => {
       const dName = String(d.Name || d.name || '').toLowerCase().trim();
       const dShort = String(d['Short Name'] || d.shortName || '').toLowerCase().trim();
-      return (
-        dName === lower ||
-        (dName && (lower.includes(dName) || dName.includes(lower))) ||
-        (dShort && dShort === lower)
-      );
+      return (dName && dName === lower) || (dShort && dShort === lower);
     });
     if (byName) {
       return String(byName['Dept Id'] || byName.id || byName.deptId || '').trim();
     }
   }
 
-  // 2. If pure number or D+digits not matched to a D-prefixed master entry, return numeric ID without 'D'
-  if (/^\d+$/.test(clean)) {
-    return clean;
-  }
-  if (/^d\d+$/i.test(clean)) {
-    return clean.replace(/^d/i, '');
-  }
-
-  // 3. Static inverse lookup & keyword fallback
-  const matchFromNum = (numStr) => {
-    if (Array.isArray(masterDepartments) && masterDepartments.length > 0) {
-      const found = masterDepartments.find((d) => {
-        const dId = String(d['Dept Id'] || d.id || d.deptId || '').trim();
-        return dId === numStr || dId.replace(/^d/i, '') === numStr;
-      });
-      if (found) return String(found['Dept Id'] || found.id || found.deptId).trim();
-    }
-    return numStr;
-  };
-
-  if (STATIC_DEPT_TO_ID_MAP[lower]) {
-    return matchFromNum(STATIC_DEPT_TO_ID_MAP[lower]);
-  }
-
-  if (lower.includes('haem') || lower.includes('hem') || lower.includes('blood') || lower.includes('cbc')) return matchFromNum('1');
-  if (lower.includes('bio') || lower.includes('chem') || lower.includes('lft') || lower.includes('kft') || lower.includes('lipid')) return matchFromNum('2');
-  if (lower.includes('cpath') || lower.includes('path') || lower.includes('urine') || lower.includes('stool')) return matchFromNum('3');
-  if (lower.includes('sero') || lower.includes('immun') || lower.includes('widal') || lower.includes('elisa') || lower.includes('hiv') || lower.includes('hbsag')) return matchFromNum('4');
-  if (lower.includes('micro') || lower.includes('culture') || lower.includes('sensitiv')) return matchFromNum('5');
-  if (lower.includes('histo') || lower.includes('biopsy')) return matchFromNum('6');
-  if (lower.includes('cyto') || lower.includes('fnac') || lower.includes('pap')) return matchFromNum('7');
-  if (lower.includes('coag') || /\bpt\b/i.test(lower) || /\binr\b/i.test(lower) || /\baptt\b/i.test(lower)) return matchFromNum('8');
-  if (lower.includes('endo') || lower.includes('hormon') || lower.includes('thyroid') || /\b(t3|t4|tsh)\b/i.test(lower)) return matchFromNum('9');
-  if (lower.includes('mol') || /\bpcr\b/i.test(lower) || /\bdna\b/i.test(lower) || /\brna\b/i.test(lower)) return matchFromNum('10');
-
-  return defaultDeptId;
+  // 2. Preserve original department value strictly verbatim (never add/strip 'D' or invent defaults)
+  return clean;
 }
 
 /**
@@ -1931,20 +1886,22 @@ export function getDepartmentDisplayName(rawDept, tubeDept = '', masterDepartmen
     return tubeDept || 'Haematology';
   }
 
-  // 1. Dynamic lookup against active masterDepartments catalog if provided
+  // 1. Dynamic lookup against active masterDepartments catalog if provided (exact match first)
   if (Array.isArray(masterDepartments) && masterDepartments.length > 0) {
     const cleanLower = clean.toLowerCase();
     const cleanNoD = cleanLower.replace(/^d/i, '').trim();
-    const found = masterDepartments.find((d) => {
+    const exactFound = masterDepartments.find((d) => {
       const dId = String(d['Dept Id'] || d.id || d.deptId || '').trim().toLowerCase();
-      const dNoD = dId.replace(/^d/i, '').trim();
       const dName = String(d.Name || d.name || '').trim().toLowerCase();
-      return (
-        dId === cleanLower ||
-        (cleanNoD && dNoD && dNoD === cleanNoD) ||
-        dName === cleanLower
-      );
+      return dId === cleanLower || (dName && dName === cleanLower);
     });
+    const found =
+      exactFound ||
+      masterDepartments.find((d) => {
+        const dId = String(d['Dept Id'] || d.id || d.deptId || '').trim().toLowerCase();
+        const dNoD = dId.replace(/^d/i, '').trim();
+        return Boolean(cleanNoD && dNoD && dNoD === cleanNoD);
+      });
     if (found && (found.Name || found.name)) {
       const foundName = String(found.Name || found.name).trim();
       if (foundName) return foundName;

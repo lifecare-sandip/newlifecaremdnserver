@@ -33,22 +33,22 @@ export function RegistrationStats({ data = [] }) {
   });
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-sm">
       <div className="grid grid-cols-2 gap-2.5">
         <div className="p-3 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
             9-Day Volume
           </span>
-          <span className="text-xl font-extrabold text-slate-900">{totalInWindow}</span>
-          <span className="text-[10px] text-slate-500 block mt-0.5">Total registered</span>
+          <span className="text-2xl font-extrabold text-slate-900">{totalInWindow}</span>
+          <span className="text-xs text-slate-500 block mt-0.5">Total registered</span>
         </div>
 
         <div className="p-3 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
             Avg Daily Intake
           </span>
-          <span className="text-xl font-extrabold text-blue-600">{avgPerDay}</span>
-          <span className="text-[10px] text-slate-500 block mt-0.5">Patients / day</span>
+          <span className="text-2xl font-extrabold text-blue-600">{avgPerDay}</span>
+          <span className="text-xs text-slate-500 block mt-0.5">Patients / day</span>
         </div>
       </div>
 
@@ -66,13 +66,13 @@ export function RegistrationStats({ data = [] }) {
             style={{ width: `${mobileRate}%` }}
           />
         </div>
-        <div className="flex justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+        <div className="flex justify-between text-[13px] text-slate-500 pt-1 border-t border-slate-100">
           <span>With Phone: <strong className="text-slate-800">{totalWith}</strong></span>
           <span>Without: <strong className="text-red-600">{totalWithout}</strong></span>
         </div>
       </div>
 
-      <div className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200/70 rounded-xl text-emerald-800 text-[11px]">
+      <div className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200/70 rounded-xl text-emerald-800 text-[13px]">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>Peak Registration:</span>
@@ -93,24 +93,24 @@ export function GenderStats({ data }) {
   const ratioText = data?.dailyStatistics?.ratioText || `${((male.count || 1) / (female.count || 1)).toFixed(2)} : 1`;
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-sm">
       <div className="grid grid-cols-2 gap-2.5">
         <div className="p-3 bg-red-50/60 rounded-xl border border-red-100 shadow-2xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-red-700">Male</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-red-700">Male</span>
             <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
           </div>
-          <div className="text-xl font-extrabold text-slate-900">{male.count}</div>
-          <div className="text-[11px] font-bold text-red-600">{male.percentage}%</div>
+          <div className="text-2xl font-extrabold text-slate-900">{male.count}</div>
+          <div className="text-[13px] font-bold text-red-600">{male.percentage}%</div>
         </div>
 
         <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100 shadow-2xs">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Female</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Female</span>
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
           </div>
-          <div className="text-xl font-extrabold text-slate-900">{female.count}</div>
-          <div className="text-[11px] font-bold text-emerald-600">{female.percentage}%</div>
+          <div className="text-2xl font-extrabold text-slate-900">{female.count}</div>
+          <div className="text-[13px] font-bold text-emerald-600">{female.percentage}%</div>
         </div>
       </div>
 
@@ -121,13 +121,13 @@ export function GenderStats({ data }) {
             {ratioText}
           </span>
         </div>
-        <div className="flex items-center justify-between text-slate-500 pt-1 border-t border-slate-100 text-[11px]">
+        <div className="flex items-center justify-between text-slate-500 pt-1 border-t border-slate-100 text-[13px]">
           <span>Total Evaluated:</span>
           <span className="font-bold text-slate-800">{total} Patients</span>
         </div>
       </div>
 
-      <div className="p-2.5 bg-blue-50 border border-blue-200/70 rounded-xl text-blue-900 text-[11px] flex items-center gap-2">
+      <div className="p-2.5 bg-blue-50 border border-blue-200/70 rounded-xl text-blue-900 text-[13px] flex items-center gap-2">
         <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
         <span>Gender-specific clinical reference ranges applied in reports</span>
       </div>
@@ -144,19 +144,19 @@ export function BillStatusStats({ data }) {
   const clearanceRate = data?.dailyStatistics?.clearanceRate || 62.5;
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-sm">
       <div className="p-3 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex items-center justify-between">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
             Bill Clearance Rate
           </span>
-          <span className="text-2xl font-black text-emerald-600">{clearanceRate}%</span>
+          <span className="text-3xl font-black text-emerald-600">{clearanceRate}%</span>
         </div>
         <div className="text-right">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
             Total Invoices
           </span>
-          <span className="text-xl font-bold text-slate-900">{totalInvoices}</span>
+          <span className="text-2xl font-bold text-slate-900">{totalInvoices}</span>
         </div>
       </div>
 
@@ -189,13 +189,13 @@ export function BillAmountStats({ data }) {
   const efficiency = data?.dailyStatistics?.collectionEfficiency || 54.9;
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-sm">
       <div className="p-3 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
         <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
             Collection Efficiency
           </span>
-          <span className="font-black text-emerald-600 text-sm">{efficiency}%</span>
+          <span className="font-black text-emerald-600 text-base">{efficiency}%</span>
         </div>
         <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
           <div
@@ -203,7 +203,7 @@ export function BillAmountStats({ data }) {
             style={{ width: `${efficiency}%` }}
           />
         </div>
-        <div className="flex justify-between text-[11px] text-slate-500 pt-2 mt-2 border-t border-slate-100">
+        <div className="flex justify-between text-[13px] text-slate-500 pt-2 mt-2 border-t border-slate-100">
           <span>Gross Billed: <strong>₹{Number(gross).toLocaleString('en-IN')}</strong></span>
           <span>Received: <strong className="text-emerald-600">₹{Number(received).toLocaleString('en-IN')}</strong></span>
         </div>
@@ -227,7 +227,7 @@ export function BillAmountStats({ data }) {
       </div>
 
       {due > 0 && (
-        <div className="p-2 bg-amber-50 border border-amber-200/80 rounded-xl text-[11px] text-amber-800 flex items-center justify-between">
+        <div className="p-2 bg-amber-50 border border-amber-200/80 rounded-xl text-[13px] text-amber-800 flex items-center justify-between">
           <span>Pending Due Balance:</span>
           <strong className="text-amber-900 font-mono">₹{Number(due).toLocaleString('en-IN')}</strong>
         </div>
@@ -257,22 +257,22 @@ export function TestResultStats({ data }) {
     : Number((recPct + calcPct).toFixed(1)) || Number(data?.dailyStatistics?.autoCalculatedRatio || 0);
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-sm">
       <div className="grid grid-cols-2 gap-2.5">
         <div className="p-3 bg-white rounded-xl border border-slate-200/90 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
             Total Tests
           </span>
-          <span className="text-xl font-extrabold text-slate-900">{total}</span>
-          <span className="text-[10px] text-slate-500 block mt-0.5">Parameters run</span>
+          <span className="text-2xl font-extrabold text-slate-900">{total}</span>
+          <span className="text-xs text-slate-500 block mt-0.5">Parameters run</span>
         </div>
 
         <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-100 shadow-2xs">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block mb-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
             Automated Result
           </span>
-          <span className="text-xl font-extrabold text-blue-700">{automatedRatio}%</span>
-          <span className="text-[10px] text-blue-600 block mt-0.5">Received + Calculated</span>
+          <span className="text-2xl font-extrabold text-blue-700">{automatedRatio}%</span>
+          <span className="text-xs text-blue-600 block mt-0.5">Received + Calculated</span>
         </div>
       </div>
 
@@ -281,11 +281,11 @@ export function TestResultStats({ data }) {
           <div key={item.label} className="p-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-              <span className="font-semibold text-slate-700 text-[11px]">{item.label}</span>
+              <span className="font-semibold text-slate-700 text-[13px]">{item.label}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-slate-500 text-[11px]">{item.count}</span>
-              <span className="font-bold text-slate-900 text-[11px] w-12 text-right">{item.percentage}%</span>
+              <span className="font-mono text-slate-500 text-[13px]">{item.count}</span>
+              <span className="font-bold text-slate-900 text-[13px] w-12 text-right">{item.percentage}%</span>
             </div>
           </div>
         ))}
@@ -302,15 +302,15 @@ export function DepartmentReportStats({ data }) {
   const topDept = data?.dailyStatistics?.highestVolumeDept || 'BIOCHEMISTRY TESTS';
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-sm">
       <div className="p-3 bg-red-50/60 rounded-xl border border-red-100 shadow-2xs flex items-center justify-between">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-red-700 block mb-0.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-red-700 block mb-0.5">
             Top Laboratory Bench
           </span>
-          <span className="text-sm font-extrabold text-slate-900">{topDept}</span>
+          <span className="text-base font-extrabold text-slate-900">{topDept}</span>
         </div>
-        <span className="text-xs font-bold text-red-600 bg-white px-2.5 py-1 rounded-lg border border-red-200 shadow-2xs">
+        <span className="text-sm font-bold text-red-600 bg-white px-2.5 py-1 rounded-lg border border-red-200 shadow-2xs">
           63.5%
         </span>
       </div>
@@ -320,11 +320,11 @@ export function DepartmentReportStats({ data }) {
           <div key={item.label} className="p-2 flex items-center justify-between">
             <div className="flex items-center gap-2 truncate max-w-[190px]">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-              <span className="font-semibold text-slate-700 text-[11px] truncate">{item.label}</span>
+              <span className="font-semibold text-slate-700 text-[13px] truncate">{item.label}</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="font-mono text-slate-500 text-[11px]">{item.count}</span>
-              <span className="font-bold text-slate-900 text-[11px] w-12 text-right">{item.percentage}%</span>
+              <span className="font-mono text-slate-500 text-[13px]">{item.count}</span>
+              <span className="font-bold text-slate-900 text-[13px] w-12 text-right">{item.percentage}%</span>
             </div>
           </div>
         ))}
@@ -343,13 +343,13 @@ export function ReportProgressStats({ data }) {
   const progressPct = data?.dailyStatistics?.turnaroundProgress || 86.3;
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-sm">
       <div className="p-3 bg-pink-50/60 rounded-xl border border-pink-100 shadow-2xs">
         <div className="flex items-center justify-between mb-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-pink-700">
+          <span className="text-xs font-bold uppercase tracking-wider text-pink-700">
             Ready to Print & Release
           </span>
-          <span className="font-black text-pink-700 text-lg">{printing}</span>
+          <span className="font-black text-pink-700 text-xl">{printing}</span>
         </div>
         <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
           <div
@@ -357,7 +357,7 @@ export function ReportProgressStats({ data }) {
             style={{ width: `${progressPct}%` }}
           />
         </div>
-        <div className="flex justify-between text-[10px] text-slate-500 pt-1.5 mt-1 border-t border-pink-100">
+        <div className="flex justify-between text-xs text-slate-500 pt-1.5 mt-1 border-t border-pink-100">
           <span>Verification Velocity: <strong className="text-slate-800">{progressPct}%</strong></span>
           <span>Queue Total: <strong className="text-slate-800">{total}</strong></span>
         </div>
@@ -368,11 +368,11 @@ export function ReportProgressStats({ data }) {
           <div key={item.label} className="p-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-              <span className="font-semibold text-slate-700 text-[11px]">{item.label}</span>
+              <span className="font-semibold text-slate-700 text-[13px]">{item.label}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-slate-500 text-[11px]">{item.count}</span>
-              <span className="font-bold text-slate-900 text-[11px] w-12 text-right">{item.percentage}%</span>
+              <span className="font-mono text-slate-500 text-[13px]">{item.count}</span>
+              <span className="font-bold text-slate-900 text-[13px] w-12 text-right">{item.percentage}%</span>
             </div>
           </div>
         ))}

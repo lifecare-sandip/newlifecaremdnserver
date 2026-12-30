@@ -34,11 +34,11 @@ export default function DoctorLeaderboard({ patients = [] }) {
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-sm text-slate-900 tracking-tight flex items-center gap-2">
+        <h3 className="font-bold text-base text-slate-900 tracking-tight flex items-center gap-2">
           <Stethoscope className="w-4 h-4 text-indigo-600" />
           <span>Top Referring Clinicians</span>
         </h3>
-        <span className="text-[10px] uppercase font-bold text-slate-400">Today</span>
+        <span className="text-xs uppercase font-bold text-slate-400">Today</span>
       </div>
 
       <div className="space-y-2.5">
@@ -49,7 +49,7 @@ export default function DoctorLeaderboard({ patients = [] }) {
           >
             <div className="flex items-center gap-2.5">
               <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${
+                className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-sm ${
                   idx === 0
                     ? 'bg-amber-100 text-amber-800'
                     : idx === 1
@@ -59,9 +59,9 @@ export default function DoctorLeaderboard({ patients = [] }) {
               >
                 {idx + 1}
               </div>
-              <div className="text-xs font-bold text-slate-800">{doc.name}</div>
+              <div className="text-sm font-bold text-slate-800">{doc.name}</div>
             </div>
-            <span className="text-xs font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
+            <span className="text-sm font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
               {doc.count} {doc.count === 1 ? 'Patient' : 'Patients'}
             </span>
           </div>
@@ -70,12 +70,12 @@ export default function DoctorLeaderboard({ patients = [] }) {
 
       {/* Clinical Notice Bulletin */}
       <div className="pt-3 border-t border-slate-100">
-        <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 text-xs space-y-1">
+        <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 text-sm space-y-1">
           <div className="flex items-center gap-1.5 font-bold text-indigo-900">
             <BellRing className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
             <span>LIS Operational Notice</span>
           </div>
-          <p className="text-[11px] text-indigo-950/80 leading-relaxed">
+          <p className="text-[13px] text-indigo-950/80 leading-relaxed">
             All morning biochemistry and haematology controls have passed within &plusmn;2 SD. Master data cache automatically refreshed every 24 hours.
           </p>
         </div>

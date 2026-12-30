@@ -15,7 +15,7 @@ import {
   PanelLeftClose,
   PanelLeft,
   FlaskConical,
-  ShieldCheck,
+  Percent,
   Database,
   FileText,
   CreditCard,
@@ -91,12 +91,14 @@ export default function Sidebar({ onOpenNewPatient }) {
   const location = useLocation();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
 
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth < 1280;
-    }
-    return false;
-  });
+  const isResultsRoute = location.pathname.startsWith('/results');
+  const [collapseChoice, setCollapseChoice] = useState({ forResults: null, value: null });
+  const defaultCollapsed =
+    isResultsRoute || (typeof window !== 'undefined' && window.innerWidth < 1280);
+  const collapsed =
+    collapseChoice.value !== null && collapseChoice.forResults === isResultsRoute
+      ? collapseChoice.value
+      : defaultCollapsed;
 
   const {
     activePatient,
@@ -214,7 +216,7 @@ export default function Sidebar({ onOpenNewPatient }) {
           </div>
 
           <button
-            onClick={() => setCollapsed(!collapsed)}
+            onClick={() => setCollapseChoice({ forResults: isResultsRoute, value: !collapsed })}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
           >
@@ -507,18 +509,6 @@ export default function Sidebar({ onOpenNewPatient }) {
             {!collapsed && <span>Results Entry</span>}
           </NavLink>
 
-          {/* Doctor Verifications */}
-          <NavLink
-            to="/approvals"
-            className={({ isActive }) =>
-              navItemClass(isActive, 'bg-teal-50 text-teal-700 font-bold')
-            }
-            title="Pathologist Approvals & Sign-Off"
-          >
-            <ShieldCheck className="w-4 h-4 text-teal-600 shrink-0" />
-            {!collapsed && <span>Approvals & Sign-Off</span>}
-          </NavLink>
-
           {/* Billing & Invoices */}
           <NavLink
             to="/billing"
@@ -529,6 +519,18 @@ export default function Sidebar({ onOpenNewPatient }) {
           >
             <Receipt className="w-4 h-4 text-emerald-600 shrink-0" />
             {!collapsed && <span>Billing & Invoices</span>}
+          </NavLink>
+
+          {/* Doctor & Agent Commissions */}
+          <NavLink
+            to="/commissions"
+            className={({ isActive }) =>
+              navItemClass(isActive, 'bg-purple-50 text-purple-700 font-bold')
+            }
+            title="Referring Doctor & Agent Commissions"
+          >
+            <Percent className="w-4 h-4 text-purple-600 shrink-0" />
+            {!collapsed && <span>Commissions</span>}
           </NavLink>
 
           {/* Master Catalogs with Interactive Category Dropdown */}

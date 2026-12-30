@@ -13,6 +13,8 @@ export const API_PASSWORD_UPDATE = "PASSWORDUPDATE";
 export const API_PASSWORD_FORGET = "PASSWORDFORGET";
 export const API_PASSWORD_RESET = "PASSWORDRESET";
 export const API_BILL_DELETE = "BILLDELETE";
+export const API_BILL_COUPON_ADD = "BILLCOUPONADD";
+export const API_BILL_COUPON_REMOVE = "BILLCOUPONREMOVE";
 export const API_GET_HEARTBEAT = "GETHEARTBEAT";
 
 export const UPSTREAM_ERROR_MAP = {
@@ -751,6 +753,7 @@ class UpstreamService {
           due,
           paymentLines,
           testList: b['Test List'] || [],
+          coupon: String(b['Coupon'] ?? b.coupon ?? b.couponCode ?? '').trim(),
           billUrl: (() => {
             let u = billData?.payLoadJSON?.billUrl || '';
             if (!u) return '';

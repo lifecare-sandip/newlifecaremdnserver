@@ -54,10 +54,10 @@ export default function AnalyticsGridCard({
             {icon || <BarChart3 className="w-4 h-4" />}
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs font-extrabold text-slate-900 tracking-tight leading-snug truncate">
+            <h3 className="text-sm font-extrabold text-slate-900 tracking-tight leading-snug truncate">
               {title}
             </h3>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mt-0.5">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mt-0.5">
               {category}
             </span>
           </div>
@@ -65,7 +65,7 @@ export default function AnalyticsGridCard({
 
         {badge && (
           <span
-            className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border font-mono shrink-0 shadow-2xs ${getBadgeStyle()}`}
+            className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border font-mono shrink-0 shadow-2xs ${getBadgeStyle()}`}
           >
             {badge}
           </span>
@@ -91,10 +91,10 @@ export default function AnalyticsGridCard({
         <div className="px-4 py-2.5 bg-slate-50/60 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-2">
           {highlights.map((h, idx) => (
             <div key={idx} className="flex flex-col min-w-0">
-              <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 truncate">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 truncate">
                 {h.label}
               </span>
-              <span className={`text-xs font-black font-mono tracking-tight mt-0.5 ${h.color || 'text-slate-800'}`}>
+              <span className={`text-sm font-black font-mono tracking-tight mt-0.5 ${h.color || 'text-slate-800'}`}>
                 {h.value}
               </span>
             </div>
@@ -104,7 +104,7 @@ export default function AnalyticsGridCard({
 
       {/* Action Footer with Detailed Analysis Button */}
       <div className="p-3 px-4 bg-slate-50/90 border-t border-slate-100 flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-semibold text-slate-400 flex items-center gap-1">
+        <span className="text-xs font-semibold text-slate-400 flex items-center gap-1">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse" />
           <span>Real-time Telemetry</span>
         </span>
@@ -112,7 +112,7 @@ export default function AnalyticsGridCard({
         <button
           type="button"
           onClick={onViewDetails}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-blue-50/80 active:scale-95 text-blue-700 hover:text-blue-900 border border-slate-200 hover:border-blue-300 rounded-xl text-xs font-bold shadow-2xs transition-all cursor-pointer group-hover:border-blue-300 group-hover:shadow-xs"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-blue-50/80 active:scale-95 text-blue-700 hover:text-blue-900 border border-slate-200 hover:border-blue-300 rounded-xl text-sm font-bold shadow-2xs transition-all cursor-pointer group-hover:border-blue-300 group-hover:shadow-xs"
           title={`View exhaustive breakdown and operational metrics for ${title}`}
         >
           <span>{detailButtonLabel}</span>

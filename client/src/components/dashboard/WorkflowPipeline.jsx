@@ -76,13 +76,13 @@ export default function WorkflowPipeline({
     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4">
         <div>
-          <h3 className="font-bold text-sm text-slate-900 tracking-tight flex items-center gap-2">
+          <h3 className="font-bold text-base text-slate-900 tracking-tight flex items-center gap-2">
             <span>Laboratory Workflow Pipeline</span>
-            <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full border border-slate-200">
+            <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full border border-slate-200">
               Live Stage Tracker
             </span>
           </h3>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             Click any clinical stage to isolate patients currently in that phase
           </p>
         </div>
@@ -90,7 +90,7 @@ export default function WorkflowPipeline({
         {activeStage && (
           <button
             onClick={() => onSelectStage('')}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
+            className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
           >
             Clear Stage Filter &times;
           </button>
@@ -124,13 +124,13 @@ export default function WorkflowPipeline({
                     <Icon className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <div className="font-bold text-xs text-slate-900">{stage.name}</div>
-                    <div className="text-[10px] text-slate-400 font-medium">{stage.subtitle}</div>
+                    <div className="font-bold text-sm text-slate-900">{stage.name}</div>
+                    <div className="text-xs text-slate-400 font-medium">{stage.subtitle}</div>
                   </div>
                 </div>
 
                 <span
-                  className={`text-xs font-extrabold px-2 py-0.5 rounded-md ${
+                  className={`text-sm font-extrabold px-2 py-0.5 rounded-md ${
                     isActive ? 'bg-indigo-600 text-white' : stage.badgeBg
                   }`}
                 >
@@ -155,7 +155,7 @@ export default function WorkflowPipeline({
                   style={{ width: `${Math.max(8, percentage)}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1.5">
+              <div className="flex items-center justify-between text-xs text-slate-400 mt-1.5">
                 <span>{percentage}% of active orders</span>
                 {isActive && <span className="font-bold text-indigo-600">Active</span>}
               </div>

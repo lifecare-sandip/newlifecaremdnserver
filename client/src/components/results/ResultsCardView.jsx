@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Save,
   Calculator,
@@ -35,6 +35,7 @@ import {
 } from '../../utils/labTestUtils.js';
 import { useMaster } from '../../context/context.master.jsx';
 import { isFeatureEnabled } from '../../config/labConfig.js';
+import SmartPromptDropdown from './SmartPromptDropdown.jsx';
 
 export default function ResultsCardView({
   reports = [],
@@ -57,6 +58,7 @@ export default function ResultsCardView({
   onUploadOrder,
   onDownloadResult,
   onOpenEditReport,
+  getSuggestions = () => [],
 }) {
   const {
     tests: contextMasterTests = [],
@@ -66,6 +68,45 @@ export default function ResultsCardView({
     packages: masterPackages = [],
   } = useMaster();
   const activeMasterTests = masterTests || contextMasterTests || [];
+  const [focusedReportId, setFocusedReportId] = useState(null);
+  const [focusedAnchorEl, setFocusedAnchorEl] = useState(null);
+  const [promptDismissedId, setPromptDismissedId] = useState(null);
+  const [highlightedPromptIdx, setHighlightedPromptIdx] = useState(-1);
+
+  const focusedReport = useMemo(
+    () => reports.find((r) => r.reportId === focusedReportId) || null,
+    [reports, focusedReportId]
+  );
+
+  const focusedSuggestions =
+    focusedReport && promptDismissedId !== focusedReport.reportId
+      ? getSuggestions(focusedReport.testName, (resultsState[focusedReport.reportId] || {}).resultData)
+      : [];
+
+  const handlePromptKeyDown = (e, report, current) => {
+    const activeList =
+      report && promptDismissedId !== report.reportId
+        ? getSuggestions(report.testName, current.resultData)
+        : [];
+    if (activeList.length === 0) return;
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setPromptDismissedId(report.reportId);
+      setHighlightedPromptIdx(-1);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedPromptIdx((prev) => (prev + 1) % activeList.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedPromptIdx((prev) => (prev <= 0 ? activeList.length - 1 : prev - 1));
+    } else if (e.key === 'Enter' && highlightedPromptIdx >= 0 && activeList[highlightedPromptIdx]) {
+      e.preventDefault();
+      onInputChange(report.reportId, 'resultData', activeList[highlightedPromptIdx]);
+      setPromptDismissedId(report.reportId);
+      setHighlightedPromptIdx(-1);
+    }
+  };
 
   const groupedSections = useMemo(
     () => groupReportsForEntry(reports, masterProfiles, masterPackages),
@@ -98,15 +139,15 @@ export default function ResultsCardView({
     return (
       <div className={`${isNested ? 'px-2.5 py-1 rounded-lg' : 'px-3 py-1.5 rounded-xl'} border flex items-center justify-between gap-2 ${headerBg}`}>
         <div className="flex items-center gap-2 min-w-0">
-          <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold uppercase tracking-wider shrink-0 shadow-2xs ${badgeClass}`}>
+          <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-extrabold uppercase tracking-wider shrink-0 shadow-2xs ${badgeClass}`}>
             <SectionIcon className="w-2.5 h-2.5" />
             <span>{badgeText}</span>
           </span>
-          <span className={`font-extrabold tracking-tight truncate ${isNested ? 'text-[11px]' : 'text-xs'}`}>
+          <span className={`font-extrabold tracking-tight truncate ${isNested ? 'text-[13px]' : 'text-sm'}`}>
             {kind === 'TEST' ? 'Individual Tests' : label}
           </span>
         </div>
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 border border-slate-200/80 text-slate-700 shrink-0">
+        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/80 border border-slate-200/80 text-slate-700 shrink-0">
           {count} {count === 1 ? 'Test' : 'Tests'}
         </span>
       </div>
@@ -168,8 +209,8 @@ export default function ResultsCardView({
           >
             {/* Left Vertical Ribbon (e.g. IMMUPA / BIOCH) */}
             <div className="w-7 sm:w-8 bg-[#1a388a] text-white flex flex-col items-center justify-center shrink-0 select-none py-2 px-1">
-              <span className="text-[10px] font-black uppercase tracking-widest [writing-mode:vertical-rl] rotate-180">
-                {getDepartmentDisplayName(report.deptName, tube.department, masterDepartments) || 'LAB'}
+              <span className="text-xs font-black uppercase tracking-widest [writing-mode:vertical-rl] rotate-180">
+                {report.deptDisplayName || getDepartmentDisplayName(report.deptName, tube.department, masterDepartments) || 'LAB'}
               </span>
             </div>
 
@@ -179,7 +220,7 @@ export default function ResultsCardView({
                 {/* Top row: Brown profile pill and Red circular tube button */}
                 <div className="flex items-center justify-between gap-1.5 mb-2">
                   <span
-                    className="inline-flex items-center text-[11px] font-bold text-white bg-[#823a1a] px-2.5 py-0.5 rounded-md shadow-2xs truncate max-w-[190px]"
+                    className="inline-flex items-center text-[13px] font-bold text-white bg-[#823a1a] px-2.5 py-0.5 rounded-md shadow-2xs truncate max-w-[190px]"
                     title={activeSection.kind !== 'TEST' ? activeSection.label : tube.department}
                   >
                     {activeSection.kind !== 'TEST' ? activeSection.label : (tube.department || 'LAB')}
@@ -199,26 +240,26 @@ export default function ResultsCardView({
                 {/* Test Name & Method Subtitle */}
                 <div className="mb-2.5">
                   <h4
-                    className={`font-black text-base tracking-tight text-[#162d59] leading-snug ${
+                    className={`font-black text-lg tracking-tight text-[#162d59] leading-snug ${
                       isDeleted ? 'line-through text-slate-400' : ''
                     }`}
                   >
                     {report.testName}
                   </h4>
-                  <div className="text-xs font-bold text-slate-600 uppercase mt-0.5 tracking-wider">
+                  <div className="text-sm font-bold text-slate-600 uppercase mt-0.5 tracking-wider">
                     {report.method || report.sampleType || tube.department || 'Standard'}
                   </div>
                 </div>
 
                 {/* Observed Reading Green Badge & Arrow Trend Controls */}
                 <div className="flex items-center justify-between gap-2 mb-2.5">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#156e3b] text-white font-mono font-bold text-xs shadow-xs min-w-[125px]">
-                    <span className="text-sm">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#156e3b] text-white font-mono font-bold text-sm shadow-xs min-w-[125px]">
+                    <span className="text-base">
                       {current.resultData !== undefined && current.resultData !== ''
                         ? current.resultData
                         : getDefaultHealthyValue(report.refRange, report.testName) || '0'}
                     </span>
-                    <span className="text-[11px] text-emerald-200 font-sans font-medium">
+                    <span className="text-[13px] text-emerald-200 font-sans font-medium">
                       {formatUnitName(report.unit || report.unitName, masterUnits)}
                     </span>
                     <button
@@ -241,10 +282,10 @@ export default function ResultsCardView({
                             onInputChange(report.reportId, 'resultData', lowVal);
                           }
                         }}
-                        className="w-7 h-7 rounded-lg bg-[#10b981] hover:bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs transition-all active:scale-95 cursor-pointer"
+                        className="w-7 h-7 rounded-lg bg-[#10b981] hover:bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-2xs transition-all active:scale-95 cursor-pointer"
                         title="Set lower reference limit or downward trend"
                       >
-                        <span className="w-4 h-4 rounded-full border border-white flex items-center justify-center text-[10px]">
+                        <span className="w-4 h-4 rounded-full border border-white flex items-center justify-center text-xs">
                           ↓
                         </span>
                       </button>
@@ -257,10 +298,10 @@ export default function ResultsCardView({
                             onInputChange(report.reportId, 'resultData', highVal);
                           }
                         }}
-                        className="w-7 h-7 rounded-lg bg-[#10b981] hover:bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-2xs transition-all active:scale-95 cursor-pointer"
+                        className="w-7 h-7 rounded-lg bg-[#10b981] hover:bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-2xs transition-all active:scale-95 cursor-pointer"
                         title="Set upper reference limit or upward trend"
                       >
-                        <span className="w-4 h-4 rounded-full border border-white flex items-center justify-center text-[10px]">
+                        <span className="w-4 h-4 rounded-full border border-white flex items-center justify-center text-xs">
                           ↑
                         </span>
                       </button>
@@ -286,10 +327,10 @@ export default function ResultsCardView({
                                 : 'bg-[#f4e8fb] border-purple-200'
                             }`}
                           >
-                            <span className="font-mono font-bold text-xs text-purple-950">
+                            <span className="font-mono font-bold text-sm text-purple-950">
                               v{v.num}
                             </span>
-                            <span className="font-extrabold text-xs text-slate-900 font-mono truncate">
+                            <span className="font-extrabold text-sm text-slate-900 font-mono truncate">
                               {v.val} {formatUnitName(report.unit || report.unitName, masterUnits)}
                             </span>
                           </div>
@@ -301,7 +342,7 @@ export default function ResultsCardView({
                                 onInputChange(report.reportId, 'resultData', v.val);
                                 if (onSetDefaultResult) onSetDefaultResult(report.reportId, v.num);
                               }}
-                              className="shrink-0 inline-flex items-center gap-1 bg-[#e11d2b] hover:bg-red-700 active:scale-95 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-xs transition-all cursor-pointer"
+                              className="shrink-0 inline-flex items-center gap-1 bg-[#e11d2b] hover:bg-red-700 active:scale-95 text-white font-bold text-sm px-3 py-1.5 rounded-xl shadow-xs transition-all cursor-pointer"
                               title={`Set v${v.num} (${v.val}) as Default Result`}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -320,9 +361,24 @@ export default function ResultsCardView({
                     <input
                       type="text"
                       value={current.resultData || ''}
-                      onChange={(e) => onInputChange(report.reportId, 'resultData', e.target.value)}
+                      onChange={(e) => {
+                        setPromptDismissedId(null);
+                        setHighlightedPromptIdx(-1);
+                        onInputChange(report.reportId, 'resultData', e.target.value);
+                      }}
+                      onKeyDown={(e) => handlePromptKeyDown(e, report, current)}
+                      onFocus={(e) => {
+                        setFocusedReportId(report.reportId);
+                        setFocusedAnchorEl(e.currentTarget);
+                        setPromptDismissedId(null);
+                        setHighlightedPromptIdx(-1);
+                      }}
+                      onBlur={() => {
+                        setFocusedReportId(null);
+                        setFocusedAnchorEl(null);
+                      }}
                       placeholder={getDefaultHealthyValue(report.refRange, report.testName) || 'Enter reading'}
-                      className={`w-full pl-2.5 pr-18 py-1 rounded-xl text-xs font-mono font-bold transition-all border outline-none ${inputHighlightClass}`}
+                      className={`w-full pl-2.5 pr-18 py-1 rounded-xl text-sm font-mono font-bold transition-all border outline-none ${inputHighlightClass}`}
                     />
                     <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
                       {hasUnsavedVal || isSaving ? (
@@ -373,18 +429,18 @@ export default function ResultsCardView({
                           )}
                         </>
                       )}
-                      <span className="text-[10px] font-mono font-semibold text-slate-500">
+                      <span className="text-xs font-mono font-semibold text-slate-500">
                         {formatUnitName(report.unit || report.unitName, masterUnits)}
                       </span>
                     </div>
                   </div>
                 ) : (
                   <div
-                    className="w-full px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-between mt-2 select-none"
+                    className="w-full px-2.5 py-1.5 rounded-xl text-sm font-mono font-bold bg-slate-100 text-slate-600 border border-slate-200 flex items-center justify-between mt-2 select-none"
                     title="Result entry option is disabled for this test parameter"
                   >
                     <span className="truncate">{current.resultData || '—'} {formatUnitName(report.unit || report.unitName, masterUnits)}</span>
-                    <span className="text-[9px] font-extrabold text-slate-400 uppercase bg-slate-200/80 px-1.5 py-0.5 rounded">
+                    <span className="text-[11px] font-extrabold text-slate-400 uppercase bg-slate-200/80 px-1.5 py-0.5 rounded">
                       Entry Disabled
                     </span>
                   </div>
@@ -397,7 +453,7 @@ export default function ResultsCardView({
                 <button
                   type="button"
                   onClick={() => onOpenEditReport && onOpenEditReport(report)}
-                  className="w-full py-2 bg-[#3b5ae8] hover:bg-blue-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2 bg-[#3b5ae8] hover:bg-blue-700 active:scale-95 text-white font-bold text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Edit className="w-3.5 h-3.5" />
                   <span>Edit Report</span>
@@ -408,7 +464,7 @@ export default function ResultsCardView({
                   <div className="min-w-0">
                     {evalRes.status !== 'EMPTY' ? (
                       <span
-                        className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-1.5 py-0.5 rounded border shadow-2xs truncate ${
+                        className={`inline-flex items-center gap-1 text-xs font-extrabold px-1.5 py-0.5 rounded border shadow-2xs truncate ${
                           evalRes.status.includes('PANIC')
                             ? 'bg-rose-600 text-white border-rose-700 animate-pulse shadow-rose-300'
                             : evalRes.status === 'REACTIVE'
@@ -429,7 +485,7 @@ export default function ResultsCardView({
                         <span className="truncate">{evalRes.label}</span>
                       </span>
                     ) : (
-                      <span className="text-[10px] text-slate-400 italic">Ref: {report.refRange || 'Standard'}</span>
+                      <span className="text-xs text-slate-400 italic">Ref: {report.refRange || 'Standard'}</span>
                     )}
                   </div>
 
@@ -440,7 +496,7 @@ export default function ResultsCardView({
                         onClick={() => onRestoreReport && onRestoreReport(report)}
                         disabled={isDeleting}
                         title="Restore test parameter"
-                        className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs px-2.5 py-1 rounded-md shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-sm px-2.5 py-1 rounded-md shadow-2xs transition-all cursor-pointer disabled:opacity-50"
                       >
                         {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
                         <span>Restore</span>
@@ -498,7 +554,7 @@ export default function ResultsCardView({
                             onClick={() => onSaveSingle(report)}
                             disabled={isSaving}
                             title="Save result"
-                            className={`p-1 px-1.5 font-bold text-xs rounded-md shadow-2xs transition-all cursor-pointer ${
+                            className={`p-1 px-1.5 font-bold text-sm rounded-md shadow-2xs transition-all cursor-pointer ${
                               hasUnsavedVal
                                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95'
                                 : 'bg-indigo-600 hover:bg-indigo-700 text-white'
@@ -526,7 +582,7 @@ export default function ResultsCardView({
                   : 'bg-[#15803d]'
               }`}
             >
-              <span className="text-[10px] font-black uppercase tracking-widest [writing-mode:vertical-rl] rotate-180">
+              <span className="text-xs font-black uppercase tracking-widest [writing-mode:vertical-rl] rotate-180">
                 {phase.shortLabel || 'RECEIVED'}
               </span>
             </div>
@@ -562,6 +618,19 @@ export default function ResultsCardView({
           </div>
         );
       })}
+      <SmartPromptDropdown
+        isOpen={Boolean(focusedReport && focusedSuggestions.length > 0)}
+        anchorEl={focusedAnchorEl}
+        suggestions={focusedSuggestions}
+        highlightedIdx={highlightedPromptIdx}
+        onHover={setHighlightedPromptIdx}
+        onSelect={(phrase) => {
+          if (!focusedReport) return;
+          onInputChange(focusedReport.reportId, 'resultData', phrase);
+          setPromptDismissedId(focusedReport.reportId);
+          setHighlightedPromptIdx(-1);
+        }}
+      />
     </div>
   );
 }

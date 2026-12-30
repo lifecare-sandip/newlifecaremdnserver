@@ -131,6 +131,31 @@ export const config = {
 
   betterStackUrl: cleanBase(optionalStr('betterStackUrl', '')),
 
+  // Multi-Lab Smart Result Prompt API v3.1 (secret stays strictly on Node.js backend)
+  prompt: (() => {
+    const rawPromptEndpoint = cleanBase(
+      optionalStr(
+        'promptEndpoint',
+        optionalStr('promptApiUrl', process.env.PROMPT_ENDPOINT || process.env.PROMPT_API_URL || cleanUpstreamDomain)
+      )
+    );
+    const endpoint = rawPromptEndpoint
+      ? (rawPromptEndpoint.toLowerCase().endsWith('/api/prompts/batch')
+          ? rawPromptEndpoint
+          : `${rawPromptEndpoint}/api/prompts/batch`)
+      : '';
+    const apiUrl = endpoint.replace(/\/api\/prompts\/batch$/i, '');
+    return {
+      endpoint,
+      apiUrl,
+      secret: optionalStr(
+        'promptSecretKey',
+        optionalStr('promptSecret', process.env.PROMPT_SECRET_KEY || process.env.PROMPT_SECRET || '')
+      ),
+      ttlSeconds: 12 * 3600,
+    };
+  })(),
+
   // 24 Hour TTL for Master Data Lists
   cacheTtlSeconds: parseInt(process.env.CACHE_TTL_SECONDS, 10) || 86400, // 24 hours
 };

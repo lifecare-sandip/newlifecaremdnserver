@@ -34,6 +34,7 @@ import {
 import { useMaster } from '../../context/context.master.jsx';
 import { normalizeHex6 } from '../common/HexColorPicker.jsx';
 import { isFeatureEnabled } from '../../config/labConfig.js';
+import SmartPromptDropdown from './SmartPromptDropdown.jsx';
 
 export default function ResultsTableView({
   reports = [],
@@ -56,6 +57,7 @@ export default function ResultsTableView({
   onUploadOrder,
   onDownloadResult,
   onOpenEditReport,
+  getSuggestions = () => [],
 }) {
   const {
     tests: contextMasterTests = [],
@@ -66,6 +68,9 @@ export default function ResultsTableView({
   } = useMaster();
   const activeMasterTests = masterTests || contextMasterTests || [];
   const [focusedIndex, setFocusedIndex] = useState(null);
+  const [focusedAnchorEl, setFocusedAnchorEl] = useState(null);
+  const [promptDismissedId, setPromptDismissedId] = useState(null);
+  const [highlightedPromptIdx, setHighlightedPromptIdx] = useState(-1);
   const inputRefs = useRef([]);
 
   const groupedSections = useMemo(
@@ -78,12 +83,47 @@ export default function ResultsTableView({
     [groupedSections]
   );
 
-
+  const focusedReport = focusedIndex !== null ? orderedReports[focusedIndex] || null : null;
+  const focusedSuggestions =
+    focusedReport && promptDismissedId !== focusedReport.reportId
+      ? getSuggestions(focusedReport.testName, (resultsState[focusedReport.reportId] || {}).resultData)
+      : [];
 
   const handleKeyDown = (e, idx, report) => {
+    const current = resultsState[report?.reportId] || {};
+    const activeList =
+      report && promptDismissedId !== report.reportId
+        ? getSuggestions(report.testName, current.resultData)
+        : [];
+
+    if (activeList.length > 0) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setPromptDismissedId(report.reportId);
+        setHighlightedPromptIdx(-1);
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setHighlightedPromptIdx((prev) => (prev + 1) % activeList.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setHighlightedPromptIdx((prev) => (prev <= 0 ? activeList.length - 1 : prev - 1));
+        return;
+      }
+      if (e.key === 'Enter' && highlightedPromptIdx >= 0 && activeList[highlightedPromptIdx]) {
+        e.preventDefault();
+        onInputChange(report.reportId, 'resultData', activeList[highlightedPromptIdx]);
+        setPromptDismissedId(report.reportId);
+        setHighlightedPromptIdx(-1);
+        return;
+      }
+    }
+
     if (e.key === 'Enter') {
       e.preventDefault();
-      const current = resultsState[report?.reportId] || {};
       const hasUnsaved = current.resultData !== (report?.resultData || '');
       if (hasUnsaved && onSaveSingle && report) {
         onSaveSingle(report);
@@ -150,27 +190,27 @@ export default function ResultsTableView({
       data-lenis-prevent="true"
       className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden w-full"
     >
-      <div className="overflow-x-auto max-h-[calc(100vh-240px)]">
-        <table className="w-full table-fixed text-left border-collapse text-xs">
+      <div className="overflow-x-auto max-h-[calc(100vh-190px)]">
+        <table className="w-full table-fixed text-left border-collapse text-sm">
           <colgroup>
             <col style={{ width: '3%' }} />
-            <col style={{ width: '25%' }} />
+            <col style={{ width: '27%' }} />
             <col style={{ width: '8%' }} />
-            <col style={{ width: '21%' }} />
+            <col style={{ width: '25%' }} />
             <col style={{ width: '7%' }} />
             <col style={{ width: '9%' }} />
-            <col style={{ width: '15%' }} />
+            <col style={{ width: '9%' }} />
             <col style={{ width: '12%' }} />
           </colgroup>
           <thead className="sticky top-0 bg-slate-100/95 backdrop-blur-xs z-20 border-b border-slate-200 select-none shadow-2xs">
-            <tr className="text-[10px] font-extrabold text-slate-700 uppercase tracking-wider">
+            <tr className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
               <th className="py-1.5 px-1 text-center">#</th>
               <th className="py-1.5 px-1.5">Test Parameter</th>
               <th className="py-1.5 px-1 text-center">Phase</th>
               <th className="py-1.5 px-1.5">Observed Reading</th>
               <th className="py-1.5 px-1">Unit</th>
               <th className="py-1.5 px-1">Ref Range</th>
-              <th className="py-1.5 px-1 text-left text-[9.5px]">Evaluation</th>
+              <th className="py-1.5 px-1 text-left text-xs">Evaluation</th>
               <th className="py-1.5 px-1.5 text-right">Action</th>
             </tr>
           </thead>
@@ -237,7 +277,7 @@ export default function ResultsTableView({
                           title="Unsaved modifications"
                         />
                       )}
-                      <span className="font-mono font-bold text-slate-500 text-[10.5px]">
+                      <span className="font-mono font-bold text-slate-500 text-xs">
                         {idx + 1}
                       </span>
                     </div>
@@ -255,7 +295,7 @@ export default function ResultsTableView({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1 min-w-0">
                           <span
-                            className={`font-bold text-[11px] leading-tight truncate block ${
+                            className={`font-bold text-[13px] leading-tight truncate block ${
                               isDeleted ? 'line-through text-slate-400' : 'text-slate-900'
                             }`}
                             title={report.testName}
@@ -264,7 +304,7 @@ export default function ResultsTableView({
                           </span>
                           {phase.phaseId === 'RECEIVED' && (
                             <span
-                              className="inline-flex items-center gap-0.5 text-[8px] font-bold text-cyan-800 bg-cyan-100 border border-cyan-300 px-1 py-0.2 rounded shrink-0"
+                              className="inline-flex items-center gap-0.5 text-[11px] font-bold text-cyan-800 bg-cyan-100 border border-cyan-300 px-1 py-0.2 rounded shrink-0"
                               title="Auto-received from laboratory analyzer"
                             >
                               <Cpu className="w-2.5 h-2.5 text-cyan-700" />
@@ -287,8 +327,8 @@ export default function ResultsTableView({
                             />
                           )}
                         </div>
-                        <div className="text-[9.5px] text-slate-400 truncate flex items-center gap-1 leading-tight mt-0.5">
-                          <span className="truncate">{getDepartmentDisplayName(report.deptName, tube.department, masterDepartments)}</span>
+                        <div className="text-xs text-slate-400 truncate flex items-center gap-1 leading-tight mt-0.5">
+                          <span className="truncate">{report.deptDisplayName || getDepartmentDisplayName(report.deptName, tube.department, masterDepartments)}</span>
                           <span className="shrink-0">•</span>
                           <span className="shrink-0">{tube.tubeName}</span>
                         </div>
@@ -299,7 +339,7 @@ export default function ResultsTableView({
                   {/* Phase Status */}
                   <td className="py-1 px-1 text-center overflow-hidden">
                     <span
-                      className={`inline-flex items-center gap-1 text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-full border shadow-2xs ${phase.theme.badgeBg}`}
+                      className={`inline-flex items-center gap-1 text-[11px] font-extrabold px-1.5 py-0.5 rounded-full border shadow-2xs ${phase.theme.badgeBg}`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${phase.theme.dot} shrink-0`} />
                       <span className="truncate">{phase.shortLabel}</span>
@@ -315,10 +355,22 @@ export default function ResultsTableView({
                             ref={(el) => (inputRefs.current[idx] = el)}
                             type="text"
                             value={current.resultData || ''}
-                            onChange={(e) => onInputChange(report.reportId, 'resultData', e.target.value)}
+                            onChange={(e) => {
+                              setPromptDismissedId(null);
+                              setHighlightedPromptIdx(-1);
+                              onInputChange(report.reportId, 'resultData', e.target.value);
+                            }}
                             onKeyDown={(e) => handleKeyDown(e, idx, report)}
-                            onFocus={() => setFocusedIndex(idx)}
-                            onBlur={() => setFocusedIndex(null)}
+                            onFocus={(e) => {
+                              setFocusedIndex(idx);
+                              setFocusedAnchorEl(e.currentTarget);
+                              setPromptDismissedId(null);
+                              setHighlightedPromptIdx(-1);
+                            }}
+                            onBlur={() => {
+                              setFocusedIndex(null);
+                              setFocusedAnchorEl(null);
+                            }}
                             placeholder={getDefaultHealthyValue(report.refRange, report.testName) || 'Enter reading'}
                             className={`w-full pl-2.5 ${
                               hasUnsavedVal || isSaving
@@ -328,7 +380,7 @@ export default function ResultsTableView({
                                 : permissions.possibleCalculate || permissions.possibleDownload
                                 ? 'pr-8'
                                 : 'pr-2.5'
-                            } py-1 rounded-lg text-xs font-mono font-bold transition-all border outline-none ${inputHighlightClass}`}
+                            } py-1 rounded-lg text-sm font-mono font-bold transition-all border outline-none ${inputHighlightClass}`}
                           />
                           {hasUnsavedVal || isSaving ? (
                             /* When user starts typing / has unsaved edits, swap to Save button */
@@ -398,13 +450,13 @@ export default function ResultsTableView({
 
                           return (
                             <div className="flex items-center gap-1.5 mt-1.5 flex-wrap select-none">
-                              <span className="text-[9px] text-purple-800 font-bold uppercase tracking-wider">Runs:</span>
+                              <span className="text-[11px] text-purple-800 font-bold uppercase tracking-wider">Runs:</span>
                               {vers.map((v) => {
                                 const isDefault = String(current.resultData || '').trim() === String(v.val).trim();
                                 return (
                                   <div
                                     key={v.num}
-                                    className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg border transition-all ${
+                                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg border transition-all ${
                                       isDefault
                                         ? 'bg-purple-100 border-purple-400 font-bold text-purple-950 shadow-2xs'
                                         : 'bg-[#f6effe] border-purple-200 text-slate-800'
@@ -412,7 +464,7 @@ export default function ResultsTableView({
                                   >
                                     <span className="font-mono font-bold">v{v.num}: {v.val}</span>
                                     {isDefault ? (
-                                      <span className="text-[9px] font-extrabold text-emerald-700 ml-1">✓ Default</span>
+                                      <span className="text-[11px] font-extrabold text-emerald-700 ml-1">✓ Default</span>
                                     ) : (
                                       <button
                                         type="button"
@@ -420,7 +472,7 @@ export default function ResultsTableView({
                                           onInputChange(report.reportId, 'resultData', v.val);
                                           if (onSetDefaultResult) onSetDefaultResult(report.reportId, v.num);
                                         }}
-                                        className="ml-1 bg-red-600 hover:bg-red-700 active:scale-95 text-white font-bold text-[9px] px-1.5 py-0.2 rounded cursor-pointer shadow-2xs transition-all"
+                                        className="ml-1 bg-red-600 hover:bg-red-700 active:scale-95 text-white font-bold text-[11px] px-1.5 py-0.2 rounded cursor-pointer shadow-2xs transition-all"
                                         title={`Set Version v${v.num} (${v.val}) as Default Result`}
                                       >
                                         ✓ Set
@@ -435,11 +487,11 @@ export default function ResultsTableView({
                       </>
                     ) : (
                       <div
-                        className="w-full px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100/90 text-slate-600 border border-slate-200 select-none flex items-center justify-between"
+                        className="w-full px-2.5 py-1 rounded-lg text-sm font-mono font-semibold bg-slate-100/90 text-slate-600 border border-slate-200 select-none flex items-center justify-between"
                         title="Result entry option is disabled for this test parameter"
                       >
                         <span className="truncate">{current.resultData || '—'}</span>
-                        <span className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider ml-1 bg-slate-200/80 px-1.5 py-0.2 rounded shrink-0">
+                        <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider ml-1 bg-slate-200/80 px-1.5 py-0.2 rounded shrink-0">
                           Entry Disabled
                         </span>
                       </div>
@@ -448,13 +500,13 @@ export default function ResultsTableView({
 
 
                   {/* Unit */}
-                  <td className="py-1 px-1 font-mono text-[10.5px] font-semibold text-slate-700 truncate" title={formatUnitName(report.unit || report.unitName, masterUnits) || '-'}>
+                  <td className="py-1 px-1 font-mono text-xs font-semibold text-slate-700 truncate" title={formatUnitName(report.unit || report.unitName, masterUnits) || '-'}>
                     {formatUnitName(report.unit || report.unitName, masterUnits) || '-'}
                   </td>
 
                   {/* Reference Range */}
                   <td className="py-1 px-1 overflow-hidden">
-                    <span className="text-[9.5px] font-mono font-bold bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded border border-slate-200 inline-block truncate max-w-full" title={report.refRange || 'Standard'}>
+                    <span className="text-xs font-mono font-bold bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded border border-slate-200 inline-block truncate max-w-full" title={report.refRange || 'Standard'}>
                       {report.refRange || 'Standard'}
                     </span>
                   </td>
@@ -462,9 +514,9 @@ export default function ResultsTableView({
                   {/* Clinical Evaluation & Mini Gauge */}
                   <td className="py-1 px-1 overflow-hidden">
                     {evalRes.status !== 'EMPTY' ? (
-                      <div className="flex items-center gap-1 min-w-0 flex-wrap xl:flex-nowrap">
+                      <div className="flex flex-col items-start gap-0.5 min-w-0">
                         <span
-                          className={`inline-flex items-center gap-0.5 text-[9px] font-extrabold px-1 py-0.5 rounded border shadow-2xs shrink-0 ${
+                          className={`inline-flex items-center gap-0.5 text-[11px] font-extrabold px-1.5 py-0.5 rounded border shadow-2xs max-w-full truncate ${
                             evalRes.status.includes('PANIC')
                               ? 'bg-rose-600 text-white border-rose-700 animate-pulse shadow-rose-300'
                               : evalRes.status === 'REACTIVE'
@@ -489,7 +541,7 @@ export default function ResultsTableView({
                         {renderMiniGauge(enteredVal, report.refRange)}
                       </div>
                     ) : (
-                      <span className="text-[10px] text-slate-400 font-medium italic">Awaiting</span>
+                      <span className="text-xs text-slate-400 font-medium italic">Awaiting</span>
                     )}
                   </td>
 
@@ -502,7 +554,7 @@ export default function ResultsTableView({
                           onClick={() => onRestoreReport && onRestoreReport(report)}
                           disabled={isDeleting}
                           title="Restore deleted test parameter"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-md text-[11px] font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 shrink-0"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-md text-[13px] font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50 shrink-0"
                         >
                           {isDeleting ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
@@ -517,7 +569,7 @@ export default function ResultsTableView({
                             type="button"
                             onClick={() => onOpenEditReport && onOpenEditReport(report)}
                             title="Edit Test Details (Name, Rate, Specimen, Method, Range, Unit, Comment)"
-                            className="p-1 rounded-md border font-bold text-xs bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-600 border-slate-200 hover:border-blue-300 transition-all cursor-pointer shadow-2xs shrink-0"
+                            className="p-1 rounded-md border font-bold text-sm bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-600 border-slate-200 hover:border-blue-300 transition-all cursor-pointer shadow-2xs shrink-0"
                           >
                             <Edit className="w-3 h-3" />
                           </button>
@@ -529,7 +581,7 @@ export default function ResultsTableView({
                               onClick={() => onUploadOrder && onUploadOrder(report)}
                               disabled={uploadingId === report.reportId || isSaving || isDeleting}
                               title="Upload order to analyzer equipment (UPLOADORDER)"
-                              className="p-1 rounded-md border font-bold text-xs bg-white hover:bg-sky-50 text-sky-600 hover:text-sky-700 border-slate-200 hover:border-sky-300 transition-all cursor-pointer shadow-2xs disabled:opacity-50 shrink-0"
+                              className="p-1 rounded-md border font-bold text-sm bg-white hover:bg-sky-50 text-sky-600 hover:text-sky-700 border-slate-200 hover:border-sky-300 transition-all cursor-pointer shadow-2xs disabled:opacity-50 shrink-0"
                             >
                               {uploadingId === report.reportId ? (
                                 <Loader2 className="w-3 h-3 animate-spin text-sky-600" />
@@ -605,15 +657,15 @@ export default function ResultsTableView({
                     <td colSpan={8} className={isNested ? 'py-1 px-2.5 pl-6' : 'py-1.5 px-2.5'}>
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold uppercase tracking-wider shrink-0 shadow-2xs ${badgeClass}`}>
+                          <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-extrabold uppercase tracking-wider shrink-0 shadow-2xs ${badgeClass}`}>
                             <SectionIcon className="w-2.5 h-2.5" />
                             <span>{badgeText}</span>
                           </span>
-                          <span className={`font-extrabold tracking-tight truncate ${isNested ? 'text-[11px]' : 'text-xs'}`}>
+                          <span className={`font-extrabold tracking-tight truncate ${isNested ? 'text-[13px]' : 'text-sm'}`}>
                             {kind === 'TEST' ? 'Individual Tests' : label}
                           </span>
                         </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/80 border border-slate-200/80 text-slate-700 shrink-0">
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/80 border border-slate-200/80 text-slate-700 shrink-0">
                           {count} {count === 1 ? 'Test' : 'Tests'}
                         </span>
                       </div>
@@ -642,6 +694,19 @@ export default function ResultsTableView({
           </tbody>
         </table>
       </div>
+      <SmartPromptDropdown
+        isOpen={Boolean(focusedReport && focusedSuggestions.length > 0)}
+        anchorEl={focusedAnchorEl}
+        suggestions={focusedSuggestions}
+        highlightedIdx={highlightedPromptIdx}
+        onHover={setHighlightedPromptIdx}
+        onSelect={(phrase) => {
+          if (!focusedReport) return;
+          onInputChange(focusedReport.reportId, 'resultData', phrase);
+          setPromptDismissedId(focusedReport.reportId);
+          setHighlightedPromptIdx(-1);
+        }}
+      />
     </div>
   );
 }
