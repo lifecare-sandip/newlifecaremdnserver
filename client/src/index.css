@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+/* Global +2px typography scale (spacing, icons, and print layout stay crisp and unchanged) */
+@theme {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.2;
+}
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -13,6 +31,7 @@
 
   body {
     font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 1rem;
     background-color: #f8fafc;
     color: #0f172a;
     -webkit-font-smoothing: antialiased;
@@ -110,8 +129,53 @@
   content: '';
 }
 
+/* Bump hardcoded arbitrary small font sizes globally on screen without altering print layouts */
+@media screen {
+  .text-\[8px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]),
+  .text-\[8\.5px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]) {
+    font-size: 11px;
+  }
+
+  .text-\[9px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]),
+  .text-\[9\.5px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]) {
+    font-size: 12px;
+  }
+
+  .text-\[10px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]),
+  .text-\[10\.5px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]) {
+    font-size: 12.5px;
+  }
+
+  .text-\[11px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]),
+  .text-\[11\.5px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]) {
+    font-size: 13.5px;
+  }
+
+  .text-\[13px\]:not([class*="sm:text-"]):not([class*="md:text-"]):not([class*="lg:text-"]) {
+    font-size: 15px;
+  }
+}
+
 /* Print specific styles for invoice and medical reports */
 @media print {
+  :root,
+  :host {
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
+    --text-lg: 1.125rem;
+    --text-lg--line-height: calc(1.75 / 1.125);
+    --text-xl: 1.25rem;
+    --text-xl--line-height: calc(1.75 / 1.25);
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: calc(2 / 1.5);
+    --text-3xl: 1.875rem;
+    --text-3xl--line-height: calc(2.25 / 1.875);
+  }
+
   @page {
     size: A4;
     margin: 10mm;
