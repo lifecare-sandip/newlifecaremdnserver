@@ -8,7 +8,7 @@
   "labWebsite": "https://lis.getcharge.in",
   "logoUrl": "https://i.ibb.co/WWKd11tR/Whats-App-Image-2026-12-18-at-10-37-23-AM.jpg",
   "upstreamDomain": "https://lis.getcharge.in",
-  "upstreamPath": "lab1",
+  "upstreamPath": "lab0",
   "upstreamCookieName": "labauth",
   "localPort": 5001,
   "bookingApiUrl": "",
