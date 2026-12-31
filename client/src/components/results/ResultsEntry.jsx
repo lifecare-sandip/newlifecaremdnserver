@@ -1772,24 +1772,26 @@ export default function ResultsEntry({
       )}
 
       {/* 4d. Patient EMR History & Report Activity Log */}
-      {cleanPatientId && (canViewPatientEmr || canViewPatientLogs) && (
-        <div className="space-y-4 pt-2">
-          {canViewPatientEmr && (
-            <PatientEmrHistory
-              key={`emr-${cleanPatientId}`}
-              patientId={cleanPatientId}
-              currentPatient={patient}
-            />
-          )}
+      {cleanPatientId &&
+        ((isFeatureEnabled('patientEmr') && canViewPatientEmr) ||
+          (isFeatureEnabled('activityLog') && canViewPatientLogs)) && (
+          <div className="space-y-4 pt-2">
+            {isFeatureEnabled('patientEmr') && canViewPatientEmr && (
+              <PatientEmrHistory
+                key={`emr-${cleanPatientId}`}
+                patientId={cleanPatientId}
+                currentPatient={patient}
+              />
+            )}
 
-          {canViewPatientLogs && (
-            <ReportActivityLog
-              key={`log-${cleanPatientId}`}
-              patientId={cleanPatientId}
-            />
-          )}
-        </div>
-      )}
+            {isFeatureEnabled('activityLog') && canViewPatientLogs && (
+              <ReportActivityLog
+                key={`log-${cleanPatientId}`}
+                patientId={cleanPatientId}
+              />
+            )}
+          </div>
+        )}
 
       {/* 5. Floating Sticky Unsaved Changes Action Bar */}
       {dirtyReportIds.length > 0 && (

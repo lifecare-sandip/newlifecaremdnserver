@@ -1,4 +1,4 @@
-import { cacheService, CACHE_KEYS, computeNextIdForList, DEFAULT_SIGNATURES } from '../services/service.cache.js';
+import { cacheService, CACHE_KEYS, computeNextIdForList } from '../services/service.cache.js';
 import { upstreamService } from '../services/service.upstream.js';
 import { STATIC_UNIT_MAP } from './controller.report.js';
 
@@ -82,7 +82,7 @@ export const getAllMasterData = async (req, res, next) => {
     const results = {};
     const refreshStatus = {};
     const nextIds = {};
-    let globalSignList = [];
+    const signListsByKey = {};
     let globalAccessLevels = [];
 
     await Promise.all(
@@ -102,7 +102,7 @@ export const getAllMasterData = async (req, res, next) => {
             nextIds[key] = String(nId);
           }
           if (Array.isArray(result.signList) && result.signList.length > 0) {
-            globalSignList = result.signList;
+            signListsByKey[key] = result.signList;
           }
           if (key === CACHE_KEYS.USER_LIST && Array.isArray(result.accessLevels)) {
             globalAccessLevels = result.accessLevels;
@@ -114,9 +114,12 @@ export const getAllMasterData = async (req, res, next) => {
       })
     );
 
-    if (!globalSignList || globalSignList.length === 0) {
-      globalSignList = DEFAULT_SIGNATURES;
-    }
+    // Deterministically prefer real upstream signList from DEPT_LIST, then TEMPLATE_LIST (never race across lists or use fake fallbacks)
+    const globalSignList =
+      signListsByKey[CACHE_KEYS.DEPT_LIST] ||
+      signListsByKey[CACHE_KEYS.TEMPLATE_LIST] ||
+      Object.values(signListsByKey)[0] ||
+      [];
 
     return res.json({
       STATUS: 'SUCCESS',

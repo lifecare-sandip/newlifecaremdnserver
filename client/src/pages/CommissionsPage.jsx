@@ -5,6 +5,7 @@ import api from '../services/api.js';
 import { LAB_CONFIG } from '../config/labConfig.js';
 import { useMaster } from '../context/context.master.jsx';
 import { formatDisplayDate, getLocalDateString, shiftDateDays } from '../utils/dateUtils.js';
+import SearchableEntityDropdown from '../components/commissions/SearchableEntityDropdown.jsx';
 import {
   Stethoscope,
   Users,
@@ -35,8 +36,11 @@ export default function CommissionsPage() {
   const [selectedBranch, setSelectedBranch] = useState('ALL');
   const [commissionTab, setCommissionTab] = useState('ALL'); // 'ALL' | 'DOCTOR' | 'AGENT'
   const [ledgerMode, setLedgerMode] = useState('WITH_COMMISSION'); // 'WITH_COMMISSION' | 'ALL'
-  const [selectedEntityFilter, setSelectedEntityFilter] = useState(null); // { kind: 'DOCTOR' | 'AGENT', key: string, label: string }
-  const [showEntityCards, setShowEntityCards] = useState(true);
+  const [selectedDoctorKey, setSelectedDoctorKey] = useState('');
+  const [selectedAgentKey, setSelectedAgentKey] = useState('');
+  const [showEntitySummary, setShowEntitySummary] = useState(false);
+  const [entitySearch, setEntitySearch] = useState('');
+  const [entitySort, setEntitySort] = useState('COMMISSION_DESC'); // 'COMMISSION_DESC' | 'BILLED_DESC' | 'CASES_DESC' | 'NAME_ASC'
   const [searchTerm, setSearchTerm] = useState('');
 
   const [rows, setRows] = useState([]);
@@ -328,13 +332,13 @@ export default function CommissionsPage() {
         return false;
       }
 
-      if (selectedEntityFilter) {
-        if (selectedEntityFilter.kind === 'DOCTOR') {
-          if (r.doctorName.toLowerCase() !== selectedEntityFilter.key) return false;
-        } else if (selectedEntityFilter.kind === 'AGENT') {
-          const agLabel = (r.agentName || 'Unassigned Agent').toLowerCase();
-          if (agLabel !== selectedEntityFilter.key) return false;
-        }
+      if (selectedDoctorKey && r.doctorName.toLowerCase() !== selectedDoctorKey) {
+        return false;
+      }
+
+      if (selectedAgentKey) {
+        const agLabel = (r.agentName || 'Unassigned Agent').toLowerCase();
+        if (agLabel !== selectedAgentKey) return false;
       }
 
       if (!searchTerm.trim()) return true;
@@ -347,7 +351,7 @@ export default function CommissionsPage() {
         r.agentName.toLowerCase().includes(q)
       );
     });
-  }, [activeBranchRows, commissionTab, ledgerMode, selectedEntityFilter, searchTerm]);
+  }, [activeBranchRows, commissionTab, ledgerMode, selectedDoctorKey, selectedAgentKey, searchTerm]);
 
   const filteredTotals = useMemo(() => {
     return filtered.reduce(
@@ -364,13 +368,40 @@ export default function CommissionsPage() {
     );
   }, [filtered]);
 
-  const visibleSummaryCards = useMemo(() => {
-    if (commissionTab === 'DOCTOR') return doctorSummaries;
-    if (commissionTab === 'AGENT') return agentSummaries;
-    return [...doctorSummaries, ...agentSummaries].sort(
-      (a, b) => b.commission - a.commission || b.billed - a.billed
-    );
-  }, [commissionTab, doctorSummaries, agentSummaries]);
+  const visibleSummaryRows = useMemo(() => {
+    let base = [];
+    if (commissionTab === 'DOCTOR') base = [...doctorSummaries];
+    else if (commissionTab === 'AGENT') base = [...agentSummaries];
+    else base = [...doctorSummaries, ...agentSummaries];
+
+    const q = entitySearch.trim().toLowerCase();
+    if (q) {
+      base = base.filter(
+        (item) =>
+          item.label.toLowerCase().includes(q) ||
+          String(item.rateLabel || '').toLowerCase().includes(q)
+      );
+    }
+
+    base.sort((a, b) => {
+      if (entitySort === 'NAME_ASC') return a.label.localeCompare(b.label);
+      if (entitySort === 'CASES_DESC') return b.cases - a.cases || b.commission - a.commission;
+      if (entitySort === 'BILLED_DESC') return b.billed - a.billed || b.commission - a.commission;
+      return b.commission - a.commission || b.billed - a.billed;
+    });
+
+    return base;
+  }, [commissionTab, doctorSummaries, agentSummaries, entitySearch, entitySort]);
+
+  const selectedDoctorLabel = useMemo(
+    () => doctorSummaries.find((d) => d.key === selectedDoctorKey)?.label || '',
+    [doctorSummaries, selectedDoctorKey]
+  );
+
+  const selectedAgentLabel = useMemo(
+    () => agentSummaries.find((a) => a.key === selectedAgentKey)?.label || '',
+    [agentSummaries, selectedAgentKey]
+  );
 
   return (
     <section className="space-y-5">
@@ -393,7 +424,7 @@ export default function CommissionsPage() {
               Doctor & Agent Commissions
             </h1>
             <p className="text-xs text-slate-500">
-              Referral doctor (`Dr Com`) & referral agent (`Agent Com`) commission ledger synced with patient referrals
+              Referral doctor (Dr Com) & referral agent (Agent Com) commission ledger synced with patient referrals
             </p>
           </div>
         </div>
@@ -533,11 +564,15 @@ export default function CommissionsPage() {
 
         <button
           type="button"
-          onClick={() => setShowEntityCards((prev) => !prev)}
+          onClick={() => setShowEntitySummary((prev) => !prev)}
           className="text-xs font-semibold text-slate-600 hover:text-indigo-600 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-indigo-300 bg-slate-50 cursor-pointer transition-all self-end md:self-auto"
         >
-          {showEntityCards ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          <span>{showEntityCards ? 'Hide Referral Cards' : 'Show Doctor & Agent Cards'}</span>
+          {showEntitySummary ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          <span>
+            {showEntitySummary
+              ? 'Hide Summary Table'
+              : `Show Summary Table (${doctorSummaries.length} Dr • ${agentSummaries.length} Ag)`}
+          </span>
         </button>
       </div>
 
@@ -547,7 +582,7 @@ export default function CommissionsPage() {
           type="button"
           onClick={() => {
             setCommissionTab('DOCTOR');
-            setSelectedEntityFilter(null);
+            setSelectedAgentKey('');
           }}
           className={`bg-white p-3.5 rounded-2xl border shadow-2xs space-y-1 text-left transition-all cursor-pointer ${
             commissionTab === 'DOCTOR' ? 'border-indigo-400 ring-2 ring-indigo-500/20' : 'border-slate-200/90 hover:border-indigo-300'
@@ -571,7 +606,7 @@ export default function CommissionsPage() {
           type="button"
           onClick={() => {
             setCommissionTab('AGENT');
-            setSelectedEntityFilter(null);
+            setSelectedDoctorKey('');
           }}
           className={`bg-white p-3.5 rounded-2xl border shadow-2xs space-y-1 text-left transition-all cursor-pointer ${
             commissionTab === 'AGENT' ? 'border-purple-400 ring-2 ring-purple-500/20' : 'border-slate-200/90 hover:border-purple-300'
@@ -595,7 +630,8 @@ export default function CommissionsPage() {
           type="button"
           onClick={() => {
             setCommissionTab('ALL');
-            setSelectedEntityFilter(null);
+            setSelectedDoctorKey('');
+            setSelectedAgentKey('');
           }}
           className={`bg-white p-3.5 rounded-2xl border shadow-2xs space-y-1 text-left transition-all cursor-pointer ${
             commissionTab === 'ALL' ? 'border-emerald-400 ring-2 ring-emerald-500/20' : 'border-slate-200/90 hover:border-emerald-300'
@@ -644,93 +680,222 @@ export default function CommissionsPage() {
         </div>
       </div>
 
-      {/* Doctor & Referral Agent Breakdown Cards */}
-      {showEntityCards && visibleSummaryCards.length > 0 && (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Award className="w-3.5 h-3.5 text-violet-600" />
-              <span>
-                {commissionTab === 'DOCTOR'
-                  ? 'Doctor-Wise Commission Breakdown'
-                  : commissionTab === 'AGENT'
-                  ? 'Agent-Wise Commission Breakdown'
-                  : 'Doctor & Agent Commission Breakdown'}
-              </span>
-            </h2>
-            <span className="text-[11px] text-slate-400 italic">
-              Click any card to filter ledger below
-            </span>
+      {/* Searchable Doctor & Agent Filter Dropdown Bar (scales cleanly to 80+ doctors/agents) */}
+      <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-wrap items-center gap-3">
+        <SearchableEntityDropdown
+          label="Referring Doctor"
+          allLabel="All Doctors"
+          placeholder="Type doctor name to filter..."
+          icon={Stethoscope}
+          items={doctorSummaries}
+          selectedKey={selectedDoctorKey}
+          onSelect={(key) => {
+            setSelectedDoctorKey(key);
+            if (key && commissionTab === 'AGENT') setCommissionTab('ALL');
+          }}
+          accentColor="indigo"
+        />
+
+        <SearchableEntityDropdown
+          label="Referral Agent"
+          allLabel="All Agents"
+          placeholder="Type agent name to filter..."
+          icon={Users}
+          items={agentSummaries}
+          selectedKey={selectedAgentKey}
+          onSelect={(key) => {
+            setSelectedAgentKey(key);
+            if (key && commissionTab === 'DOCTOR') setCommissionTab('ALL');
+          }}
+          accentColor="purple"
+        />
+
+        <div className="flex items-center gap-2 ml-auto flex-wrap">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold gap-1">
+            {[
+              { id: 'ALL', label: 'All' },
+              { id: 'DOCTOR', label: `Doctors (${doctorSummaries.length})` },
+              { id: 'AGENT', label: `Agents (${agentSummaries.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setCommissionTab(tab.id);
+                  if (tab.id === 'DOCTOR') setSelectedAgentKey('');
+                  if (tab.id === 'AGENT') setSelectedDoctorKey('');
+                }}
+                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                  commissionTab === tab.id
+                    ? 'bg-indigo-600 text-white shadow-xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {visibleSummaryCards.map((card) => {
-              const isSelected =
-                selectedEntityFilter?.kind === card.kind && selectedEntityFilter?.key === card.key;
-              const isDoc = card.kind === 'DOCTOR';
+          {(selectedDoctorKey || selectedAgentKey || commissionTab !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedDoctorKey('');
+                setSelectedAgentKey('');
+                setCommissionTab('ALL');
+              }}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer transition-colors"
+            >
+              Reset Filter
+            </button>
+          )}
+        </div>
+      </div>
 
-              return (
-                <div
-                  key={`${card.kind}_${card.key}`}
-                  onClick={() =>
-                    setSelectedEntityFilter(isSelected ? null : { kind: card.kind, key: card.key, label: card.label })
-                  }
-                  className={`bg-white rounded-2xl border p-3.5 shadow-2xs transition-all cursor-pointer group ${
-                    isSelected
-                      ? 'border-violet-500 ring-2 ring-violet-500/20 shadow-sm'
-                      : 'border-slate-200/90 hover:border-violet-300 hover:shadow-xs'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-2.5">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${
-                            isDoc
-                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                              : 'bg-purple-50 text-purple-700 border-purple-200'
-                          }`}
-                        >
-                          {isDoc ? 'DOCTOR' : 'AGENT'}
-                        </span>
-                        <span className="font-bold text-xs text-slate-900 truncate" title={card.label}>
-                          {card.label}
-                        </span>
-                      </div>
-                      {card.rateLabel && (
-                        <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">
-                          Master Rate: {card.rateLabel}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full border border-slate-200 shrink-0">
-                      {card.cases} Case{card.cases === 1 ? '' : 's'}
-                    </span>
-                  </div>
+      {/* Collapsible, Scrollable & Searchable Doctor / Agent Summary Table (hidden by default) */}
+      {showEntitySummary && (
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div className="p-3.5 bg-slate-50/80 border-b border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+              <Award className="w-4 h-4 text-violet-600" />
+              <span>
+                {commissionTab === 'DOCTOR'
+                  ? `Doctor Summary (${visibleSummaryRows.length})`
+                  : commissionTab === 'AGENT'
+                  ? `Agent Summary (${visibleSummaryRows.length})`
+                  : `Doctor & Agent Summary (${visibleSummaryRows.length})`}
+              </span>
+            </h2>
 
-                  <div className="grid grid-cols-3 gap-2 bg-slate-50/80 rounded-xl p-2 border border-slate-100">
-                    <div>
-                      <span className="text-[10px] font-semibold text-slate-400 block uppercase">Billed</span>
-                      <span className="text-xs font-extrabold text-slate-800 font-mono">
-                        ₹{card.billed.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-semibold text-emerald-600 block uppercase">Collected</span>
-                      <span className="text-xs font-extrabold text-emerald-600 font-mono">
-                        ₹{card.collected.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-semibold text-violet-700 block uppercase">Commission</span>
-                      <span className="text-xs font-extrabold text-violet-700 font-mono">
-                        ₹{card.commission.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+              <div className="relative flex-1 sm:flex-none sm:w-60">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Filter doctor or agent name..."
+                  value={entitySearch}
+                  onChange={(e) => setEntitySearch(e.target.value)}
+                  className="w-full pl-8 pr-6 py-1 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+                {entitySearch && (
+                  <button
+                    type="button"
+                    onClick={() => setEntitySearch('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                  >
+                    &times;
+                  </button>
+                )}
+              </div>
+
+              <select
+                value={entitySort}
+                onChange={(e) => setEntitySort(e.target.value)}
+                className="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-300 rounded-lg text-slate-700 cursor-pointer"
+                aria-label="Sort summary table"
+              >
+                <option value="COMMISSION_DESC">Sort: Highest Commission</option>
+                <option value="BILLED_DESC">Sort: Highest Billing</option>
+                <option value="CASES_DESC">Sort: Most Cases</option>
+                <option value="NAME_ASC">Sort: Name (A–Z)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="max-h-[380px] overflow-y-auto overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <tr>
+                  <th className="py-2.5 px-3 w-12 text-center">#</th>
+                  <th className="py-2.5 px-3 w-24">Type</th>
+                  <th className="py-2.5 px-3 min-w-[200px]">Doctor / Agent Name</th>
+                  <th className="py-2.5 px-3 text-center">Cases</th>
+                  <th className="py-2.5 px-3 text-right">Billed</th>
+                  <th className="py-2.5 px-3 text-right text-emerald-700">Collected</th>
+                  <th className="py-2.5 px-3 text-right text-violet-700">Commission</th>
+                  <th className="py-2.5 px-3 text-center w-28">Filter</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {visibleSummaryRows.length > 0 ? (
+                  visibleSummaryRows.map((row, idx) => {
+                    const isDoc = row.kind === 'DOCTOR';
+                    const isSelected = isDoc
+                      ? selectedDoctorKey === row.key
+                      : selectedAgentKey === row.key;
+                    return (
+                      <tr
+                        key={`${row.kind}_${row.key}`}
+                        onClick={() => {
+                          if (isDoc) {
+                            setSelectedDoctorKey(isSelected ? '' : row.key);
+                          } else {
+                            setSelectedAgentKey(isSelected ? '' : row.key);
+                          }
+                        }}
+                        className={`cursor-pointer transition-colors ${
+                          isSelected ? 'bg-violet-50/90 hover:bg-violet-100/80' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <td className="py-2 px-3 text-center text-slate-400 font-mono text-[11px]">
+                          {idx + 1}
+                        </td>
+                        <td className="py-2 px-3">
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${
+                              isDoc
+                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                : 'bg-purple-50 text-purple-700 border-purple-200'
+                            }`}
+                          >
+                            {isDoc ? 'DOCTOR' : 'AGENT'}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 font-semibold text-slate-900">
+                          <span className="block truncate max-w-[300px]" title={row.label}>
+                            {row.label}
+                          </span>
+                          {row.rateLabel && (
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              Master Rate: {row.rateLabel}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 px-3 text-center font-mono font-bold text-slate-700">
+                          {row.cases}
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono font-bold text-slate-800">
+                          ₹{row.billed.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700">
+                          ₹{row.collected.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono font-extrabold text-violet-700">
+                          ₹{row.commission.toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2 px-3 text-center">
+                          <span
+                            className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-lg border ${
+                              isSelected
+                                ? 'bg-violet-600 text-white border-violet-600'
+                                : 'bg-white text-slate-600 border-slate-300'
+                            }`}
+                          >
+                            {isSelected ? 'Selected' : 'View'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={8} className="py-8 text-center text-slate-400 text-xs">
+                      No doctors or agents match your search.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -760,15 +925,26 @@ export default function CommissionsPage() {
               )}
             </div>
 
-            {selectedEntityFilter && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-violet-50 text-violet-800 border border-violet-200 px-2.5 py-1 rounded-full">
-                <span>
-                  {selectedEntityFilter.kind === 'DOCTOR' ? 'Doctor' : 'Agent'}: {selectedEntityFilter.label}
-                </span>
+            {selectedDoctorKey && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 px-2.5 py-1 rounded-full">
+                <span>Doctor: {selectedDoctorLabel || selectedDoctorKey}</span>
                 <button
                   type="button"
-                  onClick={() => setSelectedEntityFilter(null)}
-                  className="text-violet-600 hover:text-violet-900 font-extrabold cursor-pointer"
+                  onClick={() => setSelectedDoctorKey('')}
+                  className="text-indigo-600 hover:text-indigo-900 font-extrabold cursor-pointer"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
+            {selectedAgentKey && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-purple-50 text-purple-800 border border-purple-200 px-2.5 py-1 rounded-full">
+                <span>Agent: {selectedAgentLabel || selectedAgentKey}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAgentKey('')}
+                  className="text-purple-600 hover:text-purple-900 font-extrabold cursor-pointer"
                 >
                   &times;
                 </button>

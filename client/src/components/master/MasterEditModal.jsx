@@ -187,6 +187,11 @@ function SignatureSelector({ signList = [], value = '', onChange }) {
         <span className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block mb-1.5">
           Available System Signatures
         </span>
+        {normalizedList.length === 0 ? (
+          <div className="text-[11px] text-slate-400 italic bg-slate-50 p-2.5 rounded-lg border border-dashed border-slate-200">
+            No signatures returned from the server yet.
+          </div>
+        ) : (
         <div className="flex flex-wrap gap-1.5">
           {normalizedList.map((s) => {
             const isSelected = selectedIds.includes(s.id);
@@ -222,6 +227,7 @@ function SignatureSelector({ signList = [], value = '', onChange }) {
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );

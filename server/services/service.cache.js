@@ -2,66 +2,6 @@ import NodeCache from 'node-cache';
 import { config } from '../config/config.env.js';
 import { upstreamService } from './service.upstream.js';
 
-const sigUrl = (file) => `${config.lab.url}/${file}`;
-
-export const DEFAULT_SIGNATURES = [
-  {
-    id: '1',
-    Id: 1,
-    name: 'Bio-Chemistry',
-    Name: 'Bio-Chemistry',
-    post: 'Bio-Chemistry',
-    Post: 'Bio-Chemistry',
-    designation: 'Bio-Chemistry',
-    image: sigUrl('Bio-Chemistry.png'),
-    'Sign Image Source': sigUrl('Bio-Chemistry.png'),
-  },
-  {
-    id: '2',
-    Id: 2,
-    name: 'Technician',
-    Name: 'Technician',
-    post: 'Technician',
-    Post: 'Technician',
-    designation: 'Technician',
-    image: sigUrl('Bishakha.png'),
-    'Sign Image Source': sigUrl('Bishakha.png'),
-  },
-  {
-    id: '3',
-    Id: 3,
-    name: 'Microbiologist',
-    Name: 'Microbiologist',
-    post: 'Microbiologist',
-    Post: 'Microbiologist',
-    designation: 'Microbiologist',
-    image: sigUrl('Microbiologist.png'),
-    'Sign Image Source': sigUrl('Microbiologist.png'),
-  },
-  {
-    id: '4',
-    Id: 4,
-    name: 'Pathologist',
-    Name: 'Pathologist',
-    post: 'Pathologist',
-    Post: 'Pathologist',
-    designation: 'Pathologist',
-    image: sigUrl('PATHOLOGIST.png'),
-    'Sign Image Source': sigUrl('PATHOLOGIST.png'),
-  },
-  {
-    id: '5',
-    Id: 5,
-    name: 'Verification',
-    Name: 'Verification',
-    post: 'Verification',
-    Post: 'Verification',
-    designation: 'Verification',
-    image: sigUrl('Signature.png'),
-    'Sign Image Source': sigUrl('Signature.png'),
-  },
-];
-
 // Cache keys matching user specification
 export const CACHE_KEYS = {
   DEPT_LIST: 'DEPT_LIST',
@@ -364,7 +304,7 @@ class MasterCacheService {
       expiresAt: meta.expiresAt || null,
       itemCount: data.length,
       nextId: data.length > 0 ? resolvedNextId : null,
-      signList: meta.signList || DEFAULT_SIGNATURES,
+      signList: Array.isArray(meta.signList) ? meta.signList : [],
       ...(cacheKey === CACHE_KEYS.USER_LIST
         ? {
             accessLevels: extractAccessLevelsFromUserPayload(
@@ -487,9 +427,8 @@ class MasterCacheService {
       });
     }
 
-    if (!signList && (cacheKey === CACHE_KEYS.DEPT_LIST || cacheKey === CACHE_KEYS.TEMPLATE_LIST)) {
-      signList = DEFAULT_SIGNATURES;
-    }
+    // Never inject hardcoded DEFAULT_SIGNATURES fallback; store only real upstream signList
+    const resolvedSignList = Array.isArray(signList) ? signList : [];
 
     // Template metadata: merge any locally assigned or saved template signatures and rates (Standard, Special 1, Special 2)
     if (cacheKey === CACHE_KEYS.TEMPLATE_LIST && Array.isArray(items) && items.length > 0) {
@@ -547,7 +486,7 @@ class MasterCacheService {
       api: mapping.api,
       itemCount: items.length,
       nextId: nextId || null,
-      signList: signList || DEFAULT_SIGNATURES,
+      signList: resolvedSignList,
       ...(resolvedAccessLevels ? { accessLevels: resolvedAccessLevels } : {}),
     };
 
@@ -567,7 +506,7 @@ class MasterCacheService {
       expiresAt: expiresIso,
       itemCount: items.length,
       nextId: nextId || null,
-      signList: signList || DEFAULT_SIGNATURES,
+      signList: resolvedSignList,
       ...(resolvedAccessLevels ? { accessLevels: resolvedAccessLevels } : {}),
     };
   }
