@@ -2906,10 +2906,10 @@ export const getTemplateEditUrl = async (req, res, next) => {
     // 1. Candidate session: user upstreamSid or client-supplied sid
     let activeSid = req.user?.upstreamSid || req.query.sid || req.body?.sid;
 
-    // 2. Validate whether candidate session is live upstream (does not 302 to login.jsp)
+    // 2. Validate whether candidate session is live upstream (using actual template patientId/reportId)
     let isAlive = false;
     if (activeSid) {
-      isAlive = await upstreamService.isSessionAlive(activeSid);
+      isAlive = await upstreamService.isSessionAlive(activeSid, cleanPatientId, rawRid);
     }
 
     // 3. If invalid or expired, do not attempt auto-relogin - report session expired
@@ -2962,10 +2962,10 @@ export const redirectToTemplateEdit = async (req, res, next) => {
     // 1. Candidate session: user upstreamSid or client-supplied sid
     let activeSid = req.user?.upstreamSid || req.query.sid;
 
-    // 2. Validate candidate session
+    // 2. Validate candidate session (using actual template patientId/reportId)
     let isAlive = false;
     if (activeSid) {
-      isAlive = await upstreamService.isSessionAlive(activeSid);
+      isAlive = await upstreamService.isSessionAlive(activeSid, cleanPatientId, rawRid);
     }
 
     // 3. If missing or dead, redirect to login

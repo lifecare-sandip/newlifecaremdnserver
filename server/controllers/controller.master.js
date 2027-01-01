@@ -535,16 +535,65 @@ export const updateUser = async (req, res, next) => {
 
 export const updateInterpretation = async (req, res, next) => {
   try {
-    const params = {
-      id: req.body.id ?? req.body.ID ?? '',
-      name: req.body.name ?? req.body.Name ?? '',
-      type: req.body.type ?? req.body.Type ?? 'Test',
-      text: req.body.text ?? req.body.Text ?? '',
-      status: req.body.status ?? req.body.Status ?? 'Active',
-      ...req.body,
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const id = String(body.id ?? body.ID ?? body.interpretationId ?? '').trim();
+    const name = String(body.name ?? body.Name ?? body.targetName ?? body.title ?? '').trim();
+    const type = String(body.type ?? body.Type ?? body.targetType ?? body.category ?? 'Test').trim() || 'Test';
+    const text = String(body.text ?? body.Text ?? body.interpretation ?? body.html ?? body.content ?? body.value ?? '');
+    const status = String(body.status ?? body.Status ?? 'Active').trim() || 'Active';
+
+    const reservedKeys = new Set([
+      'id', 'ID', 'interpretationId',
+      'name', 'Name', 'targetName', 'title',
+      'type', 'Type', 'targetType', 'category',
+      'text', 'Text', 'interpretation', 'html', 'content', 'value',
+      'status', 'Status',
+    ]);
+
+    const extraParams = {};
+    for (const [k, v] of Object.entries(body)) {
+      if (reservedKeys.has(k) || v === undefined || v === null) continue;
+      if (typeof v === 'object') {
+        extraParams[k] = JSON.stringify(v);
+      } else {
+        extraParams[k] = String(v);
+      }
+    }
+
+    // Keep short metadata in query, send full HTML text in form-urlencoded POST body
+    // so large styled interpretations never hit URL length limits on Tomcat/AWS.
+    const formParams = {
+      api: 'UPDATEINTERPRETITION',
+      id,
+      name,
+      type,
+      text,
+      status,
+      ...extraParams,
     };
-    const upstreamRes = await upstreamService.post('UPDATEINTERPRETITION', params, null, req.user?.upstreamSid);
-    if (upstreamRes?.STATUS === 'FAILED' || (upstreamRes?.StatusCode && upstreamRes?.StatusCode !== '0000')) {
+    const formBody = new URLSearchParams(formParams);
+
+    const upstreamRes = await upstreamService.post(
+      'UPDATEINTERPRETITION',
+      { id, type, status },
+      formBody,
+      req.user?.upstreamSid
+    );
+
+    if (
+      upstreamRes?.isSessionExpired === true ||
+      String(upstreamRes?.StatusCode || '') === '1140' ||
+      String(upstreamRes?.StatusCode || '') === '1150'
+    ) {
+      return res.status(401).json({
+        STATUS: 'FAILED',
+        StatusCode: String(upstreamRes?.StatusCode || '1140'),
+        Message: upstreamRes?.Message || 'Session timed out. Please login again.',
+        isSessionExpired: true,
+      });
+    }
+
+    if (upstreamRes?.STATUS === 'FAILED' || (upstreamRes?.StatusCode && String(upstreamRes.StatusCode) !== '0000')) {
       return res.status(400).json({
         STATUS: 'FAILED',
         StatusCode: upstreamRes?.StatusCode || '1000',
@@ -552,8 +601,14 @@ export const updateInterpretation = async (req, res, next) => {
         upstream: upstreamRes,
       });
     }
+
     await cacheService.invalidate(CACHE_KEYS.INTERPRETATION_LIST);
-    return res.json({ STATUS: 'SUCCESS', Message: upstreamRes?.Message || 'Interpretation updated successfully', upstream: upstreamRes });
+    return res.json({
+      STATUS: 'SUCCESS',
+      StatusCode: upstreamRes?.StatusCode || '0000',
+      Message: upstreamRes?.Message || 'Interpretation updated successfully',
+      upstream: upstreamRes,
+    });
   } catch (err) {
     next(err);
   }
@@ -614,9 +669,10 @@ export const updateTemplate = async (req, res, next) => {
     const shortNameVal = String(req.body.shortName ?? req.body.shortname ?? req.body['Short Name'] ?? '').trim().slice(0, 10);
     const vowelVal = String(req.body.vowel ?? req.body.Vowel ?? req.body.TEMPLATE_VOWEL ?? 'CITRT').trim().toUpperCase() || 'CITRT';
 
+    const resolvedPatientId = String(req.body.patientId ?? req.body['Patient Id'] ?? 'P14').trim() || 'P14';
     const params = {
       reportId: repId,
-      patientId: 'P14',
+      patientId: resolvedPatientId,
       status: req.body.status ?? req.body.Status ?? 'Active',
       price: req.body.price ?? req.body.rate ?? '0',
       price1: req.body.price1 ?? '',

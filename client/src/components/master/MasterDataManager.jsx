@@ -29,6 +29,31 @@ import {
 } from 'lucide-react';
 import { openUpstreamTemplateEditor } from '../../utils/templateSequence.js';
 
+const INTERPRETATION_RESERVED_KEYS = new Set([
+  'id', 'ID', 'interpretationId',
+  'name', 'Name', 'targetName', 'title',
+  'type', 'Type', 'targetType', 'category',
+  'text', 'Text', 'interpretation', 'html', 'content', 'value',
+  'status', 'Status',
+]);
+
+const getInterpretationMeta = (item = {}) => {
+  const id = String(item.ID ?? item.id ?? item.interpretationId ?? '').trim();
+  const name = String(item.Name ?? item.name ?? item.targetName ?? item.title ?? '').trim();
+  const type = String(item.Type ?? item.type ?? item.targetType ?? item.category ?? 'Test').trim() || 'Test';
+  const text = String(item.Text ?? item.text ?? item.interpretation ?? item.html ?? item.content ?? item.value ?? '');
+  const status = String(item.Status ?? item.status ?? 'Active').trim() || 'Active';
+
+  const extraFields = Object.entries(item)
+    .filter(([k, v]) => !INTERPRETATION_RESERVED_KEYS.has(k) && v !== undefined && v !== null && String(v).trim() !== '')
+    .map(([key, val]) => ({
+      key,
+      value: typeof val === 'object' ? JSON.stringify(val) : String(val),
+    }));
+
+  return { id, name, type, text, status, extraFields };
+};
+
 const getVowelBadgeClass = (vowel) => {
   const v = String(vowel || 'CITRT').trim().toUpperCase();
   switch (v) {
@@ -207,31 +232,31 @@ export default function MasterDataManager() {
     setEditModalOpen(true);
   };
 
-  const handleEditPrefillData = (tmpl) => {
-    // Master data template blueprints are keyed under repository patient id P14
-    const patientId = 'P14';
-    let reportId = tmpl.reportId;
+  const resolveTemplateTarget = (tmpl = {}) => {
+    const rawPid = String(tmpl.patientId || tmpl['Patient Id'] || 'P14').trim() || 'P14';
+    const patientId = rawPid.toUpperCase().startsWith('P')
+      ? `P${rawPid.replace(/^P+/i, '')}`
+      : `P${rawPid}`;
+    let reportId = String(tmpl.reportId || '').trim();
     if (!reportId && tmpl.templatesId) {
       const num = String(tmpl.templatesId).replace(/^T/i, '');
-      reportId = `P14R${num}`;
+      reportId = `${patientId}R${num}`;
     }
-    if (!reportId) reportId = 'P14R1';
+    if (!reportId) reportId = `${patientId}R1`;
     const tmplName = tmpl.TEMPLATE_NAME || tmpl.name || 'Template Report';
     const tmplId = tmpl.templatesId || tmpl.id || '';
+    return { patientId, reportId, tmplName, tmplId };
+  };
+
+  const handleEditPrefillData = (tmpl) => {
+    const { patientId, reportId, tmplName, tmplId } = resolveTemplateTarget(tmpl);
     navigate(
       `/patients/${patientId}/template/${reportId}?name=${encodeURIComponent(tmplName)}&templateId=${encodeURIComponent(tmplId)}&from=master`
     );
   };
 
   const handleOpenAwsEditor = (tmpl) => {
-    const patientId = 'P14';
-    let reportId = tmpl.reportId;
-    if (!reportId && tmpl.templatesId) {
-      const num = String(tmpl.templatesId).replace(/^T/i, '');
-      reportId = `P14R${num}`;
-    }
-    if (!reportId) reportId = 'P14R1';
-    const tmplName = tmpl.TEMPLATE_NAME || tmpl.name || 'Template Report';
+    const { patientId, reportId, tmplName } = resolveTemplateTarget(tmpl);
     openUpstreamTemplateEditor({ patientId, reportId, name: tmplName });
   };
 
@@ -601,7 +626,7 @@ export default function MasterDataManager() {
               )}
             </div>
 
-            {activeTab !== 'templates' && activeTab !== 'interpretations' && (
+            {activeTab !== 'templates' && (
               <button
                 type="button"
                 onClick={handleAddItem}
@@ -871,158 +896,173 @@ export default function MasterDataManager() {
             </table>
           )}
 
-          {/* INTERPRETATIONS SECTION WITH RICH WRITING PANEL TRIGGER */}
-          {activeTab === 'interpretations' && (
-            <div>
-              {/* Type Filter Pills (All / Test / Profile) */}
-              <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mr-1">
-                    Target Filter:
-                  </span>
-                  {[
-                    { id: 'ALL', label: 'All Items', count: interpretations.length },
-                    { id: 'Test', label: 'Tests', count: interpretations.filter((i) => (i.Type || i.type || '').toLowerCase() === 'test').length },
-                    { id: 'Profile', label: 'Profiles', count: interpretations.filter((i) => (i.Type || i.type || '').toLowerCase() === 'profile').length },
-                  ].map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setInterpTypeFilter(f.id)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        interpTypeFilter === f.id
-                          ? 'bg-indigo-600 text-white shadow-2xs font-bold'
-                          : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span>{f.label}</span>
-                      <span className={`text-[10px] px-1 rounded font-mono ${interpTypeFilter === f.id ? 'bg-indigo-800 text-indigo-100' : 'bg-slate-100 text-slate-500'}`}>
-                        {f.count}
-                      </span>
-                    </button>
-                  ))}
+          {/* INTERPRETATIONS SECTION: VARIABLE, RESPONSE-DRIVEN LAYOUT */}
+          {activeTab === 'interpretations' && (() => {
+            const parsedInterpretations = (interpretations || []).map((raw, idx) => ({
+              raw,
+              idx,
+              ...getInterpretationMeta(raw),
+            }));
+
+            const typeCounts = new Map();
+            parsedInterpretations.forEach((it) => {
+              const tKey = it.type || 'Test';
+              typeCounts.set(tKey, (typeCounts.get(tKey) || 0) + 1);
+            });
+
+            const dynamicTypeFilters = [
+              { id: 'ALL', label: 'All Items', count: parsedInterpretations.length },
+              ...Array.from(typeCounts.entries()).map(([tLabel, count]) => ({
+                id: tLabel,
+                label: tLabel,
+                count,
+              })),
+            ];
+
+            const activeFilter =
+              interpTypeFilter === 'ALL' || typeCounts.has(interpTypeFilter)
+                ? interpTypeFilter
+                : 'ALL';
+
+            const q = searchTerm.toLowerCase().trim();
+            const filteredInterpretations = parsedInterpretations.filter((item) => {
+              if (activeFilter !== 'ALL' && item.type.toLowerCase() !== activeFilter.toLowerCase()) {
+                return false;
+              }
+              if (!q) return true;
+              return item.name.toLowerCase().includes(q);
+            });
+
+            const getTypeBadgeClass = (typeStr) => {
+              const lower = String(typeStr || '').toLowerCase();
+              if (lower === 'profile') return 'bg-purple-50 text-purple-700 border-purple-200';
+              if (lower === 'package') return 'bg-amber-50 text-amber-800 border-amber-200';
+              if (lower === 'template') return 'bg-rose-50 text-rose-700 border-rose-200';
+              if (lower === 'test') return 'bg-blue-50 text-blue-700 border-blue-200';
+              return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+            };
+
+            return (
+              <div>
+                {/* Dynamic Type Filter Pills computed directly from API response */}
+                <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wide mr-1">
+                      Target Filter:
+                    </span>
+                    {dynamicTypeFilters.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setInterpTypeFilter(f.id)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                          activeFilter === f.id
+                            ? 'bg-indigo-600 text-white shadow-2xs font-bold'
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span>{f.label}</span>
+                        <span
+                          className={`text-[10px] px-1 rounded font-mono ${
+                            activeFilter === f.id ? 'bg-indigo-800 text-indigo-100' : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {f.count}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="text-[11px] text-slate-500 italic">
+                    Showing <strong>{filteredInterpretations.length}</strong> of {parsedInterpretations.length} • Layout adapts automatically to each result
+                  </div>
                 </div>
 
-                <div className="text-[11px] text-slate-500 italic">
-                  Click <strong>"Write / Edit Interpretation"</strong> to compose styled interpretations with rich fonts, sizes, and colors.
-                </div>
-              </div>
-
-              <table className="w-full table-fixed text-left text-xs border-collapse">
-                <colgroup>
-                  <col className="w-[30%]" />
-                  <col className="w-[8%]" />
-                  <col className="w-[42%]" />
-                  <col className="w-[8%]" />
-                  <col className="w-[12%]" />
-                </colgroup>
-                <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
-                  <tr>
-                    <th className="py-2.5 px-3 truncate">Target Name</th>
-                    <th className="py-2.5 px-3 truncate">Type</th>
-                    <th className="py-2.5 px-3 truncate">Clinical Interpretation Preview</th>
-                    <th className="py-2.5 px-3 truncate">Status</th>
-                    <th className="py-2.5 px-3 text-right truncate">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {interpretations.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-slate-400">
-                        {loadingMaster ? 'Loading clinical interpretations from AWS...' : 'No interpretations found.'}
-                      </td>
-                    </tr>
-                  ) : (
-                    interpretations
-                      .filter((item) => {
-                        // Type filter
-                        if (interpTypeFilter !== 'ALL') {
-                          const itemType = String(item.Type || item.type || '').toLowerCase();
-                          if (itemType !== interpTypeFilter.toLowerCase()) return false;
-                        }
-                        // Search filter
-                        if (!searchTerm) return true;
-                        const q = searchTerm.toLowerCase().trim();
-                        const id = String(item.ID || item.id || '').toLowerCase();
-                        const name = String(item.Name || item.name || '').toLowerCase();
-                        const text = String(item.Text || item.text || '').toLowerCase();
-                        return id.includes(q) || name.includes(q) || text.includes(q);
-                      })
-                      .map((item) => {
-                        const rawHtml = item.Text || item.text || '';
-                        const isProfile = String(item.Type || item.type || '').toLowerCase() === 'profile';
-
-                        return (
-                          <tr key={item.ID || item.id} className="hover:bg-blue-100/70 transition-colors">
-                            {/* Name */}
-                            <td className="py-2.5 px-3">
-                              <span className="font-semibold text-slate-800 text-[11px] leading-tight truncate block" title={item.Name || item.name}>
-                                {item.Name || item.name}
+                {/* Variable Content-Driven List (No fixed column heights or line clamping) */}
+                {parsedInterpretations.length === 0 ? (
+                  <div className="py-12 px-4 text-center text-slate-400 text-xs">
+                    {loadingMaster ? 'Loading clinical interpretations from AWS...' : 'No interpretations found.'}
+                  </div>
+                ) : filteredInterpretations.length === 0 ? (
+                  <div className="py-12 px-4 text-center text-slate-400 text-xs">
+                    No interpretations match your search or filter.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-200/80">
+                    {filteredInterpretations.map((item) => {
+                      const isActive = item.status.toLowerCase() === 'active';
+                      return (
+                        <div
+                          key={`${item.type}_${item.id || 'noid'}_${item.idx}`}
+                          className="p-3 sm:p-4 hover:bg-blue-50/40 transition-colors flex flex-col gap-2.5"
+                        >
+                          {/* Top Row: Adaptive metadata + Action */}
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                              <span className="font-bold text-slate-900 text-xs sm:text-sm break-words">
+                                {item.name || `Interpretation #${item.id || item.idx + 1}`}
                               </span>
-                            </td>
-
-                            {/* Type badge */}
-                            <td className="py-2.5 px-3">
                               <span
-                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border truncate inline-block ${
-                                  isProfile
-                                    ? 'bg-purple-50 text-purple-700 border-purple-200'
-                                    : 'bg-blue-50 text-blue-700 border-blue-200'
-                                }`}
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${getTypeBadgeClass(item.type)}`}
                               >
-                                {item.Type || item.type || 'Test'}
+                                {item.type}
                               </span>
-                            </td>
-
-                            {/* Interpretation Styled Preview */}
-                            <td className="py-2.5 px-3">
-                              {rawHtml ? (
-                                <div className="space-y-1">
-                                  <div
-                                    className="text-[11px] line-clamp-2 text-slate-700 bg-slate-50/80 p-1.5 rounded border border-slate-200/70"
-                                    dangerouslySetInnerHTML={{ __html: rawHtml }}
-                                  />
-                                </div>
-                              ) : (
-                                <span className="text-slate-400 italic text-[11px] truncate block">
-                                  No clinical interpretation recorded yet.
-                                </span>
-                              )}
-                            </td>
-
-                            {/* Status */}
-                            <td className="py-2.5 px-3">
                               <span
-                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full truncate inline-block ${
-                                  String(item.Status || item.status || '').toLowerCase() === 'active'
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                  isActive
                                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                     : 'bg-slate-100 text-slate-600 border border-slate-200'
                                 }`}
                               >
-                                {item.Status || item.status || 'Active'}
+                                {item.status}
                               </span>
-                            </td>
+                            </div>
 
-                            {/* Action Button */}
-                            <td className="py-2.5 px-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => handleEditItem(item)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 rounded-lg shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
-                                title="Open styled writing panel (API_UPDATE_INTERPRETATION)"
-                              >
-                                <Edit3 className="w-3 h-3" />
-                                <span>Write</span>
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
+                            <button
+                              type="button"
+                              onClick={() => handleEditItem(item.raw)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 rounded-lg shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
+                              title="Open styled writing panel (UPDATEINTERPRETITION)"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                              <span>Write / Edit</span>
+                            </button>
+                          </div>
+
+                          {/* Dynamic Extra Response Fields (only shown when present in API response) */}
+                          {item.extraFields.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {item.extraFields.map((field) => (
+                                <span
+                                  key={field.key}
+                                  className="inline-flex items-center gap-1 text-[10px] bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-md break-all"
+                                >
+                                  <span className="font-bold text-slate-500">{field.key}:</span>
+                                  <span>{field.value}</span>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Variable-Height Interpretation Content */}
+                          {item.text ? (
+                            <div
+                              className="prose prose-sm max-w-none text-slate-800 bg-slate-50/90 p-3 rounded-xl border border-slate-200/80 overflow-x-auto break-words leading-relaxed"
+                              dangerouslySetInnerHTML={{ __html: item.text }}
+                            />
+                          ) : (
+                            <div className="text-slate-400 italic text-[11px] bg-slate-50/50 px-3 py-2 rounded-lg border border-dashed border-slate-200">
+                              No clinical interpretation recorded yet.
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
 
           {activeTab === 'samples' && (

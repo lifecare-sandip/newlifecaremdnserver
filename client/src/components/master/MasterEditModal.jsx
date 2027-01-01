@@ -277,6 +277,7 @@ export default function MasterEditModal({
     doctors = [],
     references = [],
     users = [],
+    interpretations = [],
     signList = [],
     accessLevels = [],
     nextIds = {},
@@ -616,12 +617,30 @@ export default function MasterEditModal({
         sign: item?.sign || '',
       });
     } else if (category === 'interpretations') {
+      const reservedInterpKeys = new Set([
+        'id', 'ID', 'interpretationId',
+        'name', 'Name', 'targetName', 'title',
+        'type', 'Type', 'targetType', 'category',
+        'text', 'Text', 'interpretation', 'html', 'content', 'value',
+        'status', 'Status',
+      ]);
+      const extras = {};
+      if (item && typeof item === 'object') {
+        Object.entries(item).forEach(([k, v]) => {
+          if (!reservedInterpKeys.has(k) && v !== undefined && v !== null) {
+            extras[k] = typeof v === 'object' ? JSON.stringify(v) : String(v);
+          }
+        });
+      }
       setFormData({
-        id: item?.ID || item?.id || '',
-        name: item?.Name || item?.name || '',
-        type: item?.Type || item?.type || 'Test',
-        text: item?.Text || item?.text || '',
-        status: item?.Status || item?.status || 'Active',
+        ...extras,
+        id: isEditing
+          ? (item?.ID ?? item?.id ?? item?.interpretationId ?? '')
+          : getExistingOrNextId(['ID', 'id', 'interpretationId'], 'INTERPRETATION_LIST', interpretations),
+        name: item?.Name ?? item?.name ?? item?.targetName ?? item?.title ?? '',
+        type: item?.Type ?? item?.type ?? item?.targetType ?? item?.category ?? 'Test',
+        text: item?.Text ?? item?.text ?? item?.interpretation ?? item?.html ?? item?.content ?? item?.value ?? '',
+        status: item?.Status ?? item?.status ?? 'Active',
       });
     }
   }, [isOpen, category, item, departments, units, methods, samples, tests]);
@@ -755,7 +774,7 @@ export default function MasterEditModal({
       isOpen={isOpen}
       onClose={onClose}
       title={getCategoryTitle()}
-      maxWidth={category === 'interpretations' ? 'max-w-4xl' : 'max-w-3xl'}
+      maxWidth={category === 'interpretations' ? 'max-w-5xl' : 'max-w-3xl'}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
@@ -1356,7 +1375,9 @@ export default function MasterEditModal({
 
               {/* Test Picker List */}
               <div className="max-h-40 overflow-y-auto border border-slate-200 rounded-lg bg-white divide-y divide-slate-100 text-xs">
-                {tests
+                {Array.from(
+                  new Map(tests.map((t) => [String(t['Test Id'] || t.id || ''), t])).values()
+                )
                   .filter((t) => {
                     if (!testSearch) return true;
                     const q = testSearch.toLowerCase();
@@ -1551,7 +1572,9 @@ export default function MasterEditModal({
                   />
                 </div>
                 <div className="max-h-32 overflow-y-auto border border-slate-200 rounded-lg bg-white divide-y divide-slate-100 text-xs">
-                  {tests
+                  {Array.from(
+                    new Map(tests.map((t) => [String(t['Test Id'] || t.id || ''), t])).values()
+                  )
                     .filter((t) => !testSearch || String(t.Name || '').toLowerCase().includes(testSearch.toLowerCase()))
                     .slice(0, 40)
                     .map((t) => {
@@ -2427,69 +2450,119 @@ export default function MasterEditModal({
           </div>
         )}
 
-        {/* 11. INTERPRETATIONS FORM WITH STYLED WRITING PANEL */}
-        {category === 'interpretations' && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Target ID (Locked)
-                </label>
-                <input
-                  type="text"
-                  readOnly
-                  value={formData.id || ''}
-                  className="w-full px-3 py-1.5 text-xs bg-slate-100 border border-slate-200 rounded-lg font-mono font-bold text-indigo-700 cursor-not-allowed"
+        {/* 11. INTERPRETATIONS FORM WITH VARIABLE FIELDS & STYLED WRITING PANEL */}
+        {category === 'interpretations' && (() => {
+          const reservedInterpKeys = new Set(['id', 'name', 'type', 'text', 'status']);
+          const extraKeys = Object.keys(formData).filter((k) => !reservedInterpKeys.has(k));
+          const typeOptions = Array.from(
+            new Set([
+              'Test',
+              'Profile',
+              'Package',
+              'Template',
+              ...(interpretations || [])
+                .map((it) => String(it?.Type ?? it?.type ?? it?.targetType ?? it?.category ?? '').trim())
+                .filter(Boolean),
+            ])
+          );
+
+          return (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Target ID (Locked)
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={formData.id || ''}
+                    className="w-full px-3 py-1.5 text-xs bg-slate-100 border border-slate-200 rounded-lg font-mono font-bold text-indigo-700 cursor-not-allowed"
+                  />
+                </div>
+
+                <div className="lg:col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Target Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name || ''}
+                    onChange={(e) => handleChange('name', e.target.value)}
+                    placeholder="e.g. Test - HEMOGLOBIN; HB"
+                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-semibold text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Type *
+                  </label>
+                  <input
+                    type="text"
+                    list="interpretation-type-options"
+                    value={formData.type || ''}
+                    onChange={(e) => handleChange('type', e.target.value)}
+                    placeholder="Test / Profile / Custom..."
+                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-semibold text-slate-900"
+                  />
+                  <datalist id="interpretation-type-options">
+                    {typeOptions.map((opt) => (
+                      <option key={opt} value={opt} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                    Status
+                  </label>
+                  <select
+                    value={formData.status || 'Active'}
+                    onChange={(e) => handleChange('status', e.target.value)}
+                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-bold"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Deactive">Deactive</option>
+                  </select>
+                </div>
+
+                {extraKeys.map((extraKey) => (
+                  <div key={extraKey}>
+                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                      {extraKey}
+                    </label>
+                    <input
+                      type="text"
+                      value={formData[extraKey] ?? ''}
+                      onChange={(e) => handleChange(extraKey, e.target.value)}
+                      className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-medium text-slate-800"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Rich Writing Panel (auto-expands dynamically with content) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <label className="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wide">
+                    Clinical Interpretation Writing Panel
+                  </label>
+                  <span className="text-[11px] text-slate-500">
+                    Styles, fonts, colors, and formatting are saved in the POST body without URL length limits.
+                  </span>
+                </div>
+                <InterpretationRichEditor
+                  value={formData.text || ''}
+                  onChange={(html) => handleChange('text', html)}
+                  placeholder="Write the clinical significance, methodology, diagnostic interpretations, and normal guidance here with rich colors, font styles, and sizes..."
+                  minHeight="240px"
                 />
               </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Target Name
-                </label>
-                <input
-                  type="text"
-                  value={formData.name || ''}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="e.g. Test - HEMOGLOBIN; HB"
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-semibold text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                  Status
-                </label>
-                <select
-                  value={formData.status || 'Active'}
-                  onChange={(e) => handleChange('status', e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-bold"
-                >
-                  <option value="Active">Active</option>
-                  <option value="Deactive">Deactive</option>
-                </select>
-              </div>
             </div>
-
-            {/* Rich Writing Panel */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <label className="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wide">
-                  Clinical Interpretation Writing Panel
-                </label>
-                <span className="text-[11px] text-slate-500">
-                  Styles, fonts, colors, and formatting are saved directly into the diagnostic engine.
-                </span>
-              </div>
-              <InterpretationRichEditor
-                value={formData.text || ''}
-                onChange={(html) => handleChange('text', html)}
-                placeholder="Write the clinical significance, methodology, diagnostic interpretations, and normal guidance here with rich colors, font styles, and sizes..."
-                minHeight="280px"
-              />
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Modal Footer Controls */}
         <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">

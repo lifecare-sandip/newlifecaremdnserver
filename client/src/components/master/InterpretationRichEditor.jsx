@@ -67,6 +67,8 @@ export default function InterpretationRichEditor({
   minHeight = '240px',
 }) {
   const editorRef = useRef(null);
+  const sourceRef = useRef(null);
+  const toolbarMenusRef = useRef(null);
   const [isSourceMode, setIsSourceMode] = useState(false);
   const [activeTab, setActiveTab] = useState('editor'); // 'editor' | 'preview'
   const [colorMenuOpen, setColorMenuOpen] = useState(false);
@@ -74,15 +76,52 @@ export default function InterpretationRichEditor({
   const [currentFamily, setCurrentFamily] = useState(FONT_FAMILIES[0].value);
   const [stats, setStats] = useState({ words: 0, chars: 0 });
 
-  // Sync initial content from value
+  const autoResizeTextarea = (el) => {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(el.scrollHeight, parseInt(minHeight, 10) || 220)}px`;
+  };
+
+  // Sync content into visual editor whenever value, source mode, or active tab changes
   useEffect(() => {
-    if (editorRef.current && !isSourceMode) {
-      if (editorRef.current.innerHTML !== (value || '')) {
-        editorRef.current.innerHTML = value || '';
-        updateStats(value || '');
+    const html = value || '';
+    const text = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    const chars = text.length;
+    setStats({ words, chars });
+
+    if (activeTab === 'editor' && !isSourceMode && editorRef.current) {
+      if (editorRef.current.innerHTML !== html) {
+        editorRef.current.innerHTML = html;
       }
     }
-  }, [value, isSourceMode]);
+    if (activeTab === 'editor' && isSourceMode && sourceRef.current) {
+      autoResizeTextarea(sourceRef.current);
+    }
+  }, [value, isSourceMode, activeTab]);
+
+  // Close color/highlight dropdown menus on outside click or Escape
+  useEffect(() => {
+    if (!colorMenuOpen && !highlightMenuOpen) return;
+    const handleOutside = (e) => {
+      if (toolbarMenusRef.current && !toolbarMenusRef.current.contains(e.target)) {
+        setColorMenuOpen(false);
+        setHighlightMenuOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        setColorMenuOpen(false);
+        setHighlightMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [colorMenuOpen, highlightMenuOpen]);
 
   const updateStats = (html) => {
     const text = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -113,22 +152,7 @@ export default function InterpretationRichEditor({
     if (editorRef.current) {
       editorRef.current.focus();
     }
-    const selection = window.getSelection();
-    if (!selection.rangeCount) return;
-
-    const range = selection.getRangeAt(0);
-    const selectedText = range.toString();
-
-    if (selectedText) {
-      const span = document.createElement('span');
-      span.style[styleProp] = styleVal;
-      span.textContent = selectedText;
-      range.deleteContents();
-      range.insertNode(span);
-      handleInput();
-    } else {
-      executeCommand(styleProp === 'color' ? 'foreColor' : 'hiliteColor', styleVal);
-    }
+    executeCommand(styleProp === 'color' ? 'foreColor' : 'hiliteColor', styleVal);
   };
 
   const handleFontFamilyChange = (fontVal) => {
@@ -212,7 +236,7 @@ export default function InterpretationRichEditor({
 
       {/* Formatting Toolbar (Only in Editor Mode) */}
       {activeTab === 'editor' && !isSourceMode && (
-        <div className="bg-slate-50/70 p-2 border-b border-slate-200 flex flex-wrap items-center gap-1 select-none text-xs">
+        <div ref={toolbarMenusRef} className="bg-slate-50/70 p-2 border-b border-slate-200 flex flex-wrap items-center gap-1 select-none text-xs">
           {/* 1. Font Family Dropdown */}
           <select
             value={currentFamily}
@@ -515,21 +539,23 @@ export default function InterpretationRichEditor({
         </div>
       )}
 
-      {/* Editor Body */}
-      <div className="p-3 bg-white min-h-[200px]">
+      {/* Editor Body (auto-expands naturally according to content length) */}
+      <div className="p-3 bg-white">
         {activeTab === 'editor' ? (
           isSourceMode ? (
             /* HTML Raw Source Editor */
             <textarea
+              ref={sourceRef}
               value={value || ''}
               onChange={(e) => {
                 const newHtml = e.target.value;
                 updateStats(newHtml);
+                autoResizeTextarea(e.target);
                 onChange && onChange(newHtml);
               }}
               placeholder="<p>Enter raw HTML interpretation...</p>"
               spellCheck={false}
-              className="w-full h-full font-mono text-xs bg-slate-50 text-slate-900 border border-slate-200 p-3 rounded-lg placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 leading-relaxed"
+              className="w-full font-mono text-xs bg-slate-50 text-slate-900 border border-slate-200 p-3 rounded-lg placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 leading-relaxed resize-y overflow-hidden"
               style={{ minHeight }}
             />
           ) : (
@@ -540,7 +566,7 @@ export default function InterpretationRichEditor({
               onInput={handleInput}
               onBlur={handleInput}
               data-placeholder={placeholder}
-              className="prose prose-sm max-w-none focus:outline-none min-h-[200px] text-slate-800 text-xs sm:text-sm leading-relaxed"
+              className="prose prose-sm max-w-none focus:outline-none text-slate-800 text-xs sm:text-sm leading-relaxed break-words overflow-x-auto"
               style={{
                 minHeight,
                 fontFamily: currentFamily,
@@ -550,12 +576,12 @@ export default function InterpretationRichEditor({
         ) : (
           /* Live Clinical Report Preview */
           <div className="space-y-2">
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-2xs">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-2xs overflow-x-auto">
               <div className="flex items-center gap-2 mb-2 pb-1.5 border-b border-slate-200 text-xs font-bold text-slate-700 uppercase tracking-wide">
                 <span>📋 Clinical Interpretation (Live Report Preview)</span>
               </div>
               <div
-                className="prose prose-sm max-w-none text-slate-800 text-xs sm:text-sm leading-relaxed"
+                className="prose prose-sm max-w-none text-slate-800 text-xs sm:text-sm leading-relaxed break-words overflow-x-auto"
                 dangerouslySetInnerHTML={{ __html: value || '<p class="text-slate-400 italic">No clinical interpretation text entered yet.</p>' }}
               />
             </div>

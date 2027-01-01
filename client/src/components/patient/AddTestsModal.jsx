@@ -146,10 +146,20 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
     }
   };
 
-  const activeTests = tests.filter(isCatalogItemActive);
-  const activeProfiles = profiles.filter(isCatalogItemActive);
-  const activePackages = packages.filter(isCatalogItemActive);
-  const activeTemplates = templates.filter(isCatalogItemActive);
+  const dedupeByKey = (list, getKey) => {
+    const seen = new Set();
+    return list.filter((it) => {
+      const k = String(getKey(it) ?? '').trim().toUpperCase();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  };
+
+  const activeTests = dedupeByKey(tests.filter(isCatalogItemActive), (t) => t['Test Id'] || t.id || t.testId);
+  const activeProfiles = dedupeByKey(profiles.filter(isCatalogItemActive), (p) => p['Profile Id'] || p.id || p.profileId);
+  const activePackages = dedupeByKey(packages.filter(isCatalogItemActive), (pkg) => pkg['Package Id'] || pkg.id || pkg.packageId);
+  const activeTemplates = dedupeByKey(templates.filter(isCatalogItemActive), (tmpl) => tmpl.templatesId || tmpl.id || tmpl.reportId);
 
   const filteredTests = activeTests.filter((t) => {
     if (!searchTerm) return true;
@@ -234,6 +244,7 @@ export default function AddTestsModal({ isOpen, onClose, patient, reports = [], 
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              autoComplete="off"
               placeholder="Search tests, profiles or templates..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

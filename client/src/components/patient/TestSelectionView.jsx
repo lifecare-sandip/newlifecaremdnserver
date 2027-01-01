@@ -103,9 +103,17 @@ export default function TestSelectionView({
     return map;
   }, [catalogProfiles, testMapById]);
 
-  // Combine tests, profiles, and packages into unified catalog with resolved sub-tests
+  // Combine tests, profiles, and packages into unified catalog with resolved sub-tests (strictly deduplicated)
   const allCatalogItems = useMemo(() => {
     const items = [];
+    const seenKeys = new Set();
+
+    const pushUnique = (entry) => {
+      const k = `${String(entry.type || '').toUpperCase()}|${String(entry.id || '').trim().toUpperCase()}`;
+      if (!entry.id || seenKeys.has(k)) return;
+      seenKeys.add(k);
+      items.push(entry);
+    };
 
     // 1. Packages (Active only)
     (catalogPackages || []).forEach((pkg) => {
@@ -128,7 +136,7 @@ export default function TestSelectionView({
           });
         });
 
-        items.push({
+        pushUnique({
           type: 'PKG',
           id,
           testId: id,
@@ -148,7 +156,7 @@ export default function TestSelectionView({
       const id = String(p['Profile Id'] || p.id || '').trim();
       if (id) {
         const subTests = profileSubTestsMap.get(id) || [];
-        items.push({
+        pushUnique({
           type: 'PROF',
           id,
           testId: id,
@@ -167,7 +175,7 @@ export default function TestSelectionView({
       if (!isCatalogItemActive(t)) return;
       const id = String(t['Test Id'] || t.id || '').trim();
       if (id) {
-        items.push({
+        pushUnique({
           type: 'TEST',
           id,
           testId: id,
@@ -186,7 +194,7 @@ export default function TestSelectionView({
       if (!isCatalogItemActive(tmpl)) return;
       const id = String(tmpl.templatesId || tmpl.id || tmpl.reportId || `T${idx + 1}`).trim();
       if (id) {
-        items.push({
+        pushUnique({
           type: 'TEMPLATE',
           id,
           testId: id,
@@ -673,12 +681,13 @@ export default function TestSelectionView({
 
   // Scroll highlighted suggestion row into view during arrow key navigation
   useEffect(() => {
+    suggestionRowRefs.current = suggestionRowRefs.current.slice(0, matchedSuggestions.length);
     if (!showSuggestions || activeHighlightedIndex < 0) return;
     const el = suggestionRowRefs.current[activeHighlightedIndex];
     if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ block: 'nearest' });
     }
-  }, [activeHighlightedIndex, showSuggestions]);
+  }, [activeHighlightedIndex, showSuggestions, matchedSuggestions.length]);
 
   const handleAddTest = (itemToAdd = null, allowRepeatOverride = false) => {
     let item = itemToAdd;
@@ -1115,6 +1124,7 @@ export default function TestSelectionView({
                 <input
                   ref={searchInputRef}
                   type="text"
+                  autoComplete="off"
                   placeholder="Type test, profile, package, or code (e.g. CBC, Urine, Lipid)..."
                   value={searchTerm}
                   onChange={(e) => {
@@ -1296,7 +1306,8 @@ export default function TestSelectionView({
                         const rate = t.rate || 0;
                         const category = t.category || 'Test';
                         const hasSubTests = t.subTests && t.subTests.length > 0;
-                        const isExpanded = Boolean(expandedSuggestions[t.id]);
+                        const expansionKey = `${t.type}_${t.id}`;
+                        const isExpanded = Boolean(expandedSuggestions[expansionKey]);
                         const isHighlighted = idx === activeHighlightedIndex;
 
                         let badgeColor = 'bg-sky-50 text-sky-800 border-sky-300';
@@ -1374,7 +1385,7 @@ export default function TestSelectionView({
                                 {hasSubTests && (
                                   <button
                                     type="button"
-                                    onClick={(e) => toggleExpandSuggestion(t.id, e)}
+                                    onClick={(e) => toggleExpandSuggestion(expansionKey, e)}
                                     title="Click to view all tests included under this panel"
                                     className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
                                       isExpanded

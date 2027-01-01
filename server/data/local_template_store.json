@@ -1048,5 +1048,644 @@
     "templatesId": "T1",
     "templatesDate": "2026-12-09",
     "status": "SAVED"
+  },
+  "P17T1": {
+    "resultJSON": {
+      "TEMPLATE_NAME": "URINE EXAMINATION",
+      "Exam": {
+        "Physical Examination": [
+          {
+            "Value": "",
+            "Name": "Volume"
+          },
+          {
+            "Value": "",
+            "Name": "Colour"
+          },
+          {
+            "Value": "",
+            "Name": "Specific gravity"
+          },
+          {
+            "Value": "",
+            "Name": "Sediment"
+          },
+          {
+            "Value": "",
+            "Name": "Reaction (pH)"
+          }
+        ],
+        "Chemical Examination": [
+          {
+            "Value": "",
+            "Name": "Albumin"
+          },
+          {
+            "Value": "",
+            "Name": "Sugar"
+          }
+        ],
+        "Microscopic Examination": [
+          {
+            "Value": "",
+            "Name": "Casts"
+          },
+          {
+            "Value": "",
+            "Name": "Crystals"
+          },
+          {
+            "Value": "",
+            "Name": "RBC"
+          },
+          {
+            "Value": "",
+            "Name": "PUS(WBC) Cells"
+          },
+          {
+            "Value": "",
+            "Name": "Epithelial Cells"
+          },
+          {
+            "Value": "",
+            "Name": "Bacteria"
+          },
+          {
+            "Value": "",
+            "Name": "Yeast"
+          }
+        ],
+        "Others": [
+          {
+            "Value": "",
+            "Name": "Others 1"
+          },
+          {
+            "Value": "",
+            "Name": "Others 2"
+          }
+        ]
+      }
+    },
+    "TEMPLATE_NAME": "URINE EXAMINATION",
+    "reportId": "P17T1",
+    "patientId": "P17",
+    "name": "URINE EXAMINATION",
+    "sign": "5",
+    "templatesId": "T1",
+    "templatesDate": "2026-12-28",
+    "status": "SAVED"
+  },
+  "P17T14": {
+    "resultJSON": {
+      "TEMPLATE_NAME": "HbA1C Report",
+      "Exam": {
+        "Final Result": [
+          {
+            "Value": "",
+            "Unit": "",
+            "Name": "TotalArea"
+          },
+          {
+            "Value": "",
+            "Unit": "",
+            "Name": "HbA1C(NGSP)"
+          },
+          {
+            "Value": "",
+            "Unit": "",
+            "Name": "eAG(ADA)"
+          },
+          {
+            "Value": "",
+            "Unit": "",
+            "Name": "HbA1C(IFCC)"
+          },
+          {
+            "Value": "",
+            "Unit": "",
+            "Name": "eAG[ADA]"
+          }
+        ],
+        "PeakData": [
+          {
+            "ABS": "",
+            "Area": "",
+            "Peak": "HbA1a",
+            "Time": "",
+            "Ref Range": "",
+            "Result": ""
+          },
+          {
+            "ABS": "",
+            "Area": "",
+            "Peak": "HbA1b",
+            "Time": "",
+            "Ref Range": "",
+            "Result": ""
+          },
+          {
+            "ABS": "",
+            "Area": "",
+            "Peak": "HbF",
+            "Time": "",
+            "Ref Range": "",
+            "Result": ""
+          },
+          {
+            "ABS": "",
+            "Area": "",
+            "Peak": "LA1c",
+            "Time": "",
+            "Ref Range": "",
+            "Result": ""
+          },
+          {
+            "ABS": "",
+            "Area": "",
+            "Peak": "HbA1c",
+            "Time": "",
+            "Ref Range": "",
+            "Result": ""
+          },
+          {
+            "ABS": "",
+            "Area": "",
+            "Peak": "HbA0",
+            "Time": "",
+            "Ref Range": "",
+            "Result": ""
+          },
+          {
+            "ABS": "",
+            "Area": "",
+            "Peak": "V_Win",
+            "Time": "",
+            "Ref Range": "",
+            "Result": ""
+          }
+        ],
+        "Result": [
+          {
+            "Value": "",
+            "Ref Range": "<6%",
+            "Method": "",
+            "Unit": "% ofTotal Hb",
+            "Name": "Glycated Haemoglobin (HbA1c)"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Method": "",
+            "Unit": "mg/dL",
+            "Name": "Estimated Average Glucose (eAG)"
+          }
+        ],
+        "Others": [
+          {
+            "Value": "",
+            "Name": "Others 1"
+          },
+          {
+            "Value": "",
+            "Name": "Others 2"
+          },
+          {
+            "Value": "",
+            "Name": "Others 3"
+          }
+        ],
+        "Drawing Data": [
+          {
+            "Value": "",
+            "Name": "Peak Data"
+          },
+          {
+            "Value": "",
+            "Name": "Graph Data"
+          }
+        ]
+      },
+      "templateType": "HBA1C",
+      "hba1cResult": [
+        {
+          "name": "Glycated Haemoglobin (HbA1c)",
+          "operator": "-",
+          "value": "",
+          "unit": "% ofTotal Hb",
+          "refRange": "<6%"
+        },
+        {
+          "name": "Estimated Average Glucose (eAG)",
+          "operator": "-",
+          "value": "",
+          "unit": "mg/dL",
+          "refRange": ""
+        }
+      ],
+      "peakDataTable": [
+        {
+          "peak": "HbA1a",
+          "time": "",
+          "abs": "",
+          "area": "",
+          "result": "",
+          "refRange": ""
+        },
+        {
+          "peak": "HbA1b",
+          "time": "",
+          "abs": "",
+          "area": "",
+          "result": "",
+          "refRange": ""
+        },
+        {
+          "peak": "HbF",
+          "time": "",
+          "abs": "",
+          "area": "",
+          "result": "",
+          "refRange": ""
+        },
+        {
+          "peak": "LA1c",
+          "time": "",
+          "abs": "",
+          "area": "",
+          "result": "",
+          "refRange": ""
+        },
+        {
+          "peak": "HbA1c",
+          "time": "",
+          "abs": "",
+          "area": "",
+          "result": "",
+          "refRange": ""
+        },
+        {
+          "peak": "HbA0",
+          "time": "",
+          "abs": "",
+          "area": "",
+          "result": "",
+          "refRange": ""
+        },
+        {
+          "peak": "V_Win",
+          "time": "",
+          "abs": "",
+          "area": "",
+          "result": "",
+          "refRange": ""
+        }
+      ],
+      "summaryResult": [
+        {
+          "name": "TotalArea",
+          "val1": "",
+          "val2": ""
+        },
+        {
+          "name": "HbA1C(NGSP)",
+          "val1": "",
+          "val2": ""
+        },
+        {
+          "name": "eAG(ADA)",
+          "val1": "",
+          "val2": ""
+        },
+        {
+          "name": "HbA1C(IFCC)",
+          "val1": "",
+          "val2": ""
+        },
+        {
+          "name": "eAG[ADA]",
+          "val1": "",
+          "val2": ""
+        }
+      ]
+    },
+    "TEMPLATE_NAME": "HbA1C Report",
+    "reportId": "P17T14",
+    "patientId": "P17",
+    "name": "HbA1C Report",
+    "sign": "5",
+    "templatesId": "T14",
+    "templatesDate": "2026-12-28",
+    "status": "SAVED"
+  },
+  "P17T5": {
+    "resultJSON": {
+      "TEMPLATE_NAME": "SYNOVIAL FLUID EXAMINATION",
+      "Exam": {
+        "Physical Examination": [
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Amount"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Color"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Sediment"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "PH"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "RBC"
+          }
+        ],
+        "Chemical Examination": [
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Method": "M34",
+            "Unit": "mg/dl",
+            "Name": "Sugar"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Method": "M34",
+            "Unit": "gm/dl",
+            "Name": "Protein"
+          },
+          {
+            "Value": "",
+            "Ref Range": "Normal : 0-43,\nPositive : >62 U/L",
+            "Method": "M34",
+            "Unit": "",
+            "Name": "ADA"
+          },
+          {
+            "Value": "",
+            "Ref Range": "240-400",
+            "Method": "M34",
+            "Unit": "IU/L",
+            "Name": "LDH"
+          }
+        ],
+        "Microscopic Examination": [
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "/CU.mm",
+            "Name": "Cell Count"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Cell Type"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Gram Stain"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Z.N. Stain(AFB)"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "MALIGNMENT CELL"
+          }
+        ],
+        "Others": [
+          {
+            "Value": "",
+            "Name": "Others 1"
+          },
+          {
+            "Value": "",
+            "Name": "Others 2"
+          }
+        ]
+      },
+      "Remark": [
+        {
+          "Value": "",
+          "Name": "Remark"
+        },
+        {
+          "Value": "",
+          "Name": "Impression"
+        }
+      ]
+    },
+    "TEMPLATE_NAME": "SYNOVIAL FLUID EXAMINATION",
+    "reportId": "P17T5",
+    "patientId": "P17",
+    "name": "SYNOVIAL FLUID EXAMINATION",
+    "sign": "5",
+    "templatesId": "T5",
+    "templatesDate": "2026-12-28",
+    "status": "SAVED"
+  },
+  "P17T7": {
+    "resultJSON": {
+      "TEMPLATE_NAME": "CSF",
+      "Exam": {
+        "Physical Examination": [
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Quantity"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Color & Apperance"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Sediment"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "PH"
+          }
+        ],
+        "Chemical Examination": [
+          {
+            "Value": "",
+            "Ref Range": "50-80",
+            "Method": "M34",
+            "Unit": "mg/dl",
+            "Name": "Sugar"
+          },
+          {
+            "Value": "",
+            "Ref Range": "10-40",
+            "Method": "M34",
+            "Unit": "mg/dl",
+            "Name": "Protein"
+          },
+          {
+            "Value": "",
+            "Ref Range": "240-400",
+            "Method": "M34",
+            "Unit": "U/I",
+            "Name": "LDH"
+          },
+          {
+            "Value": "",
+            "Ref Range": "0-12.5",
+            "Method": "M34",
+            "Unit": "U/L",
+            "Name": "ADA"
+          },
+          {
+            "Value": "",
+            "Ref Range": "96-106",
+            "Method": "M34",
+            "Unit": "meq/dl",
+            "Name": "Chloride"
+          }
+        ],
+        "Microscopic Examination": [
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "/CU.mm",
+            "Name": "RBC"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "/CU.mm",
+            "Name": "Cell Count"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Cell Type"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Gram Stain"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "Z.N. Staining(AFB)"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "India Ink Preparation Study"
+          },
+          {
+            "Value": "",
+            "Ref Range": "",
+            "Unit": "",
+            "Name": "MALIGNANT CELL"
+          }
+        ],
+        "Others": [
+          {
+            "Value": "",
+            "Name": "Others 1"
+          },
+          {
+            "Value": "",
+            "Name": "Others 2"
+          }
+        ]
+      },
+      "Remark": [
+        {
+          "Value": "",
+          "Name": "Abnormal Cell"
+        },
+        {
+          "Value": "",
+          "Name": "Remark"
+        }
+      ]
+    },
+    "TEMPLATE_NAME": "CSF",
+    "reportId": "P17T7",
+    "patientId": "P17",
+    "name": "CSF",
+    "sign": "5",
+    "templatesId": "T7",
+    "templatesDate": "2026-12-28",
+    "status": "SAVED"
+  },
+  "P17T10": {
+    "resultJSON": {
+      "TEMPLATE_NAME": "FNAC - ",
+      "Exam": {
+        "FNAC": [
+          {
+            "Value": "",
+            "Name": "GROSS"
+          },
+          {
+            "Value": "",
+            "Name": "MICROSCOPY"
+          },
+          {
+            "Value": "",
+            "Name": "IMPRESSION"
+          }
+        ],
+        "Others": [
+          {
+            "Value": "",
+            "Name": "Others 1"
+          },
+          {
+            "Value": "",
+            "Name": "Others 2"
+          }
+        ]
+      }
+    },
+    "TEMPLATE_NAME": "FNAC - ",
+    "reportId": "P17T10",
+    "patientId": "P17",
+    "name": "FNAC - ",
+    "sign": "5",
+    "templatesId": "T10",
+    "templatesDate": "2026-12-28",
+    "status": "SAVED"
   }
 }

@@ -36,6 +36,7 @@ export default function TemplateReportEditPage() {
 
   const patientId = patientIdParam || (isMasterTemplate ? 'P14' : '');
   const queryName = searchParams.get('name') || '';
+  const queryTemplateId = searchParams.get('templateId') || '';
 
   const [loading, setLoading] = useState(!location.state?.patient && !isMasterTemplate);
   const [saving, setSaving] = useState(false);
@@ -49,8 +50,8 @@ export default function TemplateReportEditPage() {
       (isMasterTemplate
         ? {
             name: 'Master Template Blueprint',
-            patientId: 'P14',
-            barcode: searchParams.get('templateId') || reportId,
+            patientId,
+            barcode: queryTemplateId || reportId,
             doctor: 'MASTER CATALOG',
           }
         : null)
@@ -117,62 +118,96 @@ export default function TemplateReportEditPage() {
     try {
       let loadedPatient = null;
       let templatesList = [];
+      let resultJson = null;
+      let matchedTmpl = null;
 
-      // 1. Fetch Patient Info & Templates directly via /reports/patient-report
-      try {
-        const ptRes = await api.get('/reports/patient-report', {
-          params: {
-            patientId: cleanPid,
-            withBilling: isMasterTemplate ? 'false' : 'true',
-            ...(isRefresh ? { fresh: 'true' } : {}),
-          },
-        });
-        if (ptRes.data?.patient) {
-          loadedPatient = isMasterTemplate
-            ? {
-                name: 'Master Template Blueprint',
-                patientId: 'P14',
-                barcode: searchParams.get('templateId') || reportId,
-                doctor: 'MASTER CATALOG',
-              }
-            : ptRes.data.patient;
-          setPatient(loadedPatient);
-        }
-        if (Array.isArray(ptRes.data?.templates)) {
-          templatesList = ptRes.data.templates;
-        }
-      } catch (ptErr) {
-        console.warn('[TemplateReportEditPage] Patient-report fetch note:', ptErr.message);
-      }
+      if (isMasterTemplate) {
+        // Master Catalog Blueprint: fetch schema directly via GETTEMPLATEJSON first
+        // so we never block/hang waiting on GETPATIENTREPORT or /patient/P14 timeouts.
+        loadedPatient = {
+          name: 'Master Template Blueprint',
+          patientId: cleanPid,
+          barcode: queryTemplateId || reportId,
+          doctor: 'MASTER CATALOG',
+        };
+        setPatient(loadedPatient);
 
-      // Fallback: If patient was not returned, try /patient/:id
-      if (!loadedPatient) {
         try {
-          const fallbackRes = await api.get(`/patient/${cleanPid}`);
-          if (fallbackRes.data?.patient) {
-            loadedPatient = fallbackRes.data.patient;
+          const tmplRes = await api.get('/reports/template-json', {
+            params: {
+              reportId,
+              templateName: queryName || 'Template Report',
+              ...(isRefresh ? { fresh: 'true' } : {}),
+            },
+          });
+
+          const rep = tmplRes.data?.templateReport || tmplRes.data?.payLoadJSON?.TemplateReport;
+          const fetchedJson = rep?.resultJSON || rep?.resultJson;
+          if (fetchedJson) {
+            if (typeof fetchedJson === 'string') {
+              try {
+                resultJson = JSON.parse(fetchedJson);
+              } catch {
+                resultJson = null;
+              }
+            } else {
+              resultJson = fetchedJson;
+            }
+          }
+        } catch (tmplErr) {
+          console.warn('[TemplateReportEditPage] Master template-json fetch note:', tmplErr.message);
+        }
+      } else {
+        // 1. Real Patient Template: fetch Patient Info & Templates via /reports/patient-report
+        try {
+          const ptRes = await api.get('/reports/patient-report', {
+            params: {
+              patientId: cleanPid,
+              withBilling: 'true',
+              ...(isRefresh ? { fresh: 'true' } : {}),
+            },
+          });
+          if (ptRes.data?.patient) {
+            loadedPatient = ptRes.data.patient;
             setPatient(loadedPatient);
           }
-        } catch {
-          // ignore
+          if (Array.isArray(ptRes.data?.templates)) {
+            templatesList = ptRes.data.templates;
+          }
+        } catch (ptErr) {
+          console.warn('[TemplateReportEditPage] Patient-report fetch note:', ptErr.message);
         }
-      }
 
-      // 2. Identify Matching Template from Patient's Templates List
-      const cleanRid = String(reportId || '').trim().toLowerCase();
-      const matchedTmpl = templatesList.find(
-        (t) =>
-          String(t.reportId || '').trim().toLowerCase() === cleanRid ||
-          String(t.templatesId || '').trim().toLowerCase() === cleanRid ||
-          String(t.id || '').trim().toLowerCase() === cleanRid
-      ) || (templatesList.length === 1 ? templatesList[0] : null);
+        // Fallback: If patient was not returned, try /patient/:id
+        if (!loadedPatient) {
+          try {
+            const fallbackRes = await api.get(`/patient/${cleanPid}`);
+            if (fallbackRes.data?.patient) {
+              loadedPatient = fallbackRes.data.patient;
+              setPatient(loadedPatient);
+            }
+          } catch {
+            // ignore
+          }
+        }
 
-      let resultJson = matchedTmpl?.resultJsonParsed || matchedTmpl?.resultJson || matchedTmpl?.resultJSON;
-      if (typeof resultJson === 'string') {
-        try {
-          resultJson = JSON.parse(resultJson);
-        } catch {
-          resultJson = null;
+        // 2. Identify Matching Template from Patient's Templates List
+        const cleanRid = String(reportId || '').trim().toLowerCase();
+        matchedTmpl =
+          templatesList.find(
+            (t) =>
+              String(t.reportId || '').trim().toLowerCase() === cleanRid ||
+              String(t.templatesId || '').trim().toLowerCase() === cleanRid ||
+              String(t.id || '').trim().toLowerCase() === cleanRid
+          ) || (templatesList.length === 1 ? templatesList[0] : null);
+
+        resultJson = matchedTmpl?.resultJsonParsed || matchedTmpl?.resultJson || matchedTmpl?.resultJSON;
+        if (typeof resultJson === 'string') {
+          try {
+            resultJson = JSON.parse(resultJson);
+          } catch {
+            resultJson = null;
+          }
         }
       }
 
@@ -186,8 +221,8 @@ export default function TemplateReportEditPage() {
 
       setHeadingName(effectiveName);
 
-      // 3. If no prefilled findings found on patient, fetch template schema from /reports/template-json
-      if (!resultJson || (!resultJson.Exam && !resultJson.peakDataTable)) {
+      // 3. For real patients, if no prefilled findings found on patient, fetch template schema from /reports/template-json
+      if (!isMasterTemplate && (!resultJson || (!resultJson.Exam && !resultJson.peakDataTable))) {
         try {
           const tmplRes = await api.get('/reports/template-json', {
             params: {
@@ -335,7 +370,7 @@ export default function TemplateReportEditPage() {
         setLoading(false);
       }
     }
-  }, [patientId, reportId, isMasterTemplate, queryName, searchParams]);
+  }, [patientId, reportId, isMasterTemplate, queryName, queryTemplateId]);
 
   useEffect(() => {
     if (patientId && reportId) {
@@ -526,7 +561,7 @@ export default function TemplateReportEditPage() {
             type="button"
             onClick={() => {
               openUpstreamTemplateEditor({
-                patientId: isMasterTemplate ? 'P14' : patientId,
+                patientId,
                 reportId,
                 name: headingName,
               });
@@ -586,7 +621,7 @@ export default function TemplateReportEditPage() {
               <div className="bg-white/90 border border-purple-200/90 rounded-xl px-3.5 py-2 shadow-2xs text-left min-w-[130px]">
                 <div className="text-[10px] font-bold text-purple-600 uppercase tracking-wider">Catalog Key</div>
                 <div className="text-xs font-mono font-black text-slate-800 mt-0.5">
-                  P14 • {reportId}
+                  {patientId} • {reportId}
                 </div>
               </div>
               <div className="bg-white/90 border border-emerald-200/90 rounded-xl px-3.5 py-2 shadow-2xs text-left min-w-[140px]">

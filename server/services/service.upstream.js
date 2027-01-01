@@ -444,25 +444,44 @@ class UpstreamService {
   }
 
   /**
-   * Check whether a given upstream session id is alive and accepted by editTemplateV2.jsp
+   * Check whether a given upstream session id is genuinely alive.
+   * Only returns false when upstream explicitly rejects/redirects the session to login;
+   * never treats missing patient IDs (e.g. P14), 404/500, or slow timeouts as a logout.
    */
-  async isSessionAlive(sid) {
+  async isSessionAlive(sid, patientId = '', reportId = '') {
     if (!sid) return false;
     try {
-      const testUrl = `${this.baseUrl}/editTemplateV2.jsp;jsessionid=${sid}?patientId=P14&reportId=P14R1`;
-      const res = await axios.get(testUrl, {
+      const url =
+        patientId && reportId
+          ? `${this.baseUrl}/editTemplateV2.jsp;jsessionid=${sid}?patientId=${encodeURIComponent(patientId)}&reportId=${encodeURIComponent(reportId)}`
+          : `${this.baseUrl}/GetAPIServlet;jsessionid=${sid}?api=${API_GET_HEARTBEAT}`;
+
+      const res = await axios.get(url, {
         maxRedirects: 0,
         validateStatus: null,
-        timeout: 4000,
+        timeout: 5000,
         headers: {
           'Cookie': `JSESSIONID=${sid}`,
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
         },
       });
-      // 200 OK means valid active session; 302 means redirect to login.jsp
-      return res.status === 200;
+
+      if (res.status === 302 || res.status === 301) {
+        const loc = String(res.headers?.location || '').toLowerCase();
+        if (loc.includes('login')) {
+          return false;
+        }
+        return true;
+      }
+
+      if (this.isSessionInvalid(res, res.data)) {
+        return false;
+      }
+
+      return true;
     } catch {
-      return false;
+      // Network slowness / timeout must never falsely log out an active user
+      return true;
     }
   }
 

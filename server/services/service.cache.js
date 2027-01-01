@@ -91,7 +91,17 @@ export const API_MAPPING = {
   },
   [CACHE_KEYS.INTERPRETATION_LIST]: {
     api: 'GETINTERPRETATIONLIST',
-    extract: (data) => data?.payLoadJSON?.interpretations || [],
+    extract: (data) => {
+      const payload = data?.payLoadJSON;
+      if (Array.isArray(payload)) return payload;
+      return (
+        payload?.interpretations ||
+        payload?.interpretationList ||
+        payload?.interpretation ||
+        payload?.list ||
+        []
+      );
+    },
   },
   [CACHE_KEYS.SAMPLE_LIST]: {
     api: 'GETSAMPLELIST',
@@ -246,6 +256,7 @@ export const computeNextIdForList = (cacheKey, items = []) => {
       it.packageId ||
       it.branchId ||
       it.userId ||
+      it.ID ||
       it.id;
     if (rawId !== undefined && rawId !== null) {
       const num = parseInt(String(rawId).replace(/\D/g, ''), 10);
